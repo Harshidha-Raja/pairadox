@@ -14,6 +14,8 @@ import { LandingPage } from './pages/LandingPage'
 import { AuthPage } from './pages/AuthPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { QuizPage } from './pages/QuizPage'
+import { MatchesPage } from './pages/MatchesPage'
+import { RequestsPage } from './pages/RequestsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ExplorePage } from './pages/ExplorePage'
 import { ComparePage } from './pages/ComparePage'
@@ -35,6 +37,8 @@ function PageRouter() {
     auth: AuthPage,
     profile: ProfilePage,
     quiz: QuizPage,
+    matches: MatchesPage,
+    requests: RequestsPage,
     dashboard: DashboardPage,
     explore: ExplorePage,
     compare: ComparePage,
@@ -47,6 +51,7 @@ function PageRouter() {
     moderation: ModerationPage,
   }
 
+  const protectedRoutes = new Set(['quiz', 'matches', 'requests'])
   const ActivePage = pages[route] || LandingPage
 
   return (
@@ -60,7 +65,7 @@ function PageRouter() {
         className="flex-1"
       >
         <Suspense fallback={<p className="p-8 text-center">Loading rooms…</p>}>
-          {route === 'quiz' ? (
+          {protectedRoutes.has(route) ? (
             <ProtectedRoute>
               <ActivePage key={currentUser.id} />
             </ProtectedRoute>

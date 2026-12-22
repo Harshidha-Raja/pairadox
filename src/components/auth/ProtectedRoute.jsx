@@ -15,7 +15,7 @@ export function ProtectedRoute({ children }) {
   useEffect(() => {
     if (!authLoading && !session && !redirectedRef.current) {
       redirectedRef.current = true
-      showToast('Please log in to open the sticker quiz.', 'info')
+      showToast('Please log in to continue.', 'info')
       navigate('auth')
     }
   }, [authLoading, session, navigate, showToast])

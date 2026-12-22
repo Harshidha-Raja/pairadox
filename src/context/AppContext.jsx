@@ -25,6 +25,8 @@ const VALID_ROUTES = new Set([
   'auth',
   'profile',
   'quiz',
+  'matches',
+  'requests',
   'dashboard',
   'explore',
   'compare',

@@ -4,6 +4,29 @@ import { supabase, supabaseConfigError } from './supabase'
 const VALID_IMPORTANCE = new Set(IMPORTANCE_LEVELS.map((level) => level.id))
 export const MAX_NOTE_LENGTH = 120
 
+// Matches @handles (e.g. @insta_name) and phone numbers (7+ digits with optional separators).
+const HANDLE_PATTERN = /@[a-zA-Z0-9._-]+/
+const PHONE_PATTERN = /(?:\+?\d[\d\s().-]{6,}\d)/
+
+/**
+ * Checks the fridge note for privacy & length rules.
+ * Blocks phone numbers and @handles so contact info stays locked behind accepted requests.
+ * Returns a friendly error message string, or null when safe to save.
+ */
+export function validateFridgeNote(note = '') {
+  if (note.length > MAX_NOTE_LENGTH) {
+    return `Keep your note under ${MAX_NOTE_LENGTH} characters.`
+  }
+  if (HANDLE_PATTERN.test(note)) {
+    return 'Please remove @handles or emails from your note. Contact info unlocks only after both students accept.'
+  }
+  const digitRuns = note.match(PHONE_PATTERN)
+  if (digitRuns && digitRuns.some((chunk) => chunk.replace(/\D/g, '').length >= 7)) {
+    return 'Please remove phone numbers from your note. Add your number privately on your Profile page instead.'
+  }
+  return null
+}
+
 /**
  * Converts QuizPage state ({ lifestyle, importance }) into a Supabase text[] array.
  * Each entry uses "questionId:optionValue:importance", e.g. "sleep:early-bird:must-have".
@@ -66,6 +89,11 @@ export async function saveProfileStickers({ userId, lifestyle, importance, note 
   }
   if (!userId) {
     return { data: null, error: new Error('You must be logged in to save your stickers.') }
+  }
+
+  const noteError = validateFridgeNote(note || '')
+  if (noteError) {
+    return { data: null, error: new Error(noteError) }
   }
 
   const stickers = quizStateToStickers(lifestyle, importance)

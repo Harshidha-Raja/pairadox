@@ -14,6 +14,7 @@ import { COLLEGES, INTEREST_OPTIONS, LOCALITIES, ROOM_TYPES } from '../data/quiz
 import { calculateProfileCompletion, formatINR } from '../services/format'
 import { Avatar } from '../components/ui/Avatar'
 import { CompatibilityRing } from '../components/ui/CompatibilityRing'
+import { PrivateContactCard } from '../components/profile/PrivateContactCard'
 
 const STEPS = [
   { id: 0, title: 'Identity & Photo' },
@@ -127,6 +128,8 @@ export function ProfilePage() {
           </button>
         </div>
       </div>
+
+      <PrivateContactCard />
 
       {/* Stepper Progress */}
       <div className="space-y-3">

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, Sun, Moon, ChevronDown, UserRound, LogIn, LayoutDashboard, Settings, Users, Calculator, Home, Shield, ListChecks, LogOut } from 'lucide-react'
+import { Bell, Sun, Moon, ChevronDown, UserRound, LogIn, LayoutDashboard, Settings, Users, Calculator, Home, Shield, ListChecks, LogOut, HeartHandshake, Inbox } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { getFriendlyAuthError } from '../../lib/authHelpers'
@@ -8,7 +8,7 @@ import { Avatar } from '../ui/Avatar'
 import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
 
 const links = [['landing','Home'],['explore','Discover'],['rooms','Rooms'],['saved','Saved'],['messages','Chat']]
-const menu = [['dashboard','My dashboard',LayoutDashboard],['profile','Edit profile',UserRound],['quiz','Lifestyle quiz',ListChecks],['compare','Compare',Users],['calculator','Split expenses',Calculator],['living','Household',Home],['moderation','Moderation',Shield],['settings','Settings',Settings]]
+const menu = [['matches','Matches',HeartHandshake],['requests','Requests',Inbox],['dashboard','My dashboard',LayoutDashboard],['profile','Edit profile',UserRound],['quiz','Lifestyle quiz',ListChecks],['compare','Compare',Users],['calculator','Split expenses',Calculator],['living','Household',Home],['moderation','Moderation',Shield],['settings','Settings',Settings]]
 
 export function Navbar() {
   const {route,navigate,theme,toggleTheme,currentUser,profiles,switchDemoAccount,showToast,

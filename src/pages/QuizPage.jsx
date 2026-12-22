@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, Maximize2, Minimize2, Plus, 
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { IMPORTANCE_LEVELS, QUIZ_MAP } from '../data/quizQuestions'
-import { stickersToQuizState } from '../lib/stickerSync'
+import { MAX_NOTE_LENGTH, stickersToQuizState, validateFridgeNote } from '../lib/stickerSync'
 import './quiz.css'
 
 // The order here also determines where each magnet sits on the door.
@@ -87,15 +87,20 @@ function StickerRow({ question, number, answer, importance, onPick, onPriority, 
   </section>
 }
 
-function Fridge({ door, answers, jump, note, setNote, expanded, setExpanded, undo, done }) {
+function Fridge({ door, answers, jump, note, noteError, setNote, expanded, setExpanded, undo, done }) {
   return <aside className="fridge-shell" aria-label="Your sticker fridge">
     <div ref={door} className="icebox">
       <div className="door-grip" />
       <span className="hinge top-hinge" /><span className="hinge bottom-hinge" />
       <div className="fridge-note">
-        <textarea aria-label="Fridge note about you" maxLength={120} value={note}
+        <textarea aria-label="Fridge note about you" maxLength={MAX_NOTE_LENGTH} value={note}
           onChange={e => setNote(e.target.value)} placeholder="Write a little about yourself…" />
-        <small>{note.length} / 120</small>
+        <small>{note.length} / {MAX_NOTE_LENGTH}</small>
+        {noteError && (
+          <small role="alert" className="block text-[11px] font-semibold text-sunset mt-1">
+            {noteError}
+          </small>
+        )}
       </div>
       <div className="cherry-magnet"><Sticker art="cherries" /></div>
       <i className="glint" /><i className="glint" /><i className="glint" />
@@ -146,6 +151,7 @@ function QuizBoard({ initialProfile }) {
   const [importance, setImportance] = useState(initialQuiz.importance)
   const [note, setNote] = useState(initialProfile?.note || '')
   const [saveStatus, setSaveStatus] = useState('idle') // 'idle' | 'saving' | 'saved' | 'error'
+  const noteError = validateFridgeNote(note)
   const [history, setHistory] = useState([])
   const [expanded, setExpanded] = useState(false)
   const [sound, setSound] = useState(false)
@@ -165,6 +171,12 @@ function QuizBoard({ initialProfile }) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const persistNow = useCallback(async (nextLifestyle, nextImportance, nextNote) => {
+    const validationError = validateFridgeNote(nextNote || '')
+    if (validationError) {
+      setSaveStatus('error')
+      showToast(validationError, 'warning')
+      return false
+    }
     clearTimeout(saveTimerRef.current)
     dirtyRef.current = false
     setSaveStatus('saving')
@@ -183,15 +195,15 @@ function QuizBoard({ initialProfile }) {
     return true
   }, [saveStickers, showToast])
 
-  // Auto-save changes to public.profiles after a short pause (500ms debounce).
+  // Auto-save changes to public.profiles after a 1-second pause.
   useEffect(() => {
-    if (!dirtyRef.current) return
+    if (!dirtyRef.current || noteError) return
     clearTimeout(saveTimerRef.current)
     saveTimerRef.current = setTimeout(() => {
       persistNow(lifestyle, importance, note)
-    }, 500)
+    }, 1000)
     return () => clearTimeout(saveTimerRef.current)
-  }, [lifestyle, importance, note, persistNow])
+  }, [lifestyle, importance, note, noteError, persistNow])
 
   function remember() {
     setHistory(prev => [...prev.slice(-49), { lifestyle, importance, index }])
@@ -293,7 +305,7 @@ function QuizBoard({ initialProfile }) {
       if (!ok) return
     }
     showToast('Your stickers are saved.', 'success')
-    navigate('explore')
+    navigate('matches')
   }
 
   const saveLabel =
@@ -353,7 +365,7 @@ function QuizBoard({ initialProfile }) {
             </button>
           </div>
         </div>
-        <Fridge door={door} answers={answers} jump={jump} note={note}
+        <Fridge door={door} answers={answers} jump={jump} note={note} noteError={noteError}
           setNote={(nextNote) => { dirtyRef.current = true; setNote(nextNote) }} expanded={expanded}
           setExpanded={open => { pause(); setExpanded(open) }} undo={history.length ? undo : undefined} done={done} />
       </div>

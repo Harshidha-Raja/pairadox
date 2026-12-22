@@ -63,6 +63,8 @@ export function MobileNav() {
   ]
 
   const secondaryLinks = [
+    { id: 'matches', label: 'Matches', icon: Sparkles },
+    { id: 'requests', label: 'Requests', icon: MessageSquare },
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'quiz', label: 'Lifestyle Quiz', icon: Sparkles },
     { id: 'compare', label: 'Compare Roommates', icon: Users },
