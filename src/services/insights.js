@@ -34,11 +34,11 @@ export function generateMatchInsight(userA, userB, compatibility) {
 
   let summary = ''
   if (matches.length >= 2 && primaryDiff) {
-    summary = `You and ${firstName} align naturally on ${topMatchLabels.join(' and ')}. However, your ${primaryDiff.category.toLowerCase()} preferences differ (${primaryDiff.labelA} vs ${primaryDiff.labelB}). Consider discussing expectations around ${primaryDiff.category.toLowerCase()} before committing to a shared lease.`
+    summary = `You and ${firstName} agree on ${topMatchLabels.join(' and ')}. You chose “${primaryDiff.labelA}” for ${primaryDiff.category.toLowerCase()}. ${firstName} chose “${primaryDiff.labelB}”.`
   } else if (matches.length >= 3) {
-    summary = `Strong questionnaire balance! You and ${firstName} share agreement across ${matches.length} lifestyle areas including ${topMatchLabels.join(' and ')}. A quick chat about bills and move-in logistics is a great next step.`
+    summary = `You and ${firstName} agree on ${matches.length} lifestyle areas including ${topMatchLabels.join(' and ')}. A quick chat about bills and move-in logistics is a great next step.`
   } else if (primaryDiff) {
-    summary = `You bring complementary fire-and-water energy! While you differ on ${primaryDiff.category.toLowerCase()} (${primaryDiff.labelA} vs ${primaryDiff.labelB}), clear house rules can help bridge those habits.`
+    summary = `You differ on ${primaryDiff.category.toLowerCase()} (${primaryDiff.labelA} vs ${primaryDiff.labelB}). Talk through a typical weekday before deciding.`
   } else {
     summary = `Complete a few more lifestyle questions to unlock richer compatibility insights with ${firstName}.`
   }
@@ -65,12 +65,12 @@ export function generateMatchInsight(userA, userB, compatibility) {
 
   return {
     isSimulated: true,
-    badgeLabel: 'Simulated AI Insight (Rule-based Demo)',
+    badgeLabel: 'Based on your answers',
     headline:
       compatibility.percentage >= 80
-        ? 'High lifestyle harmony'
+        ? 'What you share'
         : compatibility.percentage >= 60
-          ? 'Balanced match with minor compromises'
+          ? 'Where you agree'
           : 'Complementary opposites — talk early',
     summary,
     compromises,

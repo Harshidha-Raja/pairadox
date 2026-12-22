@@ -2,7 +2,7 @@ import { useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  Camera,
+  Plus, X,
   Check,
   Clock,
   ShieldAlert,
@@ -39,24 +39,31 @@ export function ProfilePage() {
     interests: currentUser?.interests || [],
     lookingFor: currentUser?.lookingFor || 'both',
     photoUrl: currentUser?.photoUrl || '',
+    photos:currentUser.photos || (currentUser.photoUrl?[currentUser.photoUrl]:[]),
     avatar: currentUser?.avatar,
   }))
 
   const completion = calculateProfileCompletion({ ...currentUser, ...draft })
 
-  const handlePhotoUpload = (e) => {
+  const handlePhotoUpload = async e => {
     const file = e.target.files?.[0]
+    e.target.value=''
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      showToast('Please select an image file.', 'warning')
-      return
-    }
-    const reader = new FileReader()
-    reader.onload = () => {
-      setDraft((prev) => ({ ...prev, photoUrl: reader.result }))
-      showToast('Photo preview updated!', 'success')
-    }
-    reader.readAsDataURL(file)
+    try {
+      if (!file.type.startsWith('image/') || file.size>12*1024*1024) throw Error()
+      const bitmap=await createImageBitmap(file)
+      const canvas=document.createElement('canvas')
+      const scale=Math.min(1,720/Math.max(bitmap.width,bitmap.height))
+      canvas.width=Math.round(bitmap.width*scale)
+      canvas.height=Math.round(bitmap.height*scale)
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height)
+      bitmap.close()
+      const photo=canvas.toDataURL('image/webp',.8)
+      setDraft(prev=>{
+        const photos=[...prev.photos,photo].slice(0,3)
+        return {...prev,photos,photoUrl:photos[0]}
+      })
+    } catch {showToast('Choose a supported image under 12 MB.', 'warning')}
   }
 
   const toggleInterest = (tag) => {
@@ -72,11 +79,12 @@ export function ProfilePage() {
     const isMinor = Number(draft.age) < 18
     updateProfile({
       ...draft,
+      searchIntent:draft.lookingFor,
       age: Number(draft.age) || 19,
       isMinor,
       guardianManaged: isMinor,
     })
-    showToast('Profile saved to local demo storage!', 'success')
+    showToast('Profile saved on this device.', 'success')
     if (goQuiz) navigate('quiz')
   }
 
@@ -152,14 +160,14 @@ export function ProfilePage() {
             className="h-full rounded-full transition-all duration-300"
             style={{
               width: `${((step + 1) / STEPS.length) * 100}%`,
-              background: 'linear-gradient(90deg, #FF642E 0%, #2563EB 100%)',
+              background: 'var(--pink)',
             }}
           />
         </div>
       </div>
 
       {/* Form Card */}
-      <div className="surface-card rounded-3xl p-6 sm:p-8 space-y-6">
+      <div key={step} className="step-card surface-card rounded-3xl p-5 sm:p-8 space-y-6">
         {step === 0 && (
           <div className="space-y-5">
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -167,26 +175,25 @@ export function ProfilePage() {
               Identity &amp; Profile Picture
             </h2>
 
-            <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-              <Avatar profile={{ ...currentUser, ...draft }} size={88} />
-              <div className="space-y-2">
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
-                  <Camera className="w-4 h-4 text-ocean dark:text-cyan" />
-                  Upload Profile Photo (local preview)
-                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
-                </label>
-                {draft.photoUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setDraft({ ...draft, photoUrl: '' })}
-                    className="ml-3 text-xs font-semibold text-sunset hover:underline cursor-pointer"
-                  >
-                    Use illustrated avatar
-                  </button>
-                )}
-                <p className="text-xs text-slate-500">Pick a theme ring color:</p>
-                <div className="flex items-center gap-2">
-                  {['#FF642E', '#FF4757', '#FFB347', '#2563EB', '#22D3EE', '#2DD4BF', '#A78BFA'].map((hex) => (
+            <div className="photo-row">
+              <div className="photo-slots">
+                {[0,1,2].map(i=>draft.photos[i]?
+                  <div key={i}>
+                    <img src={draft.photos[i]} alt={'Profile photo '+(i+1)}/>
+                    <button aria-label={'Remove photo '+(i+1)} onClick={()=>{
+                      const photos=draft.photos.filter((_,idx)=>idx!==i)
+                      setDraft({...draft,photos,photoUrl:photos[0]||''})
+                    }}><X size={15}/></button>
+                  </div>:
+                  <label key={i}><Plus size={21}/>Add photo
+                    <input className="sr-only" type="file" accept="image/*" onChange={handlePhotoUpload}/>
+                  </label>)}
+              </div>
+              <div className="space-y-3">
+                <p className="text-sm">The first photo is your avatar. You can also keep the illustration.</p>
+                <p className="text-xs text-slate-500">Avatar colour</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {['#ff3b6b', '#FF4757', '#FFB347', '#2563EB', '#22D3EE', '#2DD4BF', '#A78BFA'].map((hex) => (
                     <button
                       key={hex}
                       type="button"
@@ -434,7 +441,7 @@ export function ProfilePage() {
           <button
             type="button"
             disabled={step === 0}
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
+            onClick={() => {setStep(s=>Math.max(0,s-1));window.scrollTo(0,0)}}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 disabled:opacity-40 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -451,7 +458,7 @@ export function ProfilePage() {
             {step < STEPS.length - 1 ? (
               <button
                 type="button"
-                onClick={() => setStep((s) => s + 1)}
+                onClick={() => {setStep(s=>s+1);window.scrollTo(0,0)}}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold btn-fire cursor-pointer"
               >
                 Next

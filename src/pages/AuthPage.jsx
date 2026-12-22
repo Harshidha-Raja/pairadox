@@ -3,7 +3,7 @@ import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Mail, ShieldAlert, Us
 import { useApp } from '../context/AppContext'
 import { DEMO_ACCOUNT_IDS } from '../data/mockProfiles'
 import { COLLEGES } from '../data/quizQuestions'
-import { FlameMascot2D, WaterMascot2D } from '../components/visuals/Mascots2D'
+
 import { Avatar } from '../components/ui/Avatar'
 
 export function AuthPage() {
@@ -77,33 +77,11 @@ export function AuthPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
       <div className="surface-card rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Mascots Split Panel */}
-        <div className="lg:col-span-5 relative p-8 sm:p-10 bg-gradient-to-br from-orange-50 via-white to-sky-50 dark:from-[#1b1828] dark:via-navy-soft dark:to-[#0f2342] flex flex-col justify-between gap-8 border-b lg:border-b-0 lg:border-r border-slate-200/70 dark:border-slate-800">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-ocean dark:text-cyan">
-              Safe Student Access
-            </span>
-            <h1 className="font-display text-3xl font-extrabold text-slate-900 dark:text-white mt-2 leading-tight">
-              Meet your opposite energy,{' '}
-              <span className="balance-text">safely.</span>
-            </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">
-              Sign in with a fictional demo account to explore matching, chat requests, room listings, and under-18 guardian-managed flows.
-            </p>
-          </div>
-
-          <div className="flex items-end justify-center gap-3 py-4">
-            <FlameMascot2D size={116} mood={mode === 'signup' ? 'excited' : 'happy'} className="animate-float-slow" />
-            <WaterMascot2D size={116} mood={mode === 'verify' ? 'curious' : 'happy'} className="animate-float-alt" />
-          </div>
-
-          <div className="rounded-2xl bg-white/80 dark:bg-navy-card/80 border border-slate-200/70 dark:border-slate-700 p-3.5 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-fire shrink-0 mt-0.5" />
-            <p className="leading-relaxed">
-              <strong>Honest Verification:</strong> RoomSync never shows a genuine verified badge unless confirmed by a live backend server.
-            </p>
-          </div>
-        </div>
+        <aside className="auth-art lg:col-span-5">
+          <h1>{mode==='signup'?'Create an account':mode==='forgot'?'Reset your password':mode==='verify'?'College email':'Welcome back'}</h1>
+          <p>Use sample details for this demo. Nothing is sent to a college or email provider.</p>
+          <img src="/flatmates.png" alt=""/>
+        </aside>
 
         {/* Right Form Panel */}
         <div className="lg:col-span-7 p-6 sm:p-10 space-y-6">
@@ -112,8 +90,8 @@ export function AuthPage() {
             {[
               { id: 'login', label: 'Login' },
               { id: 'signup', label: 'Sign Up' },
-              { id: 'verify', label: 'College Email Check' },
-              { id: 'forgot', label: 'Forgot Password' },
+              { id: 'verify', label: 'Verify email' },
+              { id: 'forgot', label: 'Reset' },
             ].map((t) => (
               <button
                 key={t.id}
@@ -266,9 +244,9 @@ export function AuthPage() {
               className="w-full py-3 rounded-2xl font-bold text-sm btn-fire cursor-pointer"
             >
               {mode === 'login'
-                ? 'Continue to Dashboard (Demo)'
+                ? 'Sign in'
                 : mode === 'signup'
-                  ? 'Create Student Profile (Demo)'
+                  ? 'Create account'
                   : mode === 'verify'
                     ? 'Submit Verification Preview'
                     : 'Send Reset Preview'}
@@ -279,9 +257,9 @@ export function AuthPage() {
           <div className="pt-5 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Or jump in with a demo account
+                Try a demo profile
               </p>
-              <span className="text-[11px] font-semibold text-ocean dark:text-cyan">Instant switch</span>
+              <span className="text-[11px] font-semibold text-ocean dark:text-cyan"></span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {demoAccounts.map((acc) => (
@@ -305,7 +283,7 @@ export function AuthPage() {
                       )}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {acc.element === 'fire' ? '🔥 Fire vibe' : '💧 Water vibe'} · {acc.locality}
+                      {acc.locality}
                     </p>
                   </div>
                   <UserCheck className="w-4 h-4 text-slate-400 shrink-0" />

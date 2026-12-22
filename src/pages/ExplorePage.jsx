@@ -1,3 +1,4 @@
+import { MatchDeck } from '../components/discovery/MatchDeck'
 import { useEffect, useMemo, useState } from 'react'
 import {
   GitCompareArrows,
@@ -6,7 +7,7 @@ import {
   RotateCcw,
   SearchX,
   SlidersHorizontal,
-  Sparkles,
+  Layers,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { LOCALITIES, ROOM_TYPES } from '../data/quizQuestions'
@@ -32,6 +33,7 @@ const DEFAULT_FILTERS = {
 
 export function ExplorePage() {
   const {
+    currentUser,
     otherProfiles,
     compareIds,
     pendingSmartQuery,
@@ -51,14 +53,17 @@ export function ExplorePage() {
     initialParsed ? { ...DEFAULT_FILTERS, ...initialParsed.filters } : DEFAULT_FILTERS
   )
   const [activeChips, setActiveChips] = useState(() => (initialParsed ? initialParsed.chips : []))
+  const [tools,setTools]=useState(Boolean(pendingSmartQuery))
   const [showFilters, setShowFilters] = useState(false)
-  const [view, setView] = useState('grid')
+  const [view, setView] = useState('deck')
+  const [group,setGroup] = useState(() => pendingSmartQuery ? '' : ({room:'roommate',roommate:'room'})[currentUser.searchIntent] || '')
   const [sortBy, setSortBy] = useState('compatibility')
   const [selectedProfile, setSelectedProfile] = useState(null)
 
   const applyParsedResult = (parsed) => {
-    setFilters((prev) => ({ ...prev, ...parsed.filters }))
+    setFilters({ ...DEFAULT_FILTERS, ...parsed.filters })
     setActiveChips(parsed.chips)
+    if(parsed.chips.length) setTools(false)
   }
 
   // Clear handoff query after mount
@@ -78,11 +83,14 @@ export function ExplorePage() {
     setFilters(DEFAULT_FILTERS)
     setActiveChips([])
     setSortBy('compatibility')
+    setGroup('')
+    setTools(false)
   }
 
   const filtered = useMemo(() => {
     return otherProfiles
       .filter(({ profile, compatibility }) => {
+        if (group && profile.lookingFor !== group) return false
         if (filters.maxBudget < 15000 && profile.budgetMin > filters.maxBudget) return false
         if (filters.locality && profile.locality !== filters.locality) return false
         if (filters.roomType && profile.roomType !== filters.roomType) return false
@@ -102,7 +110,7 @@ export function ExplorePage() {
         if (sortBy === 'commute') return (a.profile.commuteMins || 99) - (b.profile.commuteMins || 99)
         return b.compatibility.percentage - a.compatibility.percentage
       })
-  }, [otherProfiles, filters, sortBy])
+  }, [otherProfiles, filters, sortBy, group])
 
   const handleOpenProfile = (profile) => {
     recordProfileView(profile.id)
@@ -110,32 +118,17 @@ export function ExplorePage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-ocean dark:text-cyan">
-            Roommate Discovery
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
-            Explore compatible students
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Compare lifestyle habits honestly. Score = 5 core categories × 20 pts.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => navigate('compare')}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold bg-gold/20 text-amber-800 dark:text-gold hover:bg-gold/30 transition-colors cursor-pointer self-start md:self-auto"
-        >
-          <Sparkles className="w-4 h-4" />
-          Compare 80% Tie Pair (Rohan vs Devansh)
-        </button>
+    <div className="discover-page max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-4">
+      <div className="discover-title">
+        <h1>Discover roommates</h1>
+        <button className="filter-toggle" aria-label="Search, filters and view" aria-expanded={tools} data-filtered={Object.keys(filters).some(k=>filters[k]!==DEFAULT_FILTERS[k])} onClick={()=>setTools(!tools)}><SlidersHorizontal size={17}/></button>
+        <button onClick={()=>navigate('compare')}><GitCompareArrows size={18}/> Compare ({compareIds.length})</button>
       </div>
-
-      {/* Smart Search Bar */}
+      <div className="chips intent">
+        {[['','Everyone'],['roommate','Has a room'],['room','Needs a room'],['both','Flexible']].map(([value,label])=>
+          <button key={value} aria-pressed={group===value} onClick={()=>setGroup(value)}>{label}</button>)}
+      </div>
+      <div className={tools?'search-tools expanded':'search-tools'}>
       <SmartSearchBar
         query={query}
         onQueryChange={setQuery}
@@ -179,6 +172,7 @@ export function ExplorePage() {
           </select>
 
           <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-navy-card border border-slate-200/70 dark:border-slate-700">
+            <button className="p-1.5 rounded-lg" aria-pressed={view==='deck'} onClick={()=>setView('deck')} aria-label="Swipe view"><Layers size={16}/></button>
             <button
               type="button"
               onClick={() => setView('grid')}
@@ -346,6 +340,8 @@ export function ExplorePage() {
         </div>
       )}
 
+      <button className="go apply-tools" onClick={()=>setTools(false)}>Show results ({filtered.length})</button>
+      </div>
       {/* Results or Empty State */}
       {filtered.length === 0 ? (
         <div className="surface-card rounded-3xl p-12 text-center space-y-3">
@@ -365,6 +361,8 @@ export function ExplorePage() {
             Reset Filters
           </button>
         </div>
+      ) : view === 'deck' ? (
+        <MatchDeck key={JSON.stringify([filters,group,sortBy,currentUser.id])} matches={filtered} open={handleOpenProfile}/>
       ) : view === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map(({ profile, compatibility }) => (
@@ -392,7 +390,7 @@ export function ExplorePage() {
       )}
 
       {/* Floating Comparison Bar */}
-      {compareIds.length >= 1 && (
+      {view !== 'deck' && compareIds.length >= 1 && (
         <div className="sticky bottom-20 lg:bottom-4 z-30 flex justify-center pointer-events-none">
           <div className="pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-navy shadow-2xl border border-white/10">
             <GitCompareArrows className="w-4 h-4 text-cyan dark:text-ocean" />

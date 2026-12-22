@@ -40,10 +40,10 @@ export function MobileNav() {
 
   const tabs = [
     { id: 'landing', label: 'Home', icon: Home },
-    { id: 'explore', label: 'Explore', icon: Compass },
+    { id: 'explore', label: 'Discover', icon: Compass },
     { id: 'rooms', label: 'Rooms', icon: Building2 },
-    { id: 'messages', label: 'Messages', icon: MessageSquare, badge },
-    { id: 'profile', label: 'Profile', icon: User },
+    { id: 'messages', label: 'Chat', icon: MessageSquare, badge },
+    { id: 'profile', label: 'Me', icon: User },
   ]
 
   const secondaryLinks = [
@@ -125,7 +125,7 @@ export function MobileNav() {
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-                  All RoomSync Features
+                  All Pairadox Features
                 </h3>
                 <button
                   type="button"

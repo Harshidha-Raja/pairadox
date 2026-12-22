@@ -8,7 +8,7 @@ export function SmartSearchBar({
   activeChips = [],
   onRemoveChip,
   onSaveSearch,
-  placeholder = 'Try "Find a quiet roommate near SRM under ₹7000."',
+  placeholder = 'Quiet near SRM under ₹7,000',
   sampleQueries = [
     'Quiet roommate near SRM under ₹7000',
     'Night owl clean Potheri under 8k',
@@ -16,6 +16,11 @@ export function SmartSearchBar({
   ],
 }) {
   const preview = parseSmartSearchQuery(query)
+
+  const updateQuery = (value) => {
+    onQueryChange(value)
+    if (!value.trim()) activeChips.forEach(({ key }) => onRemoveChip?.(key))
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -32,7 +37,7 @@ export function SmartSearchBar({
         <input
           type="text"
           value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
+          onChange={(e) => updateQuery(e.target.value)}
           placeholder={placeholder}
           aria-label="Natural language smart search"
           className="flex-1 min-w-0 bg-transparent text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none py-2"
@@ -40,7 +45,7 @@ export function SmartSearchBar({
         {query && (
           <button
             type="button"
-            onClick={() => onQueryChange('')}
+            onClick={() => updateQuery('')}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
             aria-label="Clear search"
           >
@@ -63,7 +68,7 @@ export function SmartSearchBar({
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold btn-water shrink-0 cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          Parse
+          Search
         </button>
       </form>
 
@@ -89,7 +94,7 @@ export function SmartSearchBar({
       )}
 
       {/* One-click demo example prompts */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="sample-search flex flex-wrap items-center gap-1.5">
         <span className="text-[11px] font-medium text-slate-400">Try:</span>
         {sampleQueries.map((sample) => (
           <button

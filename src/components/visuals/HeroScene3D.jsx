@@ -614,7 +614,7 @@ export function HeroScene3D({ scrollProgress = 0, theme = 'light' }) {
 
   return (
     <div className="relative w-full h-[360px] sm:h-[430px] lg:h-[500px]">
-      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" aria-label="Interactive 3D RoomSync apartment with Flame and Water mascots" />
+      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" aria-label="Interactive 3D Pairadox apartment with Flame and Water mascots" />
       <button
         type="button"
         onClick={() => setFallbackMode(true)}

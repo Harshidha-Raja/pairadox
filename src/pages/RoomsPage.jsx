@@ -29,6 +29,7 @@ export function RoomsPage() {
   const [editingRoom, setEditingRoom] = useState(null)
 
   const handleApplyParsed = (parsed) => {
+    activeChips.forEach(({ key }) => removeChip(key))
     setFilters((prev) => ({
       ...prev,
       ...(parsed.filters.locality ? { locality: parsed.filters.locality } : {}),
@@ -73,15 +74,7 @@ export function RoomsPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-aqua">
-            Rooms &amp; PG Accommodation
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
-            Find your shared flat or PG
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Exact residential addresses stay private. Filled rooms are automatically hidden from open search.
-          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">Rooms & PGs</h1>
         </div>
 
         <button
@@ -101,7 +94,7 @@ export function RoomsPage() {
         <div className="rounded-2xl p-4 bg-lavender/15 border border-lavender/35 flex items-start gap-3 text-xs text-slate-800 dark:text-slate-100">
           <ShieldAlert className="w-5 h-5 text-lavender shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong>Under-18 Guardian-Managed View Active:</strong> Showing only institution- or guardian-approved PGs and rooms for your safety. Switch accounts to view all general flatshares.
+            <strong>Under-18 Guardian-Managed View Active:</strong> Showing only institution- or guardian-approved PGs and rooms for your safety.
           </p>
         </div>
       )}
@@ -113,7 +106,7 @@ export function RoomsPage() {
         activeChips={activeChips}
         onRemoveChip={removeChip}
         onSaveSearch={saveSearch}
-        placeholder='Try "Twin sharing Potheri AC wifi under ₹7000"'
+        placeholder='Potheri, AC, under ₹7,000'
         sampleQueries={[
           'Twin sharing Potheri AC under ₹7000',
           'Single private Kattankulathur kitchen',

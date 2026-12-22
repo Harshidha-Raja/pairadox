@@ -10,8 +10,8 @@ const PRESETS = [
 ]
 
 const SEGMENTS = [
-  { key: 'rent', label: 'Monthly Rent', color: '#2563EB' },
-  { key: 'groceries', label: 'Groceries', color: '#FF642E' },
+  { key: 'rent', label: 'Monthly Rent', color: '#ff3b6b' },
+  { key: 'groceries', label: 'Groceries', color: '#ffb703' },
   { key: 'electricity', label: 'Electricity', color: '#FFB347' },
   { key: 'internet', label: 'Internet / Wi-Fi', color: '#22D3EE' },
   { key: 'maintenance', label: 'Maintenance', color: '#2DD4BF' },
@@ -65,16 +65,10 @@ export function CalculatorPage() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-fire">
-            Shared Living Cost Calculator
-          </span>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1 flex items-center gap-2.5">
             <Calculator className="w-8 h-8 text-ocean dark:text-cyan" />
-            Plan your exact INR budget
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Adjust bills below to see instant monthly contributions, move-in total, and refundable deposit split.
-          </p>
+            Split your bills
+          </h1><p className="text-sm text-slate-500 mt-2">See what each person pays monthly and on move-in day.</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
