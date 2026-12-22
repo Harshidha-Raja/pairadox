@@ -16,6 +16,7 @@ import {
 import { useApp } from '../../context/AppContext'
 import { resolveRoomPhoto } from '../../assets/rooms'
 import { formatINR } from '../../services/format'
+import { RoomSummary } from './RoomFeedback'
 
 export function RoomCard({ room, onOpenDetail, onEdit }) {
   const { savedRoomIds, toggleSaveRoom, currentUser, toggleRoomFilled } = useApp()
@@ -39,7 +40,8 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
       layout
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="surface-card rounded-3xl overflow-hidden flex flex-col h-full group"
+      className="surface-card rounded-3xl overflow-hidden flex flex-col h-full group cursor-pointer"
+      onClick={e => { if (!e.target.closest('button, a')) onOpenDetail?.(room) }}
     >
       {/* Image Carousel */}
       <div className="relative aspect-[16/10] w-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -175,6 +177,7 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
           )}
         </div>
 
+        <RoomSummary room={room} />
         {/* Footer actions */}
         <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
           <button
@@ -182,7 +185,7 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
             onClick={() => onOpenDetail?.(room)}
             className="flex-1 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer"
           >
-            View Details
+            Details, map &amp; reviews
           </button>
           {isOwner && (
             <button

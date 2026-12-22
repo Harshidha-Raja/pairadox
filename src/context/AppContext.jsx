@@ -53,6 +53,7 @@ function buildSeedState() {
     activeUserId: 'u-aarav',
     profiles: INITIAL_PROFILES,
     rooms: INITIAL_ROOMS,
+    roomFeedback: {},
     requests: INITIAL_REQUESTS,
     messages: INITIAL_MESSAGES,
     notifications: INITIAL_NOTIFICATIONS,
@@ -700,6 +701,15 @@ export function AppProvider({ children }) {
   }, [showToast])
 
   // --- Rooms CRUD ---
+  const updateFeedback = useCallback((roomId, update) => {
+    setState(prev => {
+      if (!prev.isAuthenticated || !prev.rooms.some(r => r.id === roomId)) return prev
+      const previous = prev.roomFeedback[roomId] || { ratings: {}, comments: [] }
+      const next = update(previous, prev.activeUserId)
+      return { ...prev, roomFeedback: { ...prev.roomFeedback, [roomId]: next } }
+    })
+  }, [])
+
   const addOrUpdateRoom = useCallback(
     (roomData) => {
       setState((prev) => {
@@ -810,6 +820,8 @@ export function AppProvider({ children }) {
     profiles: state.profiles,
     otherProfiles,
     rooms: state.rooms,
+    roomFeedback: state.roomFeedback,
+    updateFeedback,
     requests: state.requests,
     messages: state.messages,
     notifications: state.notifications,
