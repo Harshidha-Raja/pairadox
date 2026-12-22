@@ -10,8 +10,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.95.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

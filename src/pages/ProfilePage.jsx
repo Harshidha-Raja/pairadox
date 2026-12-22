@@ -1,0 +1,475 @@
+import { useState } from 'react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  Check,
+  Clock,
+  ShieldAlert,
+  Sparkles,
+  User,
+} from 'lucide-react'
+import { useApp } from '../context/AppContext'
+import { COLLEGES, INTEREST_OPTIONS, LOCALITIES, ROOM_TYPES } from '../data/quizQuestions'
+import { calculateProfileCompletion, formatINR } from '../services/format'
+import { Avatar } from '../components/ui/Avatar'
+import { CompatibilityRing } from '../components/ui/CompatibilityRing'
+
+const STEPS = [
+  { id: 0, title: 'Identity & Photo' },
+  { id: 1, title: 'College & Story' },
+  { id: 2, title: 'Budget & Space' },
+  { id: 3, title: 'Interests & Intent' },
+]
+
+export function ProfilePage() {
+  const { currentUser, updateProfile, navigate, showToast } = useApp()
+  const [step, setStep] = useState(0)
+  const [draft, setDraft] = useState(() => ({
+    name: currentUser?.name || '',
+    age: currentUser?.age || 20,
+    college: currentUser?.college || COLLEGES[0],
+    course: currentUser?.course || '',
+    bio: currentUser?.bio || '',
+    locality: currentUser?.locality || LOCALITIES[0],
+    budgetMin: currentUser?.budgetMin || 5000,
+    budgetMax: currentUser?.budgetMax || 8500,
+    moveInDate: currentUser?.moveInDate || '2027-01-15',
+    roomType: currentUser?.roomType || ROOM_TYPES[1],
+    interests: currentUser?.interests || [],
+    lookingFor: currentUser?.lookingFor || 'both',
+    photoUrl: currentUser?.photoUrl || '',
+    avatar: currentUser?.avatar,
+  }))
+
+  const completion = calculateProfileCompletion({ ...currentUser, ...draft })
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select an image file.', 'warning')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      setDraft((prev) => ({ ...prev, photoUrl: reader.result }))
+      showToast('Photo preview updated!', 'success')
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const toggleInterest = (tag) => {
+    setDraft((prev) => ({
+      ...prev,
+      interests: prev.interests.includes(tag)
+        ? prev.interests.filter((t) => t !== tag)
+        : [...prev.interests, tag].slice(0, 7),
+    }))
+  }
+
+  const handleSave = (goQuiz = false) => {
+    const isMinor = Number(draft.age) < 18
+    updateProfile({
+      ...draft,
+      age: Number(draft.age) || 19,
+      isMinor,
+      guardianManaged: isMinor,
+    })
+    showToast('Profile saved to local demo storage!', 'success')
+    if (goQuiz) navigate('quiz')
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
+      {/* Header Banner */}
+      <div className="surface-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="flex items-center gap-4">
+          <Avatar profile={{ ...currentUser, ...draft }} size={72} />
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                {draft.name || 'Your Profile'}
+              </h1>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-gold">
+                <Clock className="w-3 h-3" />
+                Email unverified (Demo)
+              </span>
+              {Number(draft.age) < 18 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lavender/20 text-lavender">
+                  <ShieldAlert className="w-3 h-3" />
+                  Guardian-Managed Flow
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              {draft.college} · {draft.locality} · Privacy-safe public view
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <CompatibilityRing percentage={completion} size={64} strokeWidth={5.5} label="Done" />
+          <button
+            type="button"
+            onClick={() => navigate('quiz')}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer shrink-0"
+          >
+            <Sparkles className="w-4 h-4" />
+            Lifestyle Quiz
+          </button>
+        </div>
+      </div>
+
+      {/* Stepper Progress */}
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {STEPS.map((s) => {
+            const active = step === s.id
+            const done = step > s.id
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setStep(s.id)}
+                className={`flex items-center gap-2 px-3 py-2.5 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+                  active
+                    ? 'bg-ocean/10 border-ocean/40 text-ocean dark:text-cyan'
+                    : done
+                      ? 'bg-aqua/10 border-aqua/30 text-teal-700 dark:text-aqua'
+                      : 'bg-white dark:bg-navy-card border-slate-200 dark:border-slate-700 text-slate-500'
+                }`}
+              >
+                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${done ? 'bg-aqua text-navy' : active ? 'bg-ocean text-white' : 'bg-slate-200 dark:bg-slate-700'}`}>
+                  {done ? <Check className="w-3 h-3" /> : s.id + 1}
+                </span>
+                <span className="truncate">{s.title}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div
+            className="h-full rounded-full transition-all duration-300"
+            style={{
+              width: `${((step + 1) / STEPS.length) * 100}%`,
+              background: 'linear-gradient(90deg, #FF642E 0%, #2563EB 100%)',
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Form Card */}
+      <div className="surface-card rounded-3xl p-6 sm:p-8 space-y-6">
+        {step === 0 && (
+          <div className="space-y-5">
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <User className="w-5 h-5 text-fire" />
+              Identity &amp; Profile Picture
+            </h2>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+              <Avatar profile={{ ...currentUser, ...draft }} size={88} />
+              <div className="space-y-2">
+                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                  <Camera className="w-4 h-4 text-ocean dark:text-cyan" />
+                  Upload Profile Photo (local preview)
+                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
+                </label>
+                {draft.photoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setDraft({ ...draft, photoUrl: '' })}
+                    className="ml-3 text-xs font-semibold text-sunset hover:underline cursor-pointer"
+                  >
+                    Use illustrated avatar
+                  </button>
+                )}
+                <p className="text-xs text-slate-500">Pick a theme ring color:</p>
+                <div className="flex items-center gap-2">
+                  {['#FF642E', '#FF4757', '#FFB347', '#2563EB', '#22D3EE', '#2DD4BF', '#A78BFA'].map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          avatar: { ...prev.avatar, ring: hex, shirt: hex },
+                        }))
+                      }
+                      className={`w-7 h-7 rounded-full cursor-pointer transition-transform ${
+                        draft.avatar?.ring === hex ? 'scale-110 ring-2 ring-offset-2 ring-slate-900 dark:ring-white' : ''
+                      }`}
+                      style={{ backgroundColor: hex }}
+                      aria-label={`Select accent color ${hex}`}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Display Name</label>
+                <input
+                  type="text"
+                  value={draft.name}
+                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Age</label>
+                <input
+                  type="number"
+                  min={15}
+                  max={35}
+                  value={draft.age}
+                  onChange={(e) => setDraft({ ...draft, age: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                />
+              </div>
+            </div>
+
+            {Number(draft.age) < 18 && (
+              <div className="rounded-2xl bg-lavender/15 border border-lavender/35 p-4 text-xs text-slate-800 dark:text-slate-100 leading-relaxed">
+                <strong>Under-18 Protection Active:</strong> Your account shows guardian- or institution-managed accommodation options and blocks direct contact with unknown adults.
+              </div>
+            )}
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-4">
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              College &amp; Personal Introduction
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">College / University</label>
+                <select
+                  value={draft.college}
+                  onChange={(e) => setDraft({ ...draft, college: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                >
+                  {COLLEGES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Course &amp; Year</label>
+                <input
+                  type="text"
+                  value={draft.course}
+                  onChange={(e) => setDraft({ ...draft, course: e.target.value })}
+                  placeholder="e.g. B.Tech CSE · 3rd Year"
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Short Personal Intro ({draft.bio.length}/280)
+              </label>
+              <textarea
+                rows={4}
+                maxLength={280}
+                value={draft.bio}
+                onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
+                placeholder="Share your study vibe, morning routine, and what makes you a great roommate..."
+                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm resize-none"
+              />
+              <p className="text-[11px] text-slate-400 mt-1">
+                Privacy tip: Never share your phone number, private email, or exact door address in your bio.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-5">
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              Preferred Area, Budget &amp; Room Type
+            </h2>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Preferred General Locality</label>
+              <div className="flex flex-wrap gap-2">
+                {LOCALITIES.map((loc) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => setDraft({ ...draft, locality: loc })}
+                    className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${
+                      draft.locality === loc
+                        ? 'bg-ocean text-white border-ocean shadow-sm'
+                        : 'bg-slate-50 dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {loc}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div>
+                <div className="flex justify-between text-xs font-bold mb-2">
+                  <span className="text-slate-700 dark:text-slate-300">Min Monthly Budget</span>
+                  <span className="text-ocean dark:text-cyan">{formatINR(draft.budgetMin)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={3500}
+                  max={14000}
+                  step={500}
+                  value={draft.budgetMin}
+                  onChange={(e) => {
+                    const val = Number(e.target.value)
+                    setDraft({ ...draft, budgetMin: val, budgetMax: Math.max(val, draft.budgetMax) })
+                  }}
+                  className="w-full roomsync-slider"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between text-xs font-bold mb-2">
+                  <span className="text-slate-700 dark:text-slate-300">Max Monthly Budget</span>
+                  <span className="text-fire">{formatINR(draft.budgetMax)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={4000}
+                  max={18000}
+                  step={500}
+                  value={draft.budgetMax}
+                  onChange={(e) => {
+                    const val = Number(e.target.value)
+                    setDraft({ ...draft, budgetMax: val, budgetMin: Math.min(val, draft.budgetMin) })
+                  }}
+                  className="w-full roomsync-slider"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Target Move-In Date</label>
+                <input
+                  type="date"
+                  value={draft.moveInDate}
+                  onChange={(e) => setDraft({ ...draft, moveInDate: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Preferred Room Type</label>
+                <select
+                  value={draft.roomType}
+                  onChange={(e) => setDraft({ ...draft, roomType: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                >
+                  {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{rt}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-5">
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              Hobbies, Interests &amp; What You&apos;re Looking For
+            </h2>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Looking for</label>
+              <div className="grid grid-cols-3 gap-2.5">
+                {[
+                  { id: 'room', label: 'A Room / PG' },
+                  { id: 'roommate', label: 'A Roommate' },
+                  { id: 'both', label: 'Both!' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setDraft({ ...draft, lookingFor: opt.id })}
+                    className={`py-3 rounded-2xl text-sm font-bold border transition-all cursor-pointer ${
+                      draft.lookingFor === opt.id
+                        ? 'bg-fire text-white border-fire shadow-md'
+                        : 'bg-slate-50 dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+                Select up to 7 hobbies &amp; interests ({draft.interests.length}/7)
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {INTEREST_OPTIONS.map((tag) => {
+                  const selected = draft.interests.includes(tag)
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleInterest(tag)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                        selected
+                          ? 'bg-ocean/12 border-ocean text-ocean dark:bg-cyan/15 dark:border-cyan dark:text-cyan'
+                          : 'bg-white dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                      }`}
+                    >
+                      {selected ? '✓ ' : ''}{tag}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Navigation Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <button
+            type="button"
+            disabled={step === 0}
+            onClick={() => setStep((s) => Math.max(0, s - 1))}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 disabled:opacity-40 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Previous
+          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleSave(false)}
+              className="px-4 py-2.5 rounded-xl text-sm font-bold text-ocean dark:text-cyan bg-ocean/10 dark:bg-cyan/10 hover:bg-ocean/20 transition-colors cursor-pointer"
+            >
+              Save Changes
+            </button>
+            {step < STEPS.length - 1 ? (
+              <button
+                type="button"
+                onClick={() => setStep((s) => s + 1)}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold btn-fire cursor-pointer"
+              >
+                Next
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleSave(true)}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold btn-water cursor-pointer"
+              >
+                Save &amp; Take Quiz
+                <Sparkles className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

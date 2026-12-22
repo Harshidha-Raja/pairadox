@@ -1,0 +1,272 @@
+import { useState } from 'react'
+import { ImagePlus, X } from 'lucide-react'
+import { useApp } from '../../context/AppContext'
+import { LOCALITIES, ROOM_TYPES } from '../../data/quizQuestions'
+import { resolveRoomPhoto } from '../../assets/rooms'
+import { Modal } from '../ui/Modal'
+
+const EMPTY_FORM = {
+  title: '',
+  propertyType: 'Shared Apartment',
+  locality: LOCALITIES[0],
+  areaNote: '',
+  commuteMins: 10,
+  monthlyRent: 7000,
+  deposit: 14000,
+  maintenance: 500,
+  electricity: 'Split equally by meter',
+  roomType: ROOM_TYPES[1],
+  totalBeds: 2,
+  availableBeds: 1,
+  furnishing: 'Semi-Furnished',
+  wifi: true,
+  ac: true,
+  kitchen: true,
+  attachedBath: true,
+  genderPolicy: 'Any student',
+  guardianApproved: false,
+  moveInAvailable: '2027-01-15',
+  description: '',
+  imageSlots: ['twin', 'living'],
+}
+
+function PostListingForm({ editingRoom, onClose }) {
+  const { addOrUpdateRoom, showToast } = useApp()
+  const [form, setForm] = useState(() =>
+    editingRoom ? { ...EMPTY_FORM, ...editingRoom } : EMPTY_FORM
+  )
+
+  const handlePhotoUpload = (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 3)
+    files.forEach((file) => {
+      if (!file.type.startsWith('image/')) return
+      const reader = new FileReader()
+      reader.onload = () => {
+        setForm((prev) => ({
+          ...prev,
+          imageSlots: [reader.result, ...(prev.imageSlots || [])].slice(0, 4),
+        }))
+      }
+      reader.readAsDataURL(file)
+    })
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (!form.title.trim() || !form.description.trim()) {
+      showToast('Please add a title and short description.', 'warning')
+      return
+    }
+    addOrUpdateRoom({
+      ...form,
+      monthlyRent: Number(form.monthlyRent) || 7000,
+      deposit: Number(form.deposit) || 0,
+      maintenance: Number(form.maintenance) || 0,
+      commuteMins: Number(form.commuteMins) || 10,
+      totalBeds: Number(form.totalBeds) || 1,
+      availableBeds: Number(form.availableBeds) || 0,
+      areaNote: form.areaNote.trim() || `${form.locality} (general area only — address private)`,
+    })
+    onClose?.()
+  }
+
+  return (
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Listing Title</label>
+            <input
+              type="text"
+              required
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="e.g. Sunny Twin Bed near Potheri Lake"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">General Locality</label>
+            <select
+              value={form.locality}
+              onChange={(e) => setForm({ ...form, locality: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+            >
+              {LOCALITIES.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Room Type</label>
+            <select
+              value={form.roomType}
+              onChange={(e) => setForm({ ...form, roomType: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+            >
+              {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{rt}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Monthly Rent / person (₹)</label>
+            <input
+              type="number"
+              min={1500}
+              value={form.monthlyRent}
+              onChange={(e) => setForm({ ...form, monthlyRent: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Security Deposit (₹)</label>
+            <input
+              type="number"
+              min={0}
+              value={form.deposit}
+              onChange={(e) => setForm({ ...form, deposit: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Total Beds</label>
+            <input
+              type="number"
+              min={1}
+              max={6}
+              value={form.totalBeds}
+              onChange={(e) => setForm({ ...form, totalBeds: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Available Beds</label>
+            <input
+              type="number"
+              min={0}
+              max={6}
+              value={form.availableBeds}
+              onChange={(e) => setForm({ ...form, availableBeds: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Est. Commute (mins)</label>
+            <input
+              type="number"
+              min={1}
+              max={90}
+              value={form.commuteMins}
+              onChange={(e) => setForm({ ...form, commuteMins: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Maintenance (₹/mo)</label>
+            <input
+              type="number"
+              min={0}
+              value={form.maintenance}
+              onChange={(e) => setForm({ ...form, maintenance: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+            />
+          </div>
+        </div>
+
+        {/* Amenities */}
+        <div className="flex flex-wrap gap-3 text-xs font-semibold">
+          {[
+            { key: 'wifi', label: 'Wi-Fi' },
+            { key: 'ac', label: 'AC' },
+            { key: 'kitchen', label: 'Kitchen' },
+            { key: 'attachedBath', label: 'Attached Bath' },
+            { key: 'guardianApproved', label: 'Guardian-Approved (<18 safe)' },
+          ].map((item) => (
+            <label key={item.key} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-card border border-slate-200 dark:border-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(form[item.key])}
+                onChange={(e) => setForm({ ...form, [item.key]: e.target.checked })}
+                className="accent-ocean w-4 h-4"
+              />
+              {item.label}
+            </label>
+          ))}
+        </div>
+
+        {/* Photo upload & preview */}
+        <div className="space-y-2">
+          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-ocean/10 text-ocean dark:text-cyan text-xs font-bold cursor-pointer hover:bg-ocean/20">
+            <ImagePlus className="w-4 h-4" />
+            Upload &amp; preview room photos
+            <input type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="sr-only" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {(form.imageSlots || []).map((slot, idx) => (
+              <div key={idx} className="relative w-24 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                <img src={resolveRoomPhoto(slot)} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      imageSlots: prev.imageSlots.filter((_, i) => i !== idx),
+                    }))
+                  }
+                  className="absolute top-1 right-1 p-0.5 rounded-full bg-navy/70 text-white cursor-pointer"
+                  aria-label="Remove photo"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Description</label>
+          <textarea
+            rows={3}
+            required
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            placeholder="Describe natural light, desk space, nearby auto stands, and flatmate vibe..."
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm resize-none"
+          />
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" className="px-5 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer">
+            {editingRoom ? 'Save Changes' : 'Publish Listing'}
+          </button>
+        </div>
+      </form>
+  )
+}
+
+export function PostListingModal({ isOpen, onClose, editingRoom }) {
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={editingRoom ? 'Edit Room Listing' : 'Post a Room or PG Listing'}
+      subtitle="Keep exact residential street addresses & phone numbers private."
+      maxWidth="max-w-2xl"
+    >
+      {isOpen && (
+        <PostListingForm
+          key={editingRoom?.id || 'new'}
+          editingRoom={editingRoom}
+          onClose={onClose}
+        />
+      )}
+    </Modal>
+  )
+}
