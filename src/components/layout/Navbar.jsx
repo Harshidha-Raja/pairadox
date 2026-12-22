@@ -2,15 +2,18 @@ import { useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Bell, Sun, Moon, ChevronDown, UserRound, LogIn, LayoutDashboard, Settings, Users, Calculator, Home, Shield, ListChecks, LogOut } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
+import { useAuth } from '../../context/AuthContext'
+import { getFriendlyAuthError } from '../../lib/authHelpers'
 import { Avatar } from '../ui/Avatar'
 import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
 
 const links = [['landing','Home'],['explore','Discover'],['rooms','Rooms'],['saved','Saved'],['messages','Chat']]
-const menu = [['dashboard','My dashboard',LayoutDashboard],['profile','Edit profile',UserRound],['quiz','Lifestyle quiz',ListChecks],['compare','Compare',Users],['calculator','Split expenses',Calculator],['living','Household',Home],['moderation','Moderation',Shield],['settings','Settings',Settings],['auth','Login or sign up',LogIn]]
+const menu = [['dashboard','My dashboard',LayoutDashboard],['profile','Edit profile',UserRound],['quiz','Lifestyle quiz',ListChecks],['compare','Compare',Users],['calculator','Split expenses',Calculator],['living','Household',Home],['moderation','Moderation',Shield],['settings','Settings',Settings]]
 
 export function Navbar() {
-  const {route,navigate,theme,toggleTheme,currentUser,profiles,switchDemoAccount,isAuthenticated,logoutDemo,
+  const {route,navigate,theme,toggleTheme,currentUser,profiles,switchDemoAccount,showToast,
     unreadMessagesCount,incomingRequestsCount,unreadNotificationsCount,setNotifOpen} = useApp()
+  const { user, displayName, signOut } = useAuth()
   const [open,setOpen] = useState(false)
   const wrap = useRef(null)
   const trigger = useRef(null)
@@ -23,6 +26,16 @@ export function Navbar() {
     return ()=>{ document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc) }
   },[open])
   const go = id=>{ setOpen(false); navigate(id) }
+  const handleLogout = async () => {
+    setOpen(false)
+    const { error } = await signOut()
+    if (error) {
+      showToast(getFriendlyAuthError(error), 'warning')
+      return
+    }
+    showToast('You have been logged out.', 'info')
+    navigate('auth')
+  }
   const themeTitle = theme==='dark'?'Switch to Sticky Notes light mode':'Switch to Cherry Cola dark mode'
   return <header className="topline">
     <div className="topinner">
@@ -40,12 +53,14 @@ export function Navbar() {
         <button className="round-tool" aria-label={'Notifications, '+unreadNotificationsCount+' unread'} onClick={()=>setNotifOpen(true)}><Bell size={19}/>{unreadNotificationsCount>0 && <i/>}</button>
         <div ref={wrap} className="relative">
           <button className="account-btn" aria-expanded={open} aria-label="Account menu" ref={trigger} onClick={()=>setOpen(!open)}>
-            {isAuthenticated?<Avatar profile={currentUser} size={36} showRing={false}/>:<UserRound/>}<ChevronDown size={15}/>
+            {user?<Avatar profile={currentUser} size={36} showRing={false}/>:<UserRound/>}<ChevronDown size={15}/>
           </button>
           <AnimatePresence>{open && <motion.div className="account-panel" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-6}}>
-            <strong>{isAuthenticated?currentUser.name:'Guest'}</strong>
+            <strong>{user?displayName:'Guest'}</strong>
             {menu.map(([id,name,Icon])=><button key={id} onClick={()=>go(id)}><Icon size={17}/>{name}</button>)}
-            {isAuthenticated&&<button onClick={()=>{setOpen(false);logoutDemo()}}><LogOut size={17}/>Log out</button>}
+            {user
+              ? <button onClick={handleLogout}><LogOut size={17}/>Log out</button>
+              : <button onClick={()=>go('auth')}><LogIn size={17}/>Login or sign up</button>}
             <label>Demo profile<select value={currentUser.id} onChange={e=>{switchDemoAccount(e.target.value);setOpen(false);navigate('dashboard')}}>
               {profiles.filter(p=>DEMO_ACCOUNT_IDS.includes(p.id)||p.id===currentUser.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
             </select></label>

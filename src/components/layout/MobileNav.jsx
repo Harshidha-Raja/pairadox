@@ -8,6 +8,7 @@ import {
   Home,
   LayoutDashboard,
   Lock,
+  LogOut,
   Menu,
   MessageSquare,
   RotateCcw,
@@ -19,6 +20,8 @@ import {
   X,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
+import { useAuth } from '../../context/AuthContext'
+import { getFriendlyAuthError } from '../../lib/authHelpers'
 import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
 import { Avatar } from '../ui/Avatar'
 
@@ -26,6 +29,7 @@ export function MobileNav() {
   const {
     route,
     navigate,
+    showToast,
     unreadMessagesCount,
     incomingRequestsCount,
     profiles,
@@ -33,7 +37,19 @@ export function MobileNav() {
     switchDemoAccount,
     resetDemo,
   } = useApp()
+  const { user, signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const handleLogout = async () => {
+    setMenuOpen(false)
+    const { error } = await signOut()
+    if (error) {
+      showToast(getFriendlyAuthError(error), 'warning')
+      return
+    }
+    showToast('You have been logged out.', 'info')
+    navigate('auth')
+  }
 
   const badge = unreadMessagesCount + incomingRequestsCount
   const demoAccounts = profiles.filter((p) => DEMO_ACCOUNT_IDS.includes(p.id))
@@ -139,6 +155,19 @@ export function MobileNav() {
               <div className="grid grid-cols-2 gap-2.5 mb-5">
                 {secondaryLinks.map((item) => {
                   const Icon = item.icon
+                  if (item.id === 'auth' && user) {
+                    return (
+                      <button
+                        key="logout"
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex items-center gap-2.5 px-3.5 py-3 rounded-2xl text-sm font-semibold text-left border transition-colors cursor-pointer bg-slate-50 dark:bg-navy-card border-slate-200/70 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                      >
+                        <LogOut className="w-4 h-4 shrink-0" />
+                        <span className="truncate">Log out</span>
+                      </button>
+                    )
+                  }
                   return (
                     <button
                       key={item.id}

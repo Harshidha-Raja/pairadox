@@ -1,86 +1,102 @@
 import { useState } from 'react'
-import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Mail, ShieldAlert, UserCheck } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Mail, UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { DEMO_ACCOUNT_IDS } from '../data/mockProfiles'
-import { COLLEGES } from '../data/quizQuestions'
-
-import { Avatar } from '../components/ui/Avatar'
+import { useAuth } from '../context/AuthContext'
+import {
+  getFriendlyAuthError,
+  validateLoginForm,
+  validateSignUpForm,
+} from '../lib/authHelpers'
 
 export function AuthPage() {
-  const { profiles, switchDemoAccount, loginDemo, signUpDemo, navigate, showToast } = useApp()
-  const [mode, setMode] = useState('login') // 'login' | 'signup' | 'verify' | 'forgot'
+  const { navigate, showToast } = useApp()
+  const { signUp, signIn } = useAuth()
+
+  const [mode, setMode] = useState('login') // 'login' | 'signup'
   const [showPass, setShowPass] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const [verifyOtp, setVerifyOtp] = useState('')
-  const [resetSent, setResetSent] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
 
   const [form, setForm] = useState({
-    name: '',
+    displayName: '',
     email: '',
     password: '',
-    college: COLLEGES?.[0] || 'SRM IST Kattankulathur',
-    age: 19,
   })
 
-  const demoAccounts = profiles.filter((p) => DEMO_ACCOUNT_IDS.includes(p.id))
+  function switchMode(nextMode) {
+    setMode(nextMode)
+    setError('')
+    setSuccessMessage('')
+  }
 
-  const handleSubmit = (e) => {
+  async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    setSuccessMessage('')
 
-    if (mode === 'forgot') {
-      if (!form.email.includes('@')) {
-        setError('Please enter a valid email address.')
+    // 1. Validate inputs on the frontend before calling Supabase
+    const validationError =
+      mode === 'signup' ? validateSignUpForm(form) : validateLoginForm(form)
+
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+
+    setSubmitting(true)
+
+    try {
+      if (mode === 'signup') {
+        // 2a. Create a new Supabase account with display_name stored in user metadata
+        const { error: signUpError } = await signUp({
+          displayName: form.displayName,
+          email: form.email,
+          password: form.password,
+        })
+
+        if (signUpError) {
+          setError(getFriendlyAuthError(signUpError))
+          return
+        }
+
+        setSuccessMessage('Check your email to confirm your account.')
+        setForm((prev) => ({ ...prev, password: '' }))
+        showToast('Account created! Check your email to confirm.', 'success')
         return
       }
-      setResetSent(true)
-      showToast('Demo password reset link preview triggered (no email sent).', 'info')
-      return
-    }
 
-    if (mode === 'verify') {
-      if (verifyOtp.trim().length < 4) {
-        setError('Enter any 4–6 digit sample code to preview the verification step.')
-        return
-      }
-      showToast('Demo UI completed — account stays marked "Unverified (Demo)" until a live backend confirms.', 'warning')
-      navigate('profile')
-      return
-    }
-
-    if (!form.email.includes('@')) {
-      setError('Enter a valid college email address (e.g. name@srmist.edu.in).')
-      return
-    }
-    if (form.password.length < 6) {
-      setError('Password must be at least 6 characters.')
-      return
-    }
-
-    if (mode === 'signup') {
-      if (form.name.trim().length < 2) {
-        setError('Please enter your display name.')
-        return
-      }
-      signUpDemo({
-        name: form.name,
+      // 2b. Sign in with email and password
+      const { error: signInError } = await signIn({
         email: form.email,
-        college: form.college,
-        age: form.age,
+        password: form.password,
       })
-      return
-    }
 
-    loginDemo(form.email)
+      if (signInError) {
+        setError(getFriendlyAuthError(signInError))
+        return
+      }
+
+      showToast('Welcome back!', 'success')
+      navigate('quiz')
+    } catch (unexpectedError) {
+      setError(getFriendlyAuthError(unexpectedError))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
       <div className="surface-card rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         <aside className="auth-art lg:col-span-5">
-          <h1>{mode==='signup'?'Create an account':mode==='forgot'?'Reset your password':mode==='verify'?'College email':'Welcome back'}</h1>
-          <p>Use sample details for this demo. Nothing is sent to a college or email provider.</p>
-          <img src="/flatmates.png" alt=""/>
+          <h1>{mode === 'signup' ? 'Create an account' : 'Welcome back'}</h1>
+          <p>
+            {mode === 'signup'
+              ? 'Sign up with your @srmist.edu.in email to verify your student account.'
+              : 'Sign in with your SRM email and password to pick your stickers and matches.'}
+          </p>
+          <img src="/flatmates.png" alt="" />
         </aside>
 
         {/* Right Form Panel */}
@@ -90,17 +106,11 @@ export function AuthPage() {
             {[
               { id: 'login', label: 'Login' },
               { id: 'signup', label: 'Sign Up' },
-              { id: 'verify', label: 'Verify email' },
-              { id: 'forgot', label: 'Reset' },
             ].map((t) => (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => {
-                  setMode(t.id)
-                  setError('')
-                  setResetSent(false)
-                }}
+                onClick={() => switchMode(t.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
                   mode === t.id
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
@@ -112,185 +122,114 @@ export function AuthPage() {
             ))}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'signup' && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Display Name</label>
-                  <input
-                    type="text"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="e.g. Aarav Nair"
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Age</label>
-                  <input
-                    type="number"
-                    min={15}
-                    max={35}
-                    value={form.age}
-                    onChange={(e) => setForm({ ...form, age: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                  />
-                </div>
-              </div>
-            )}
-
-            {mode === 'signup' && Number(form.age) < 18 && (
-              <div className="rounded-2xl bg-lavender/15 border border-lavender/35 p-3.5 text-xs text-slate-800 dark:text-slate-100 flex items-start gap-2.5">
-                <ShieldAlert className="w-4 h-4 text-lavender shrink-0 mt-0.5" />
-                <span>
-                  Because you entered under 18, your profile will automatically use <strong>institution- or guardian-managed accommodation</strong> flows and block direct messaging with unknown adults.
-                </span>
-              </div>
-            )}
-
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {mode === 'signup' && (
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">College / Institution</label>
-                <select
-                  value={form.college}
-                  onChange={(e) => setForm({ ...form, college: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                <label
+                  htmlFor="auth-display-name"
+                  className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
                 >
-                  {['SRM IST Kattankulathur', 'SRM Medical College', 'VIT Chennai (Nearby)', 'B.S. Abdur Rahman Crescent', 'Tagore Engineering College'].map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {mode !== 'verify' && (
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  College Email Address
+                  Display Name
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <UserRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
-                    type="email"
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder="you@srmist.edu.in"
+                    id="auth-display-name"
+                    type="text"
+                    autoComplete="name"
+                    value={form.displayName}
+                    onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+                    placeholder="e.g. Aarav Nair"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
                   />
                 </div>
               </div>
             )}
 
-            {(mode === 'login' || mode === 'signup') && (
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Password
-                </label>
-                <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type={showPass ? 'text' : 'password'}
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder="Minimum 6 characters"
-                    className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                    aria-label={showPass ? 'Hide password' : 'Show password'}
-                  >
-                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {mode === 'verify' && (
-              <div className="space-y-3">
-                <div className="rounded-2xl bg-ocean/10 border border-ocean/20 p-4 text-xs text-slate-700 dark:text-slate-200 space-y-1">
-                  <p className="font-bold text-ocean dark:text-cyan">College Email Verification Preview</p>
-                  <p>Status: <strong>Unverified — awaiting live backend confirmation</strong>.</p>
-                  <p>Enter any sample 4–6 digit OTP below to preview the verification screen. No genuine badge is displayed in demo mode.</p>
-                </div>
+            <div>
+              <label
+                htmlFor="auth-email"
+                className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+              >
+                SRM Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  type="text"
-                  maxLength={6}
-                  value={verifyOtp}
-                  onChange={(e) => setVerifyOtp(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Enter 6-digit demo OTP (e.g. 204810)"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm tracking-widest text-center font-bold"
+                  id="auth-email"
+                  type="email"
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder="you@srmist.edu.in"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
                 />
               </div>
-            )}
+            </div>
 
-            {mode === 'forgot' && resetSent && (
-              <div className="rounded-2xl bg-aqua/15 border border-aqua/35 p-3.5 text-xs text-teal-800 dark:text-aqua flex items-center gap-2">
+            <div>
+              <label
+                htmlFor="auth-password"
+                className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  id="auth-password"
+                  type={showPass ? 'text' : 'password'}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  placeholder="Minimum 8 characters"
+                  className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((s) => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                >
+                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {successMessage && (
+              <div
+                role="status"
+                className="rounded-2xl bg-aqua/15 border border-aqua/35 p-3.5 text-xs font-semibold text-teal-800 dark:text-aqua flex items-center gap-2"
+              >
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Reset preview completed for {form.email}. No real email is sent in demo mode.</span>
+                <span>{successMessage}</span>
               </div>
             )}
 
             {error && (
-              <div className="rounded-xl bg-sunset/12 border border-sunset/30 px-3.5 py-2.5 text-xs font-semibold text-sunset flex items-center gap-2">
+              <div
+                role="alert"
+                className="rounded-xl bg-sunset/12 border border-sunset/30 px-3.5 py-2.5 text-xs font-semibold text-sunset flex items-center gap-2"
+              >
                 <AlertCircle className="w-4 h-4 shrink-0" />
-                {error}
+                <span>{error}</span>
               </div>
             )}
 
             <button
               type="submit"
-              className="w-full py-3 rounded-2xl font-bold text-sm btn-fire cursor-pointer"
+              disabled={submitting}
+              className="w-full py-3 rounded-2xl font-bold text-sm btn-fire cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {mode === 'login'
-                ? 'Sign in'
+              {submitting
+                ? mode === 'signup'
+                  ? 'Creating account...'
+                  : 'Signing in...'
                 : mode === 'signup'
                   ? 'Create account'
-                  : mode === 'verify'
-                    ? 'Submit Verification Preview'
-                    : 'Send Reset Preview'}
+                  : 'Sign in'}
             </button>
           </form>
-
-          {/* Demo Account Selection */}
-          <div className="pt-5 border-t border-slate-100 dark:border-slate-800">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Try a demo profile
-              </p>
-              <span className="text-[11px] font-semibold text-ocean dark:text-cyan"></span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {demoAccounts.map((acc) => (
-                <button
-                  key={acc.id}
-                  type="button"
-                  onClick={() => {
-                    switchDemoAccount(acc.id)
-                    navigate('dashboard')
-                  }}
-                  className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 hover:border-ocean/50 hover:bg-ocean/[0.03] transition-all text-left cursor-pointer"
-                >
-                  <Avatar profile={acc} size={40} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
-                      {acc.name}
-                      {acc.isMinor && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-lavender/20 text-lavender">
-                          &lt;18
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {acc.locality}
-                    </p>
-                  </div>
-                  <UserCheck className="w-4 h-4 text-slate-400 shrink-0" />
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
     </div>

@@ -1,5 +1,7 @@
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { AppProvider, useApp } from './context/AppContext'
+import { AuthProvider } from './context/AuthContext'
+import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { Navbar } from './components/layout/Navbar'
 import { MobileNav } from './components/layout/MobileNav'
 import { NotificationDrawer } from './components/layout/NotificationDrawer'
@@ -56,7 +58,13 @@ function PageRouter() {
         className="flex-1"
       >
         <Suspense fallback={<p className="p-8 text-center">Loading rooms…</p>}>
-          <ActivePage key={currentUser.id} />
+          {route === 'quiz' ? (
+            <ProtectedRoute>
+              <ActivePage key={currentUser.id} />
+            </ProtectedRoute>
+          ) : (
+            <ActivePage key={currentUser.id} />
+          )}
         </Suspense>
       </motion.main>
     </AnimatePresence>
@@ -66,17 +74,19 @@ function PageRouter() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <AppProvider>
-        <div className="min-h-svh flex flex-col bg-softwhite dark:bg-navy text-slate-900 dark:text-slate-100">
-          <Navbar />
-          <PageRouter />
-          <Footer />
-          <MobileNav />
-          <NotificationDrawer />
-          <InfoModal />
-          <ToastContainer />
-        </div>
-      </AppProvider>
+      <AuthProvider>
+        <AppProvider>
+          <div className="min-h-svh flex flex-col bg-softwhite dark:bg-navy text-slate-900 dark:text-slate-100">
+            <Navbar />
+            <PageRouter />
+            <Footer />
+            <MobileNav />
+            <NotificationDrawer />
+            <InfoModal />
+            <ToastContainer />
+          </div>
+        </AppProvider>
+      </AuthProvider>
     </MotionConfig>
   )
 }
