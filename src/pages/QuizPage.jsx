@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Maximize2, Minimize2, Plus, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
 import { IMPORTANCE_LEVELS, QUIZ_MAP } from '../data/quizQuestions'
+import { stickersToQuizState } from '../lib/stickerSync'
 import './quiz.css'
 
 // The order here also determines where each magnet sits on the door.
@@ -123,14 +125,35 @@ function Fridge({ door, answers, jump, note, setNote, expanded, setExpanded, und
 }
 
 export function QuizPage() {
-  const { currentUser, updateQuizAnswer, updateProfile, navigate, showToast } = useApp()
-  const { lifestyle, importance } = currentUser
+  const { profile, profileLoading } = useAuth()
+
+  if (profileLoading) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center text-sm text-slate-600 dark:text-slate-300">
+        Loading your saved stickers…
+      </div>
+    )
+  }
+
+  return <QuizBoard key={profile?.id || 'guest'} initialProfile={profile} />
+}
+
+function QuizBoard({ initialProfile }) {
+  const { navigate, showToast } = useApp()
+  const { saveStickers } = useAuth()
+  const initialQuiz = stickersToQuizState(initialProfile?.stickers)
+  const [lifestyle, setLifestyle] = useState(initialQuiz.lifestyle)
+  const [importance, setImportance] = useState(initialQuiz.importance)
+  const [note, setNote] = useState(initialProfile?.note || '')
+  const [saveStatus, setSaveStatus] = useState('idle') // 'idle' | 'saving' | 'saved' | 'error'
   const [history, setHistory] = useState([])
   const [expanded, setExpanded] = useState(false)
   const [sound, setSound] = useState(false)
   const door = useRef(null)
   const flyer = useRef(null)
   const flight = useRef(null)
+  const dirtyRef = useRef(false)
+  const saveTimerRef = useRef(null)
   const [index, setIndex] = useState(0)
   const [backwards, setBackwards] = useState(false)
   const [advancing, setAdvancing] = useState(false)
@@ -141,11 +164,43 @@ export function QuizPage() {
   const count = Object.values(answers).filter(Boolean).length
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+  const persistNow = useCallback(async (nextLifestyle, nextImportance, nextNote) => {
+    clearTimeout(saveTimerRef.current)
+    dirtyRef.current = false
+    setSaveStatus('saving')
+    const { error } = await saveStickers({
+      lifestyle: nextLifestyle,
+      importance: nextImportance,
+      note: nextNote,
+    })
+    if (error) {
+      dirtyRef.current = true
+      setSaveStatus('error')
+      showToast('Could not save your stickers. Please try again.', 'warning')
+      return false
+    }
+    setSaveStatus('saved')
+    return true
+  }, [saveStickers, showToast])
+
+  // Auto-save changes to public.profiles after a short pause (500ms debounce).
+  useEffect(() => {
+    if (!dirtyRef.current) return
+    clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = setTimeout(() => {
+      persistNow(lifestyle, importance, note)
+    }, 500)
+    return () => clearTimeout(saveTimerRef.current)
+  }, [lifestyle, importance, note, persistNow])
+
   function remember() {
     setHistory(prev => [...prev.slice(-49), { lifestyle, importance, index }])
   }
 
-  useEffect(() => () => clearTimeout(advanceTimer.current), [])
+  useEffect(() => () => {
+    clearTimeout(advanceTimer.current)
+    clearTimeout(saveTimerRef.current)
+  }, [])
 
   function pause() {
     clearTimeout(advanceTimer.current)
@@ -167,7 +222,9 @@ export function QuizPage() {
     pause()
     if (lifestyle[id] !== option.value) remember()
     flight.current = { id, from: image.getBoundingClientRect() }
-    updateQuizAnswer(id, option.value, importance[id] || 'flexible')
+    dirtyRef.current = true
+    setLifestyle(prev => ({ ...prev, [id]: option.value }))
+    setImportance(prev => ({ ...prev, [id]: prev[id] || 'flexible' }))
     if (!last) {
       setAdvancing(true)
       advanceTimer.current = setTimeout(() => move(index + 1), reduced ? 320 : 580)
@@ -221,17 +278,32 @@ export function QuizPage() {
   }
 
   function undo() {
-    const { index: previous, ...saved } = history.at(-1)
+    const { index: previous, lifestyle: prevLifestyle, importance: prevImportance } = history.at(-1)
     move(previous)
-    updateProfile(saved)
+    dirtyRef.current = true
+    setLifestyle(prevLifestyle)
+    setImportance(prevImportance)
     setHistory(prev => prev.slice(0, -1))
   }
 
-  function done() {
+  async function done() {
     pause()
-    showToast('Your preferences are saved.', 'success')
+    if (dirtyRef.current || saveStatus === 'error') {
+      const ok = await persistNow(lifestyle, importance, note)
+      if (!ok) return
+    }
+    showToast('Your stickers are saved.', 'success')
     navigate('explore')
   }
+
+  const saveLabel =
+    saveStatus === 'saving'
+      ? 'Saving…'
+      : saveStatus === 'saved'
+        ? 'Saved'
+        : saveStatus === 'error'
+          ? 'Save failed'
+          : ''
 
   return <div className="quiz-wall">
     <img ref={flyer} alt="" className="flying-sticker" />
@@ -243,7 +315,9 @@ export function QuizPage() {
           {questions.map(({ id, title }, i) => <button key={id} title={title} aria-label={'Jump to ' + title}
             aria-current={i === index ? 'step' : undefined} data-filled={!!answers[id]} onClick={() => jump(id)}>{i + 1}</button>)}
         </div>
-        <strong aria-live="polite">{count} of {questions.length} stickers</strong>
+        <strong aria-live="polite">
+          {count} of {questions.length} stickers{saveLabel ? ` · ${saveLabel}` : ''}
+        </strong>
         <button aria-label="Sticker sound" title="Sticker sound" aria-pressed={sound}
           onClick={() => { if (!sound) popSound(); setSound(!sound) }}>
           {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
@@ -259,13 +333,13 @@ export function QuizPage() {
           </div>
           <div className="quiz-position">
             <span aria-live="polite" aria-atomic="true">Question {index + 1} of {questions.length}<span className="sr-only">. {q.prompt}</span></span>
-            <button onClick={() => { remember(); updateProfile({ lifestyle: {} }); move(0) }}
+            <button onClick={() => { remember(); dirtyRef.current = true; setLifestyle({}); move(0) }}
               disabled={!count}><RotateCcw size={13} /> Clear stickers</button>
           </div>
           <div className={'question-stage' + (backwards ? ' reverse' : '') + (advancing ? ' advancing' : '')}>
             <StickerRow key={q.id} question={q} number={index + 1} pause={pause}
               answer={answers[q.id]} importance={importance[q.id]} onPick={pick}
-              onPriority={(id, value) => { remember(); updateQuizAnswer(id, lifestyle[id], value) }} />
+              onPriority={(id, value) => { remember(); dirtyRef.current = true; setImportance(prev => ({ ...prev, [id]: value })) }} />
           </div>
           <div className="book-end">
             <button disabled={!index} onClick={() => move(index - 1)}><ArrowLeft size={17} /> Previous</button>
@@ -279,8 +353,8 @@ export function QuizPage() {
             </button>
           </div>
         </div>
-        <Fridge door={door} answers={answers} jump={jump} note={currentUser.fridgeNote || ''}
-          setNote={fridgeNote => updateProfile({ fridgeNote })} expanded={expanded}
+        <Fridge door={door} answers={answers} jump={jump} note={note}
+          setNote={(nextNote) => { dirtyRef.current = true; setNote(nextNote) }} expanded={expanded}
           setExpanded={open => { pause(); setExpanded(open) }} undo={history.length ? undo : undefined} done={done} />
       </div>
     </div>

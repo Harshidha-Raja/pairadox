@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { isSupabaseConfigured, supabase, supabaseConfigError } from '../lib/supabase'
+import { saveProfileStickers } from '../lib/stickerSync'
 
 const AuthContext = createContext(null)
 
@@ -10,6 +11,7 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
+  const [loadedProfileFor, setLoadedProfileFor] = useState(null)
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
 
   useEffect(() => {
@@ -41,6 +43,7 @@ export function AuthProvider({ children }) {
       setSession(nextSession)
       if (!nextSession) {
         setProfile(null)
+        setLoadedProfileFor(null)
       }
       setAuthLoading(false)
     })
@@ -69,9 +72,15 @@ export function AuthProvider({ children }) {
         if (!isMounted) return
         if (error) {
           console.error('Could not load profile:', error.message)
-          return
+        } else {
+          setProfile(data ?? null)
         }
-        setProfile(data ?? null)
+        setLoadedProfileFor(userId)
+      })
+      .catch((err) => {
+        if (!isMounted) return
+        console.error('Could not load profile:', err?.message || err)
+        setLoadedProfileFor(userId)
       })
 
     return () => {
@@ -114,7 +123,27 @@ export function AuthProvider({ children }) {
     return supabase.auth.signOut()
   }
 
+  // Save sticker board answers (with importance levels) and fridge note to Supabase.
+  const saveStickers = useCallback(
+    async ({ lifestyle, importance, note }) => {
+      const result = await saveProfileStickers({
+        userId: session?.user?.id,
+        lifestyle,
+        importance,
+        note,
+      })
+      if (!result.error && result.data) {
+        setProfile(result.data)
+      }
+      return result
+    },
+    [session?.user?.id]
+  )
+
   const user = session?.user ?? null
+  const profileLoading = Boolean(
+    isSupabaseConfigured && user?.id && loadedProfileFor !== user.id
+  )
   const displayName =
     profile?.display_name || user?.user_metadata?.display_name || user?.email || ''
 
@@ -122,12 +151,14 @@ export function AuthProvider({ children }) {
     session,
     user,
     profile,
+    profileLoading,
     displayName,
     authLoading,
     configError: supabaseConfigError,
     signUp,
     signIn,
     signOut,
+    saveStickers,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
