@@ -91,16 +91,32 @@ Never commit `.env`, `.env.local`, or secret values. Configure these names in `.
 
 ## Screenshots
 
-- *(Add landing page screenshot here)*
-- *(Add sticker board quiz screenshot here)*
-- *(Add matches & connect requests screenshots here)*
+### Matches & "Why You Match" Chips
+Shows real Supabase profiles ranked by shared stickers, with match percentage, shared `"Why you match"` chips, and full sticker lists.
+
+![Matches overview showing ranked student profiles and Why You Match chips](docs/screenshots/matches-overview.png)
+
+### Mutual-Consent Contact Unlock
+On an accepted connection (**Connected**), the other student's phone number unlocks from `public.contacts` via Row Level Security. On a pending request (**Request sent**), the contact stays locked behind `"Contact hidden until you both agree"`.
+
+![Accepted connection showing unlocked phone (redacted for privacy) alongside a pending request with contact hidden](docs/screenshots/matches-contact-unlock.png)
+
+*(The phone number in the screenshot above is redacted before publishing to GitHub to protect student privacy.)*
 
 ## Demo Login
 
 - Sign up with any `@srmist.edu.in` email address and confirm via email to test the live auth, sticker board, matching, and connect-request flows.
-- *(Optional: add a dedicated non-sensitive reviewer demo account here if your evaluators need one.)*
+- No passwords or credentials are stored in this repository.
 
 ## Team Contributions
 
-- **Harshidha Raja** — *(add exact responsibilities)*
-- **Sanjay** — *(add exact responsibilities)*
+- **Harshidha Raja**
+  - Supabase project setup, schema migrations (`001_initial_schema.sql`, `002_connections_and_contacts.sql`), RLS policies, and auth triggers (`handle_new_user()`, `enforce_srm_email()`).
+  - SRM-verified authentication (`AuthPage`, `AuthContext`, `authHelpers`, `ProtectedRoute`, `ErrorBoundary`, logout flow).
+  - Saving sticker board answers, importance levels, and fridge notes (with phone/`@handle` privacy filter) to `public.profiles`.
+  - Explainable matching (`src/lib/matching.js`, `MatchesPage`), mutual-consent connect requests & contact unlock (`src/lib/connections.js`, `RequestsPage`, `PrivateContactCard`), Vercel deployment, and README.
+- **Sanjay**
+  - Core Pairadox frontend architecture, Cherry Cola & Sticky Notes themes, and responsive UI.
+  - Interactive sticker-fridge lifestyle quiz (step-by-step progression, flying sticker animations, hover effects).
+  - Swipeable roommate discovery deck, smart search, comparison view, dashboard, and living-together UI.
+  - Rooms & PG listings, interactive maps (OpenStreetMap + optional Google Maps), full-screen map view, campus commute calculator, nearby amenities, student ratings, and comments.
