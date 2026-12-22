@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/useLanguage'
 import { useEffect, useRef } from 'react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
@@ -8,6 +9,7 @@ import { useAuth } from '../../context/AuthContext'
  * If no session exists, sends the user to the Login page.
  */
 export function ProtectedRoute({ children }) {
+  const { tr } = useLanguage()
   const { session, authLoading } = useAuth()
   const { navigate, showToast } = useApp()
   const redirectedRef = useRef(false)
@@ -23,7 +25,7 @@ export function ProtectedRoute({ children }) {
   if (authLoading) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center text-sm text-slate-600 dark:text-slate-300">
-        Checking your login session…
+        {tr("Checking your login session…")}
       </div>
     )
   }

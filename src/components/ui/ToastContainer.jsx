@@ -1,8 +1,10 @@
+import { useLanguage } from '../../i18n/useLanguage'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 
 export function ToastContainer() {
+  const { tr } = useLanguage()
   const { toasts, dismissToast } = useApp()
 
   return (
@@ -34,12 +36,12 @@ export function ToastContainer() {
               className="pointer-events-auto flex items-start gap-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-navy px-4 py-3 shadow-xl border border-white/10 dark:border-slate-200"
             >
               <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${iconColor}`} />
-              <p className="text-sm font-medium flex-1 leading-snug">{toast.message}</p>
+              <p className="text-sm font-medium flex-1 leading-snug">{tr(toast.message)}</p>
               <button
                 type="button"
                 onClick={() => dismissToast(toast.id)}
                 className="opacity-70 hover:opacity-100 p-0.5 cursor-pointer"
-                aria-label="Dismiss notification"
+                aria-label={tr("Dismiss notification")}
               >
                 <X className="w-4 h-4" />
               </button>

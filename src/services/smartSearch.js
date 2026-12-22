@@ -4,9 +4,33 @@
  * Returns structured filter fields + human-readable editable chips.
  */
 
+// Normalise Hindi and mixed-language searches before applying the shared rules.
+const hindiTerms = [
+  [/कट्टनकुलत्तूर|कट्टनकुलाथुर|एसआरएम/g, 'srm'],
+  [/पोथेरी|पोतेरी/g, 'potheri'], [/गुडुवांचेरी|गुडुवंचेरी/g, 'guduvanchery'], [/उरापक्कम/g, 'urapakkam'],
+  [/शांत|शान्त|शांति|सुकून/g, 'quiet'], [/चहल-पहल|संगीत/g, 'lively'],
+  [/एकदम साफ़?|बहुत साफ़?/g, 'spotless'], [/साफ़?|सफ़ाई/g, 'tidy'],
+  [/जल्दी सोना|जल्दी उठना/g, 'early bird'], [/देर रात/g, 'night owl'],
+  [/मांसाहारी|नॉन[- ]?वेज/g, 'non-veg'], [/शाकाहारी|वेज/g, 'veg'], [/अंडे/g, 'eggs'],
+  [/पढ़ाई/g, 'study'], [/निजी|अकेले|सिंगल/g, 'single'], [/दो लोगों|ट्विन/g, 'twin'],
+  [/तीन लोगों|ट्रिपल/g, 'triple'], [/बिना एसी/g, 'non-ac'], [/एसी/g, 'ac'],
+  [/वाई[- ]?फ़?ाई|इंटरनेट/g, 'wifi'], [/रसोई|किचन/g, 'kitchen'],
+]
+
+function searchableText(query) {
+  let text = query.toLowerCase()
+  if (!/[\u0900-\u097f]/.test(text)) return text
+  text = text.normalize('NFC')
+    .replace(/[०-९]/g, digit => digit.charCodeAt(0) - 0x966)
+    .replace(/([\d,]+)\s*हज़?ार/g, '$1k')
+    .replace(/([\d,]+k?)\s*(?:रुपये?|रुपए)?\s*(?:तक|से कम|के अंदर)/g, ' under $1 ')
+  for (const [pattern, term] of hindiTerms) text = text.replace(pattern, ' ' + term + ' ')
+  return text
+}
+
 export function parseSmartSearchQuery(rawQuery) {
   const query = (rawQuery || '').trim()
-  const lower = query.toLowerCase()
+  const lower = searchableText(query)
 
   const filters = {}
   const chips = []

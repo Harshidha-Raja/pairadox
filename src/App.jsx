@@ -1,6 +1,8 @@
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { AppProvider, useApp } from './context/AppContext'
-import { AuthProvider } from './context/AuthContext'
+import { useLanguage } from './i18n/useLanguage'
+import { LoginHeader } from './components/layout/LoginHeader'
+import { AuthProvider, useAuth } from './context/AuthContext'
 import { ErrorBoundary } from './components/auth/ErrorBoundary'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { isSupabaseConfigured, supabaseConfigError } from './lib/supabase'
@@ -30,11 +32,12 @@ import { ModerationPage } from './pages/ModerationPage'
 const RoomsPage = lazy(() => import('./pages/RoomsPage').then(module => ({ default: module.RoomsPage })))
 
 function PageRouter() {
+  const { tr } = useLanguage()
   const { route, currentUser } = useApp()
 
   const pages = {
     landing: LandingPage,
-    auth: AuthPage,
+    auth: LandingPage,
     profile: ProfilePage,
     quiz: QuizPage,
     matches: MatchesPage,
@@ -64,7 +67,7 @@ function PageRouter() {
         transition={{ duration: 0.16, ease: 'easeOut' }}
         className="flex-1"
       >
-        <Suspense fallback={<p className="p-8 text-center">Loading rooms…</p>}>
+        <Suspense fallback={<p className="p-8 text-center">{tr('Loading rooms…')}</p>}>
           {protectedRoutes.has(route) ? (
             <ProtectedRoute>
               <ActivePage key={currentUser.id} />
@@ -78,6 +81,29 @@ function PageRouter() {
   )
 }
 
+function SessionView() {
+  const { user, authLoading } = useAuth()
+  const { tr } = useLanguage()
+  if (authLoading) return <p role="status" className="p-8 text-center">{tr('Checking your login session…')}</p>
+  if (!user) {
+    return (
+      <>
+        <LoginHeader />
+        {!isSupabaseConfigured && <p role="alert" className="px-5 py-2 text-center text-sm text-sunset">{tr(supabaseConfigError)}</p>}
+        <main className="flex-1"><AuthPage /></main>
+      </>
+    )
+  }
+  return (
+    <>
+      <Navbar />
+      <PageRouter key={user.id} />
+      <MobileNav />
+      <NotificationDrawer />
+    </>
+  )
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -85,19 +111,8 @@ export default function App() {
         <AuthProvider>
           <AppProvider>
             <div className="min-h-svh flex flex-col bg-softwhite dark:bg-navy text-slate-900 dark:text-slate-100">
-              {!isSupabaseConfigured && (
-                <div
-                  role="alert"
-                  className="bg-sunset/15 border-b border-sunset/30 px-4 py-2.5 text-center text-xs font-semibold text-sunset"
-                >
-                  {supabaseConfigError}
-                </div>
-              )}
-              <Navbar />
-              <PageRouter />
+              <SessionView />
               <Footer />
-              <MobileNav />
-              <NotificationDrawer />
               <InfoModal />
               <ToastContainer />
             </div>

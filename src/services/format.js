@@ -7,18 +7,18 @@ export function formatINR(amount) {
   }).format(num)
 }
 
-export function formatDateShort(isoDate) {
-  if (!isoDate) return 'Flexible'
+export function formatDateShort(isoDate, locale = 'en') {
+  if (!isoDate) return locale === 'hi' ? 'लचीला' : 'Flexible'
   const date = new Date(isoDate)
   if (Number.isNaN(date.getTime())) return isoDate
-  return date.toLocaleDateString('en-IN', {
+  return date.toLocaleDateString(locale + '-IN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   })
 }
 
-export function formatRelativeTime(isoTimestamp) {
+export function formatRelativeTime(isoTimestamp, locale = 'en') {
   if (!isoTimestamp) return ''
   const now = Date.now()
   const ts = new Date(isoTimestamp).getTime()
@@ -31,14 +31,14 @@ export function formatRelativeTime(isoTimestamp) {
   const diffDays = Math.floor(diffHr / 24)
   if (diffDays === 1) return 'Yesterday'
   if (diffDays < 30) return `${diffDays}d ago`
-  return formatDateShort(isoTimestamp)
+  return formatDateShort(isoTimestamp, locale)
 }
 
-export function formatClockTime(isoTimestamp) {
+export function formatClockTime(isoTimestamp, locale = 'en') {
   if (!isoTimestamp) return ''
   const date = new Date(isoTimestamp)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleTimeString('en-IN', {
+  return date.toLocaleTimeString(locale + '-IN', {
     hour: '2-digit',
     minute: '2-digit',
   })

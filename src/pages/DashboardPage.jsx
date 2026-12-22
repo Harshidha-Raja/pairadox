@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/useLanguage'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -20,6 +21,7 @@ import { ProfileDetailModal } from '../components/discovery/ProfileDetailModal'
 import { Avatar } from '../components/ui/Avatar'
 
 export function DashboardPage() {
+  const { tr, locale } = useLanguage()
   const {
     currentUser,
     otherProfiles,
@@ -75,20 +77,20 @@ export function DashboardPage() {
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-widest text-ocean dark:text-cyan">
-              Personalised Dashboard
+              {tr("Personalised Dashboard")}
             </span>
             {currentUser?.isMinor && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lavender/20 text-lavender">
-                <ShieldAlert className="w-3.5 h-3.5" /> Under-18 Guardian-Managed View
+                <ShieldAlert className="w-3.5 h-3.5" /> {tr("Under-18 Guardian-Managed View")}
               </span>
             )}
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Welcome back, {currentUser?.name?.split(' ')[0]}
+            {tr("Welcome back,")} {currentUser?.name?.split(' ')[0]}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 max-w-xl">
-            Looking around <strong>{currentUser?.locality}</strong> · Budget up to{' '}
-            <strong>{formatINR(currentUser?.budgetMax)}/mo</strong> · {currentUser?.roomType}
+            {tr("Looking around")} <strong>{tr(currentUser?.locality)}</strong> {tr("· Budget up to")}{' '}
+            <strong>{formatINR(currentUser?.budgetMax)}{tr("/mo")}</strong> · {tr(currentUser?.roomType)}
           </p>
           <div className="flex flex-wrap gap-2 pt-2">
             <button
@@ -97,7 +99,7 @@ export function DashboardPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold btn-fire cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              Edit Lifestyle Quiz
+              {tr("Edit Lifestyle Quiz")}
             </button>
             <button
               type="button"
@@ -105,7 +107,7 @@ export function DashboardPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-navy-card border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               <UserCog className="w-3.5 h-3.5" />
-              Edit Preferences
+              {tr("Edit Preferences")}
             </button>
             <button
               type="button"
@@ -113,20 +115,20 @@ export function DashboardPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-ocean/10 text-ocean dark:bg-cyan/15 dark:text-cyan cursor-pointer"
             >
               <GitCompareArrows className="w-3.5 h-3.5" />
-              Same-Score Tie Demo
+              {tr("Same-Score Tie Demo")}
             </button>
           </div>
         </div>
 
         <div className="flex items-center gap-5 shrink-0">
-          <CompatibilityRing percentage={completion} size={88} strokeWidth={7} label="Profile" />
+          <CompatibilityRing percentage={completion} size={88} strokeWidth={7} label={tr("Profile")} />
           <div className="space-y-1.5 text-xs">
-            <p className="font-bold text-slate-900 dark:text-white">Profile Completion</p>
+            <p className="font-bold text-slate-900 dark:text-white">{tr("Profile Completion")}</p>
             <p className="text-slate-500 dark:text-slate-400">
-              {pendingRequests.length} pending request{pendingRequests.length === 1 ? '' : 's'}
+              {pendingRequests.length} {tr("pending request")}{tr(pendingRequests.length === 1 ? '' : 's')}
             </p>
             <p className="text-slate-500 dark:text-slate-400">
-              {savedProfiles.length} saved roommate{savedProfiles.length === 1 ? '' : 's'}
+              {savedProfiles.length} {tr("saved roommate")}{tr(savedProfiles.length === 1 ? '' : 's')}
             </p>
           </div>
         </div>
@@ -137,10 +139,10 @@ export function DashboardPage() {
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">
-              Recommended Roommates
+              {tr("Recommended Roommates")}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Ranked dynamically from 5 core lifestyle categories (20 pts each).
+              {tr("Ranked dynamically from 5 core lifestyle categories (20 pts each).")}
             </p>
           </div>
           <button
@@ -148,7 +150,7 @@ export function DashboardPage() {
             onClick={() => navigate('explore')}
             className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-ocean dark:text-cyan hover:underline cursor-pointer shrink-0"
           >
-            Explore all {otherProfiles.length}
+            {tr("Explore all")} {otherProfiles.length}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -172,14 +174,14 @@ export function DashboardPage() {
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
               <Building2 className="w-5 h-5 text-aqua" />
-              {currentUser?.isMinor ? 'Guardian-Approved Rooms' : 'Recommended Rooms'}
+              {tr(currentUser?.isMinor ? 'Guardian-Approved Rooms' : 'Recommended Rooms')}
             </h2>
             <button
               type="button"
               onClick={() => navigate('rooms')}
               className="text-xs font-bold text-ocean dark:text-cyan hover:underline cursor-pointer"
             >
-              View all rooms
+              {tr("View all rooms")}
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -203,10 +205,10 @@ export function DashboardPage() {
                     {room.title}
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {room.locality} · {room.availableBeds} bed{room.availableBeds > 1 ? 's' : ''} open
+                    {tr(room.locality)} · {room.availableBeds} {tr("bed")}{tr(room.availableBeds > 1 ? 's' : '')} {tr("open")}
                   </p>
                   <p className="text-xs font-extrabold text-fire">
-                    {formatINR(room.monthlyRent)}<span className="font-medium text-slate-400">/mo</span>
+                    {formatINR(room.monthlyRent)}<span className="font-medium text-slate-400">{tr("/mo")}</span>
                   </p>
                 </div>
               </button>
@@ -220,18 +222,18 @@ export function DashboardPage() {
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                 <HeartHandshake className="w-4 h-4 text-fire" />
-                Pending Requests ({pendingRequests.length})
+                {tr("Pending Requests (")}{pendingRequests.length})
               </h3>
               <button
                 type="button"
                 onClick={() => navigate('messages')}
                 className="text-xs font-bold text-ocean dark:text-cyan hover:underline cursor-pointer"
               >
-                Manage
+                {tr("Manage")}
               </button>
             </div>
             {pendingRequests.length === 0 ? (
-              <p className="text-xs text-slate-500">No pending requests right now.</p>
+              <p className="text-xs text-slate-500">{tr("No pending requests right now.")}</p>
             ) : (
               pendingRequests.slice(0, 3).map((req) => {
                 const isIncoming = req.toId === currentUser?.id
@@ -247,7 +249,7 @@ export function DashboardPage() {
                         {other.profile.name}
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        {isIncoming ? 'Incoming request' : 'Sent by you'} · {other.compatibility.percentage}% match
+                        {tr(isIncoming ? 'Incoming request' : 'Sent by you')} · {other.compatibility.percentage}{tr("% match")}
                       </p>
                     </div>
                     <button
@@ -255,7 +257,7 @@ export function DashboardPage() {
                       onClick={() => navigate('messages')}
                       className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-ocean/10 text-ocean dark:text-cyan cursor-pointer"
                     >
-                      Open
+                      {tr("Open")}
                     </button>
                   </div>
                 )
@@ -266,16 +268,16 @@ export function DashboardPage() {
           <div className="surface-card rounded-3xl p-5 space-y-3">
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
               <Bell className="w-4 h-4 text-ocean dark:text-cyan" />
-              New Match Notifications
+              {tr("New Match Notifications")}
             </h3>
             {newMatchNotifs.length === 0 ? (
-              <p className="text-xs text-slate-500">You&apos;re all caught up on notifications.</p>
+              <p className="text-xs text-slate-500">{tr("You're all caught up on notifications.")}</p>
             ) : (
               newMatchNotifs.map((n) => (
                 <div key={n.id} className="text-xs p-2.5 rounded-xl bg-ocean/[0.05] dark:bg-cyan/[0.07]">
-                  <p className="font-bold text-slate-800 dark:text-white">{n.title}</p>
-                  <p className="text-slate-500 dark:text-slate-400 mt-0.5">{n.body}</p>
-                  <p className="text-[10px] text-slate-400 mt-1">{formatRelativeTime(n.timestamp)}</p>
+                  <p className="font-bold text-slate-800 dark:text-white">{tr(n.title)}</p>
+                  <p className="text-slate-500 dark:text-slate-400 mt-0.5">{tr(n.body)}</p>
+                  <p className="text-[10px] text-slate-400 mt-1">{tr(formatRelativeTime(n.timestamp, locale))}</p>
                 </div>
               ))
             )}
@@ -288,11 +290,11 @@ export function DashboardPage() {
         <div className="surface-card rounded-3xl p-5 space-y-3">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
             <Clock className="w-4 h-4 text-slate-400" />
-            Recently Viewed Profiles
+            {tr("Recently Viewed Profiles")}
           </h3>
           <div className="flex flex-wrap gap-2.5">
             {recentProfiles.length === 0 ? (
-              <p className="text-xs text-slate-500">Open any student profile in Explore to see it here.</p>
+              <p className="text-xs text-slate-500">{tr("Open any student profile in Explore to see it here.")}</p>
             ) : (
               recentProfiles.map(({ profile, compatibility }) => (
                 <button
@@ -304,7 +306,7 @@ export function DashboardPage() {
                   <Avatar profile={profile} size={32} />
                   <div className="text-left">
                     <p className="text-xs font-bold text-slate-900 dark:text-white">{profile.name.split(' ')[0]}</p>
-                    <p className="text-[10px] font-semibold text-ocean dark:text-cyan">{compatibility.percentage}% match</p>
+                    <p className="text-[10px] font-semibold text-ocean dark:text-cyan">{compatibility.percentage}{tr("% match")}</p>
                   </div>
                 </button>
               ))
@@ -316,19 +318,19 @@ export function DashboardPage() {
           <div className="flex items-center justify-between">
             <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
               <Bookmark className="w-4 h-4 text-fire" />
-              Saved Profiles ({savedProfiles.length})
+              {tr("Saved Profiles (")}{savedProfiles.length})
             </h3>
             <button
               type="button"
               onClick={() => navigate('saved')}
               className="text-xs font-bold text-ocean dark:text-cyan hover:underline cursor-pointer"
             >
-              View Saved
+              {tr("View Saved")}
             </button>
           </div>
           <div className="flex flex-wrap gap-2.5">
             {savedProfiles.length === 0 ? (
-              <p className="text-xs text-slate-500">Bookmark roommates to keep them handy here.</p>
+              <p className="text-xs text-slate-500">{tr("Bookmark roommates to keep them handy here.")}</p>
             ) : (
               savedProfiles.slice(0, 4).map(({ profile, compatibility }) => (
                 <button
@@ -340,7 +342,7 @@ export function DashboardPage() {
                   <Avatar profile={profile} size={32} />
                   <div className="text-left">
                     <p className="text-xs font-bold text-slate-900 dark:text-white">{profile.name.split(' ')[0]}</p>
-                    <p className="text-[10px] font-semibold text-fire">{compatibility.percentage}% match</p>
+                    <p className="text-[10px] font-semibold text-fire">{compatibility.percentage}{tr("% match")}</p>
                   </div>
                 </button>
               ))

@@ -9,6 +9,7 @@ export const DEMO_ACCOUNT_IDS = ['u-aarav', 'u-diya', 'u-kabir', 'u-ananya']
 export const INITIAL_PROFILES = [
   {
     id: 'u-aarav',
+    gender: 'male',
     name: 'Aarav Nair',
     age: 20,
     isMinor: false,
@@ -63,6 +64,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-rohan',
+    gender: 'male',
     name: 'Rohan Verma',
     age: 21,
     isMinor: false,
@@ -115,6 +117,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-devansh',
+    gender: 'male',
     name: 'Devansh Iyer',
     age: 20,
     isMinor: false,
@@ -167,6 +170,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-meera',
+    gender: 'female',
     name: 'Meera Krishnan',
     age: 21,
     isMinor: false,
@@ -218,6 +222,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-diya',
+    gender: 'female',
     name: 'Diya Menon',
     age: 20,
     isMinor: false,
@@ -269,6 +274,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-kabir',
+    gender: 'male',
     name: 'Kabir Sharma',
     age: 22,
     isMinor: false,
@@ -320,6 +326,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-ananya',
+    gender: 'female',
     name: 'Ananya Rao',
     age: 17,
     isMinor: true,
@@ -371,6 +378,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-priya',
+    gender: 'female',
     name: 'Priya Subramanian',
     age: 20,
     isMinor: false,
@@ -421,6 +429,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-karthik',
+    gender: 'male',
     name: 'Karthik Reddy',
     age: 21,
     isMinor: false,
@@ -472,6 +481,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-sneha',
+    gender: 'female',
     name: 'Sneha Kulkarni',
     age: 20,
     isMinor: false,
@@ -522,6 +532,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-vikram',
+    gender: 'male',
     name: 'Vikram Deshmukh',
     age: 21,
     isMinor: false,
@@ -572,6 +583,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-ishita',
+    gender: 'female',
     name: 'Ishita Banerjee',
     age: 22,
     isMinor: false,
@@ -622,6 +634,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-siddharth',
+    gender: 'male',
     name: 'Siddharth Joshi',
     age: 19,
     isMinor: false,
@@ -672,6 +685,7 @@ export const INITIAL_PROFILES = [
   },
   {
     id: 'u-tanvi',
+    gender: 'female',
     name: 'Tanvi Agarwal',
     age: 21,
     isMinor: false,

@@ -1,0 +1,41 @@
+.language-switch {
+  background: var(--quiet);
+  color: var(--type);
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  min-width: 54px;
+  padding: 0 12px;
+  height: 38px;
+  font: 700 13px/1.4 var(--font-sans);
+  transition: background .2s, color .2s, transform .2s;
+}
+.language-switch:lang(hi) {font-size: 16px}
+.language-switch:hover {background:var(--wash);color:var(--tone)}
+.language-switch:active {transform:scale(.94)}
+html:lang(hi) {
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
+  --font-display: 'Outfit', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
+}
+:lang(hi):is(h1,h2,h3,button,label,.tracking-wider,.tracking-widest) {letter-spacing:normal}
+html:lang(hi) .quiz-wall {--display:var(--font-display);--hand:var(--font-sans)}
+html:lang(hi) .book-title h1 {line-height:1.2;font-size:min(7.4cqw,7.4cqh)}
+html:lang(hi) .book-title p {font-size:min(3.4cqw,3.4cqh);line-height:1.45}
+html:lang(hi) :is(.sticker-heading h2,.sticker-options strong,.magnet-print b,.intro h1) {line-height:1.35}
+html:lang(hi) .sticker-heading h2 {font-size:clamp(15px,4.4cqw,24px)}
+html:lang(hi) .magnet-print b {font-size:2.45cqw}
+html:lang(hi) .sticker-options small {line-height:1.45}
+@media (max-width:760px) {
+  .language-switch {min-width:44px;padding-inline:8px;height:36px;font-size:12px}
+  html:lang(hi) .quiz-strip {font-size:14px}
+}
+@media (max-width:380px) {
+  .topinner .brand img {display:none}
+  .topinner .brand {font-size:21px}
+  .topinner .toptools {gap:4px}
+  html:lang(hi) .quiz-strip {font-size:12px}
+  html:lang(hi) .quiz-strip strong {font-size:10px}
+}
+
+@media (max-width: 540px) {
+  .auth-tabs {display:grid; grid-template-columns:repeat(2,1fr); width:100%}
+}

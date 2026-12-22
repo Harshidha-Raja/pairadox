@@ -1,8 +1,10 @@
+import { useLanguage } from '../../i18n/useLanguage'
 import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 
 export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl', fullScreen = false, children }) {
+  const { tr } = useLanguage()
   useEffect(() => {
     if (!isOpen) return
     const onKeyDown = (e) => {
@@ -59,7 +61,7 @@ export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl'
                     type="button"
                     onClick={onClose}
                     className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                    aria-label="Close modal"
+                    aria-label={tr("Close modal")}
                   >
                     <X className="w-5 h-5" />
                   </button>
