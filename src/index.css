@@ -129,33 +129,18 @@
 
 .intro h1 svg{left:87%;top:-8%}
 .auth-art{display:flex;flex-direction:column;justify-content:center;padding:38px;background:var(--wash);gap:12px}
-.auth-art h1,.quiz-wrap h1,.discover-title h1,.queue h2,.deck-done h2{font:800 34px/1.14 var(--font-display);letter-spacing:-.035em}
-.auth-art p,.rating p{color:var(--sub);font-size:14px;line-height:1.6}
+.auth-art h1,.discover-title h1,.queue h2,.deck-done h2{font:800 34px/1.14 var(--font-display);letter-spacing:-.035em}
+.auth-art p{color:var(--sub);font-size:14px;line-height:1.6}
 .auth-art img{max-width:345px;width:100%;margin:auto}
-.quiz-wrap{width:min(91%,550px);margin:clamp(25px,6vh,68px) auto}
-.quiz-head,.quiz-head label,.rating>div,.chips,.discover-title,.discover-title button,.deck-count,.deck-count button,.match-title,.more-about,.deck-tools,.deck-tools button,.place,.habits,.queue-list button,.deck-done button{display:flex;align-items:center}
-.quiz-head,.rating>div,.discover-title,.deck-count,.match-title{justify-content:space-between}
-.quiz-head{font-size:14px;color:var(--sub);font-weight:700}
-.quiz-head label{position:relative;color:var(--type)}
-.quiz-head select{padding:8px 22px 8px 8px;appearance:none;text-align:center}
-.quiz-head label svg{position:absolute;right:0;pointer-events:none}
-.quiz-line,.stat div{background:var(--line);height:5px;border-radius:8px;overflow:hidden}
-.quiz-line{margin-top:14px}
-.quiz-line div,.stat b{display:block;height:100%;background:var(--pink);border-radius:8px}
-.quiz-wrap h1{margin:30px 0}
-.quiz-wrap h2{font-size:17px;font-weight:600;margin:20px 0 12px}
+.chips,.discover-title,.discover-title button,.deck-count,.deck-count button,.match-title,.more-about,.deck-tools,.deck-tools button,.place,.habits,.queue-list button,.deck-done button{display:flex;align-items:center}
+.discover-title,.deck-count,.match-title{justify-content:space-between}
+.stat div{background:var(--line);height:5px;border-radius:8px;overflow:hidden}
+.stat b{display:block;height:100%;background:var(--pink);border-radius:8px}
 .chips{gap:7px;flex-wrap:wrap}
 .chips button,.discover-title button,.deck-done button{font-weight:700;background:var(--quiet);font-size:13px;border-radius:32px;padding:9px 16px;gap:7px}
 .chips button:hover,.discover-title button:hover,.deck-done button:hover{background:var(--wash);color:var(--tone)}
 .chips button[aria-pressed=true],.discover-page button[aria-label="Swipe view"][aria-pressed=true]{background:var(--pink);color:#171114}
-.rating{text-align:center;border-radius:22px;padding:24px 16px;background:var(--surface);border:1px solid var(--line)}
-.rating strong{font:700 24px var(--font-display);color:var(--tone)}
-.rating input{display:block;width:95%;margin:24px auto;cursor:pointer}
-.rating button,.finish-early{font-size:13px;font-weight:700}
-.rating button[aria-pressed=true],.finish-early,.more-about{color:var(--tone)}
-.rating p{margin-top:22px}
-.quiz-wrap .go{margin-top:30px}
-.finish-early{display:block;margin:20px auto}
+.more-about{color:var(--tone)}
 .discover-page .sample-search{display:none}
 .match-layout{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:8%;align-items:start;padding-top:5px}
 .deck{scroll-margin-top:85px;min-width:0;overflow:clip;padding:0 4px 4px}
@@ -204,7 +189,7 @@
   .match-copy{padding:15px 17px}.match-title{font-size:23px}
   .portrait{height:134px}.portrait>div{margin-top:26px;scale:.87}
   .portrait>span,.portrait>b{font-size:10px;padding:5px 8px;top:10px}
-  .quiz-wrap h1,.auth-art h1{font-size:27px}.discover-title h1{font-size:23px}
+  .auth-art h1{font-size:27px}.discover-title h1{font-size:23px}
   .chips,.discover-title{gap:5px}
   .chips button,.discover-title button{font-size:11.5px;padding:8px 11px}
   .discover-title button svg{display:none}
