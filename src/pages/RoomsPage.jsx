@@ -29,16 +29,21 @@ export function RoomsPage() {
   const [editingRoom, setEditingRoom] = useState(null)
 
   const handleApplyParsed = (parsed) => {
-    activeChips.forEach(({ key }) => removeChip(key))
-    setFilters((prev) => ({
-      ...prev,
-      ...(parsed.filters.locality ? { locality: parsed.filters.locality } : {}),
-      ...(parsed.filters.roomType ? { roomType: parsed.filters.roomType } : {}),
-      ...(parsed.filters.maxBudget ? { maxBudget: parsed.filters.maxBudget } : {}),
-      ...(parsed.filters.acOnly ? { acOnly: true } : {}),
-      ...(parsed.filters.wifiOnly ? { wifiOnly: true } : {}),
-      ...(parsed.filters.kitchenOnly ? { kitchenOnly: true } : {}),
-    }))
+    setFilters((prev) => {
+      const next = { ...prev }
+      activeChips.forEach(({ key }) => {
+        next[key] = DEFAULT_FILTERS[key]
+      })
+      return {
+        ...next,
+        ...(parsed.filters.locality ? { locality: parsed.filters.locality } : {}),
+        ...(parsed.filters.roomType ? { roomType: parsed.filters.roomType } : {}),
+        ...(parsed.filters.maxBudget ? { maxBudget: parsed.filters.maxBudget } : {}),
+        ...(parsed.filters.acOnly ? { acOnly: true } : {}),
+        ...(parsed.filters.wifiOnly ? { wifiOnly: true } : {}),
+        ...(parsed.filters.kitchenOnly ? { kitchenOnly: true } : {}),
+      }
+    })
     setActiveChips(parsed.chips)
   }
 

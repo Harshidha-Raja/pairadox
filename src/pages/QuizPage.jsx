@@ -181,13 +181,15 @@ export function QuizPage() {
     const { id, from } = flight.current
     flight.current = null
     const magnet = document.getElementById('magnet-' + id)
+    if (!magnet) return
     const board = magnet.parentElement
-    if (getComputedStyle(board).overflowX === 'auto') {
+    if (board && getComputedStyle(board).overflowX === 'auto') {
       board.scrollLeft = magnet.offsetLeft - (board.clientWidth - magnet.offsetWidth) / 2
     }
     if (reduced) return
     const print = magnet.firstElementChild
     const sticker = flyer.current
+    if (!print || !sticker || !door.current || !sticker.offsetParent) return
     for (const node of [door.current, print, sticker]) node.getAnimations().forEach(a => a.cancel())
     const to = print.getBoundingClientRect()
     const origin = sticker.offsetParent.getBoundingClientRect()

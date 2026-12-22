@@ -1,7 +1,9 @@
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { AppProvider, useApp } from './context/AppContext'
 import { AuthProvider } from './context/AuthContext'
+import { ErrorBoundary } from './components/auth/ErrorBoundary'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
+import { isSupabaseConfigured, supabaseConfigError } from './lib/supabase'
 import { Navbar } from './components/layout/Navbar'
 import { MobileNav } from './components/layout/MobileNav'
 import { NotificationDrawer } from './components/layout/NotificationDrawer'
@@ -73,20 +75,30 @@ function PageRouter() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <AuthProvider>
-        <AppProvider>
-          <div className="min-h-svh flex flex-col bg-softwhite dark:bg-navy text-slate-900 dark:text-slate-100">
-            <Navbar />
-            <PageRouter />
-            <Footer />
-            <MobileNav />
-            <NotificationDrawer />
-            <InfoModal />
-            <ToastContainer />
-          </div>
-        </AppProvider>
-      </AuthProvider>
-    </MotionConfig>
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <AuthProvider>
+          <AppProvider>
+            <div className="min-h-svh flex flex-col bg-softwhite dark:bg-navy text-slate-900 dark:text-slate-100">
+              {!isSupabaseConfigured && (
+                <div
+                  role="alert"
+                  className="bg-sunset/15 border-b border-sunset/30 px-4 py-2.5 text-center text-xs font-semibold text-sunset"
+                >
+                  {supabaseConfigError}
+                </div>
+              )}
+              <Navbar />
+              <PageRouter />
+              <Footer />
+              <MobileNav />
+              <NotificationDrawer />
+              <InfoModal />
+              <ToastContainer />
+            </div>
+          </AppProvider>
+        </AuthProvider>
+      </MotionConfig>
+    </ErrorBoundary>
   )
 }

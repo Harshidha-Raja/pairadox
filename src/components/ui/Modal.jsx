@@ -41,7 +41,7 @@ export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl'
             className={fullScreen ? 'relative h-full w-full bg-softwhite dark:bg-navy overflow-hidden' : `relative w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-navy-soft border border-slate-200/80 dark:border-slate-700/70 shadow-2xl overflow-hidden`}
           >
             {!fullScreen && (title || onClose) && (
-              <div className="flex items-start justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+              <div className="relative z-10 bg-white dark:bg-navy-soft flex items-start justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
                 <div>
                   {title && (
                     <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
@@ -66,7 +66,7 @@ export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl'
                 )}
               </div>
             )}
-            <div className={fullScreen ? 'h-full overflow-hidden' : 'overflow-y-auto px-5 sm:px-7 py-5'}>{children}</div>
+            <div className={fullScreen ? 'h-full overflow-hidden' : 'relative z-0 overflow-y-auto px-5 sm:px-7 py-5 [clip-path:inset(0)]'}>{children}</div>
           </motion.div>
         </div>
       )}
