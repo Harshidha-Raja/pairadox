@@ -1,3 +1,6 @@
+import { useAuth } from '../context/AuthContext'
+import { getFriendlyAuthError } from '../lib/authHelpers'
+import { useLanguage } from '../i18n/useLanguage'
 import { useState } from 'react'
 import {
   AlertTriangle,
@@ -16,6 +19,7 @@ import { INTEGRATION_STATUS } from '../services/api'
 import { Modal } from '../components/ui/Modal'
 
 export function SettingsPage() {
+  const { tr } = useLanguage()
   const {
     theme,
     toggleTheme,
@@ -26,11 +30,18 @@ export function SettingsPage() {
     accountSettings,
     updateSettings,
     submitReport,
-    logoutDemo,
+    showToast,
     deleteAccountDemo,
     resetDemo,
     navigate,
   } = useApp()
+
+  const { signOut } = useAuth()
+  async function logout() {
+    const { error } = await signOut()
+    if (error) showToast(getFriendlyAuthError(error), 'warning')
+    else navigate('auth')
+  }
 
   const [problemText, setProblemText] = useState('')
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
@@ -51,7 +62,7 @@ export function SettingsPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">Settings</h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">{tr("Settings")}</h1>
       </div>
 
       {/* Shortcuts */}
@@ -63,8 +74,8 @@ export function SettingsPage() {
         >
           <UserCog className="w-5 h-5 text-ocean dark:text-cyan" />
           <div>
-            <p className="font-bold text-sm text-slate-900 dark:text-white">Edit Profile</p>
-            <p className="text-xs text-slate-500">Bio, budget, college</p>
+            <p className="font-bold text-sm text-slate-900 dark:text-white">{tr("Edit Profile")}</p>
+            <p className="text-xs text-slate-500">{tr("Bio, budget, college")}</p>
           </div>
         </button>
         <button
@@ -74,8 +85,8 @@ export function SettingsPage() {
         >
           <Flag className="w-5 h-5 text-fire" />
           <div>
-            <p className="font-bold text-sm text-slate-900 dark:text-white">Edit Preferences</p>
-            <p className="text-xs text-slate-500">13 lifestyle habits</p>
+            <p className="font-bold text-sm text-slate-900 dark:text-white">{tr("Edit Preferences")}</p>
+            <p className="text-xs text-slate-500">{tr("13 lifestyle habits")}</p>
           </div>
         </button>
         <button
@@ -85,8 +96,8 @@ export function SettingsPage() {
         >
           <Shield className="w-5 h-5 text-lavender" />
           <div>
-            <p className="font-bold text-sm text-slate-900 dark:text-white">Moderation Queue</p>
-            <p className="text-xs text-slate-500">Review reports</p>
+            <p className="font-bold text-sm text-slate-900 dark:text-white">{tr("Moderation Queue")}</p>
+            <p className="text-xs text-slate-500">{tr("Review reports")}</p>
           </div>
         </button>
       </div>
@@ -94,13 +105,13 @@ export function SettingsPage() {
       {/* Theme & Privacy Toggles */}
       <div className="surface-card rounded-3xl p-6 space-y-4">
         <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-          Visibility, Appearance &amp; Notifications
+          {tr("Visibility, Appearance & Notifications")}
         </h2>
 
         <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <p className="text-sm font-bold text-slate-900 dark:text-white">Theme Mode</p>
-            <p className="text-xs text-slate-500">Switch between light and dark</p>
+            <p className="text-sm font-bold text-slate-900 dark:text-white">{tr("Theme Mode")}</p>
+            <p className="text-xs text-slate-500">{tr("Switch between light and dark")}</p>
           </div>
           <button
             type="button"
@@ -108,7 +119,7 @@ export function SettingsPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white cursor-pointer"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4 text-gold" /> : <Moon className="w-4 h-4 text-ocean" />}
-            {theme === 'dark' ? 'Cherry Cola' : 'Sticky Notes'}
+            {tr(theme === 'dark' ? 'Cherry Cola' : 'Sticky Notes')}
           </button>
         </div>
 
@@ -120,8 +131,8 @@ export function SettingsPage() {
         ].map((item) => (
           <label key={item.key} className="flex items-center justify-between gap-4 py-2 border-b border-slate-100 dark:border-slate-800 last:border-b-0 cursor-pointer">
             <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.label}</p>
-              <p className="text-xs text-slate-500">{item.desc}</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr(item.label)}</p>
+              <p className="text-xs text-slate-500">{tr(item.desc)}</p>
             </div>
             <input
               type="checkbox"
@@ -134,7 +145,7 @@ export function SettingsPage() {
 
         {currentUser?.isMinor && (
           <div className="rounded-2xl bg-lavender/15 border border-lavender/35 p-4 text-xs text-slate-800 dark:text-slate-100">
-            <strong>Under-18 Guardian Flow Active:</strong> Unknown adults cannot message you directly, and Find Rooms filters strictly to guardian- or institution-approved accommodations.
+            <strong>{tr("Under-18 Guardian Flow Active:")}</strong> {tr("Unknown adults cannot message you directly, and Find Rooms filters strictly to guardian- or institution-approved accommodations.")}
           </div>
         )}
       </div>
@@ -142,10 +153,10 @@ export function SettingsPage() {
       {/* Blocked Users */}
       <div className="surface-card rounded-3xl p-6 space-y-3">
         <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-          Blocked Users ({blockedUserIds.length})
+          {tr("Blocked Users (")}{blockedUserIds.length})
         </h2>
         {blockedUserIds.length === 0 ? (
-          <p className="text-xs text-slate-500">You haven&apos;t blocked anyone.</p>
+          <p className="text-xs text-slate-500">{tr("You haven't blocked anyone.")}</p>
         ) : (
           <div className="space-y-2">
             {blockedUserIds.map((id) => {
@@ -158,7 +169,7 @@ export function SettingsPage() {
                     onClick={() => unblockUser(id)}
                     className="text-xs font-bold text-ocean dark:text-cyan hover:underline cursor-pointer"
                   >
-                    Unblock
+                    {tr("Unblock")}
                   </button>
                 </div>
               )
@@ -171,16 +182,16 @@ export function SettingsPage() {
       <div className="surface-card rounded-3xl p-6 space-y-3">
         <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
           <Database className="w-5 h-5 text-ocean dark:text-cyan" />
-          Data Source Status (Demo Transparency)
+          {tr("Data Source Status (Demo Transparency)")}
         </h2>
         <p className="text-xs text-slate-500">
-          Live Backend Connected: <strong>{INTEGRATION_STATUS.isLiveBackendConnected ? 'Yes' : 'No (Frontend Demo Mode)'}</strong>
+          {tr("Live Backend Connected:")} <strong>{tr(INTEGRATION_STATUS.isLiveBackendConnected ? 'Yes' : 'No (Frontend Demo Mode)')}</strong>
         </p>
         <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
           {INTEGRATION_STATUS.capabilities.map((cap) => (
             <div key={cap.feature} className="py-2 flex flex-wrap justify-between gap-2">
-              <span className="font-semibold text-slate-700 dark:text-slate-200">{cap.feature}</span>
-              <span className="text-slate-500 dark:text-slate-400">{cap.source}</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-200">{tr(cap.feature)}</span>
+              <span className="text-slate-500 dark:text-slate-400">{tr(cap.source)}</span>
             </div>
           ))}
         </div>
@@ -189,17 +200,17 @@ export function SettingsPage() {
       {/* Report a Problem */}
       <form onSubmit={handleReportProblem} className="surface-card rounded-3xl p-6 space-y-3">
         <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-          Report a Problem
+          {tr("Report a Problem")}
         </h2>
         <textarea
           rows={3}
           value={problemText}
           onChange={(e) => setProblemText(e.target.value)}
-          placeholder="Describe a bug, privacy concern, or suspicious listing..."
+          placeholder={tr("Describe a bug, privacy concern, or suspicious listing...")}
           className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm resize-none"
         />
         <button type="submit" className="px-5 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer">
-          Submit Report
+          {tr("Submit Report")}
         </button>
       </form>
 
@@ -211,14 +222,14 @@ export function SettingsPage() {
             onClick={resetDemo}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-fire/12 text-fire hover:bg-fire/20 cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" /> Reset Demo Data
+            <RotateCcw className="w-4 h-4" /> {tr("Reset Demo Data")}
           </button>
           <button
             type="button"
-            onClick={logoutDemo}
+            onClick={logout}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
           >
-            <LogOut className="w-4 h-4" /> Logout
+            <LogOut className="w-4 h-4" /> {tr("Logout")}
           </button>
         </div>
         <button
@@ -226,20 +237,20 @@ export function SettingsPage() {
           onClick={() => setConfirmDeleteOpen(true)}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-sunset/12 text-sunset hover:bg-sunset/20 cursor-pointer"
         >
-          <Trash2 className="w-4 h-4" /> Delete Account
+          <Trash2 className="w-4 h-4" /> {tr("Delete demo data")}
         </button>
       </div>
 
       <Modal
         isOpen={confirmDeleteOpen}
         onClose={() => setConfirmDeleteOpen(false)}
-        title="Confirm Account Deletion"
+        title={tr("Confirm Account Deletion")}
         maxWidth="max-w-md"
       >
         <div className="space-y-4">
           <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-sunset/12 text-sunset text-xs">
             <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-            <p>This removes your local demo changes from <code>localStorage</code> and signs you out.</p>
+            <p>{tr("This removes your local demo changes from")} <code>{tr("localStorage")}</code> {tr("and signs you out.")}</p>
           </div>
           <div className="flex justify-end gap-2">
             <button
@@ -247,17 +258,18 @@ export function SettingsPage() {
               onClick={() => setConfirmDeleteOpen(false)}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer"
             >
-              Cancel
+              {tr("Cancel")}
             </button>
             <button
               type="button"
               onClick={() => {
                 setConfirmDeleteOpen(false)
                 deleteAccountDemo()
+                logout()
               }}
               className="px-4 py-2 rounded-xl text-xs font-bold bg-sunset text-white cursor-pointer"
             >
-              Yes, Delete Demo Account
+              {tr("Yes, Delete Demo Account")}
             </button>
           </div>
         </div>

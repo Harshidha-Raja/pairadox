@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/useLanguage'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Bell, Building2, CheckCheck, HeartHandshake, MessageSquare, Sparkles, UserCheck, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
@@ -13,6 +14,7 @@ const TYPE_META = {
 }
 
 export function NotificationDrawer() {
+  const { tr, locale } = useLanguage()
   const {
     notifOpen,
     setNotifOpen,
@@ -26,7 +28,7 @@ export function NotificationDrawer() {
   return (
     <AnimatePresence>
       {notifOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Notification centre">
+        <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={tr("Notification centre")}>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -45,11 +47,11 @@ export function NotificationDrawer() {
               <div className="flex items-center gap-2.5">
                 <Bell className="w-5 h-5 text-ocean dark:text-cyan" />
                 <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-                  Notifications
+                  {tr("Notifications")}
                 </h2>
                 {unreadNotificationsCount > 0 && (
                   <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-fire text-white">
-                    {unreadNotificationsCount} new
+                    {unreadNotificationsCount} {tr("new")}
                   </span>
                 )}
               </div>
@@ -57,7 +59,7 @@ export function NotificationDrawer() {
                 type="button"
                 onClick={() => setNotifOpen(false)}
                 className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                aria-label="Close notifications"
+                aria-label={tr("Close notifications")}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -71,7 +73,7 @@ export function NotificationDrawer() {
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-ocean dark:text-cyan hover:underline cursor-pointer"
                 >
                   <CheckCheck className="w-4 h-4" />
-                  Mark all read
+                  {tr("Mark all read")}
                 </button>
               </div>
             )}
@@ -80,7 +82,7 @@ export function NotificationDrawer() {
               {notifications.length === 0 ? (
                 <div className="p-10 text-center text-slate-500 dark:text-slate-400">
                   <Bell className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  <p className="text-sm font-medium">You&apos;re all caught up!</p>
+                  <p className="text-sm font-medium">{tr("You're all caught up!")}</p>
                 </div>
               ) : (
                 notifications.map((n) => {
@@ -105,15 +107,15 @@ export function NotificationDrawer() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                            {n.title}
+                            {tr(n.title)}
                           </p>
                           {!n.read && <span className="w-2 h-2 rounded-full bg-fire shrink-0" />}
                         </div>
                         <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                          {n.body}
+                          {tr(n.body)}
                         </p>
                         <p className="text-[11px] text-slate-400 mt-1">
-                          {formatRelativeTime(n.timestamp)}
+                          {tr(formatRelativeTime(n.timestamp, locale))}
                         </p>
                       </div>
                     </button>

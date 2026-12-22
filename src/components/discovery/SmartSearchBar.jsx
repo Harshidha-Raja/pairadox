@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/useLanguage'
 import { BookmarkPlus, Search, Sparkles, X } from 'lucide-react'
 import { parseSmartSearchQuery } from '../../services/smartSearch'
 
@@ -15,6 +16,7 @@ export function SmartSearchBar({
     'Pure veg early bird Guduvanchery',
   ],
 }) {
+  const { tr } = useLanguage()
   const preview = parseSmartSearchQuery(query)
 
   const updateQuery = (value) => {
@@ -38,8 +40,8 @@ export function SmartSearchBar({
           type="text"
           value={query}
           onChange={(e) => updateQuery(e.target.value)}
-          placeholder={placeholder}
-          aria-label="Natural language smart search"
+          placeholder={tr(placeholder)}
+          aria-label={tr("Natural language smart search")}
           className="flex-1 min-w-0 bg-transparent text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none py-2"
         />
         {query && (
@@ -47,7 +49,7 @@ export function SmartSearchBar({
             type="button"
             onClick={() => updateQuery('')}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-            aria-label="Clear search"
+            aria-label={tr("Clear search")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -57,10 +59,10 @@ export function SmartSearchBar({
             type="button"
             onClick={() => onSaveSearch(query)}
             className="hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-ocean dark:text-cyan bg-ocean/10 dark:bg-cyan/10 hover:bg-ocean/20 transition-colors cursor-pointer shrink-0"
-            title="Save this search"
+            title={tr("Save this search")}
           >
             <BookmarkPlus className="w-3.5 h-3.5" />
-            Save
+            {tr("Save")}
           </button>
         )}
         <button
@@ -68,7 +70,7 @@ export function SmartSearchBar({
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold btn-water shrink-0 cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          Search
+          {tr("Search")}
         </button>
       </form>
 
@@ -76,7 +78,7 @@ export function SmartSearchBar({
       {activeChips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Recognized filters:
+            {tr("Recognized filters:")}
           </span>
           {activeChips.map((chip) => (
             <button
@@ -84,9 +86,9 @@ export function SmartSearchBar({
               type="button"
               onClick={() => onRemoveChip?.(chip.key)}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-ocean/10 text-ocean dark:bg-cyan/15 dark:text-cyan border border-ocean/20 dark:border-cyan/25 hover:bg-sunset/15 hover:text-sunset hover:border-sunset/30 transition-colors cursor-pointer"
-              title="Click to remove filter"
+              title={tr("Click to remove filter")}
             >
-              {chip.label}
+              {tr(chip.label)}
               <X className="w-3 h-3" />
             </button>
           ))}
@@ -95,18 +97,18 @@ export function SmartSearchBar({
 
       {/* One-click demo example prompts */}
       <div className="sample-search flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-medium text-slate-400">Try:</span>
+        <span className="text-[11px] font-medium text-slate-400">{tr("Try:")}</span>
         {sampleQueries.map((sample) => (
           <button
             key={sample}
             type="button"
             onClick={() => {
-              onQueryChange(sample)
-              onApplyParsed?.(parseSmartSearchQuery(sample))
+              onQueryChange(tr(sample))
+              onApplyParsed?.(parseSmartSearchQuery(tr(sample)))
             }}
             className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-fire/10 hover:text-fire transition-colors cursor-pointer"
           >
-            &ldquo;{sample}&rdquo;
+            &ldquo;{tr(sample)}&rdquo;
           </button>
         ))}
       </div>

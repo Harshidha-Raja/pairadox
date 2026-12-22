@@ -94,7 +94,13 @@ export function AppProvider({ children }) {
   const [state, setState] = useState(() => {
     const persisted = loadPersistedState()
     if (persisted && persisted.profiles?.length) {
-      return { ...buildSeedState(), ...persisted }
+      // Upgrade only the original demo profiles. An explicit opt-out stays empty.
+      const profiles = persisted.profiles.map(profile => {
+        if ('gender' in profile) return profile
+        const seed = INITIAL_PROFILES.find(item => item.id === profile.id)
+        return seed ? { ...profile, gender: seed.gender } : profile
+      })
+      return { ...buildSeedState(), ...persisted, profiles }
     }
     return buildSeedState()
   })

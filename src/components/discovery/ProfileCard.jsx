@@ -1,3 +1,5 @@
+import { profileBio } from '../../i18n/demoCopy'
+import { useLanguage } from '../../i18n/useLanguage'
 import { motion } from 'framer-motion'
 import {
   AlertTriangle,
@@ -22,6 +24,7 @@ export function ProfileCard({
   view = 'grid',
   onViewProfile,
 }) {
+  const { tr } = useLanguage()
   const {
     savedProfileIds,
     toggleSaveProfile,
@@ -70,12 +73,12 @@ export function ProfileCard({
               </h3>
               {profile.tieTag && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold/20 text-amber-800 dark:text-gold">
-                  {profile.tieTag}
+                  {tr(profile.tieTag)}
                 </span>
               )}
               {profile.isMinor && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-lavender/20 text-lavender">
-                  <ShieldAlert className="w-3 h-3" /> Guardian-Managed
+                  <ShieldAlert className="w-3 h-3" /> {tr("Guardian-Managed")}
                 </span>
               )}
             </div>
@@ -85,14 +88,14 @@ export function ProfileCard({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 mt-1.5">
               <span className="inline-flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-ocean dark:text-cyan" />
-                {profile.locality}
+                {tr(profile.locality)}
               </span>
               <span className="inline-flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-slate-400" />
-                ~{profile.commuteMins} min
+                ~{profile.commuteMins} {tr("min")}
               </span>
               <span className="font-bold text-slate-900 dark:text-white">
-                {formatINR(profile.budgetMin)}–{formatINR(profile.budgetMax)}/mo
+                {formatINR(profile.budgetMin)}–{formatINR(profile.budgetMax)}{tr("/mo")}
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5 mt-2">
@@ -101,7 +104,7 @@ export function ProfileCard({
                   key={tag}
                   className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                 >
-                  {tag}
+                  {tr(tag)}
                 </span>
               ))}
             </div>
@@ -119,7 +122,7 @@ export function ProfileCard({
                   ? 'bg-fire/10 border-fire/30 text-fire'
                   : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-fire'
               }`}
-              aria-label={isSaved ? 'Unsave profile' : 'Save profile'}
+              aria-label={tr(isSaved ? 'Unsave profile' : 'Save profile')}
             >
               <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
             </button>
@@ -131,7 +134,7 @@ export function ProfileCard({
                   ? 'bg-ocean/10 border-ocean/40 text-ocean dark:text-cyan'
                   : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-ocean'
               }`}
-              aria-label={isCompared ? 'Remove from compare' : 'Add to compare'}
+              aria-label={tr(isCompared ? 'Remove from compare' : 'Add to compare')}
             >
               <GitCompareArrows className="w-4 h-4" />
             </button>
@@ -140,7 +143,7 @@ export function ProfileCard({
               onClick={() => onViewProfile?.(profile)}
               className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
             >
-              View Profile
+              {tr("View Profile")}
             </button>
             <button
               type="button"
@@ -150,7 +153,7 @@ export function ProfileCard({
                 req?.status === 'accepted' ? 'btn-water' : 'btn-fire'
               }`}
             >
-              {requestButtonLabel}
+              {tr(requestButtonLabel)}
             </button>
           </div>
         </div>
@@ -191,17 +194,17 @@ export function ProfileCard({
         <div className="flex flex-wrap gap-1.5">
           {profile.tieTag && (
             <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-gold/20 text-amber-800 dark:text-gold">
-              {profile.tieTag}
+              {tr(profile.tieTag)}
             </span>
           )}
           {profile.isMinor && (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-lavender/20 text-lavender">
-              <ShieldAlert className="w-3 h-3" /> Guardian-Managed
+              <ShieldAlert className="w-3 h-3" /> {tr("Guardian-Managed")}
             </span>
           )}
           {hasMustHaveConflict && (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sunset/12 text-sunset">
-              <AlertTriangle className="w-3 h-3" /> Must-have conflict
+              <AlertTriangle className="w-3 h-3" /> {tr("Must-have conflict")}
             </span>
           )}
         </div>
@@ -211,16 +214,16 @@ export function ProfileCard({
       <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-card/90 text-xs">
         <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 truncate">
           <MapPin className="w-3.5 h-3.5 text-ocean dark:text-cyan shrink-0" />
-          {profile.locality} · {profile.commuteMins}m
+          {tr(profile.locality)} · {profile.commuteMins}{tr("m")}
         </span>
         <span className="font-bold text-slate-900 dark:text-white shrink-0">
-          {formatINR(profile.budgetMax)}/mo
+          {formatINR(profile.budgetMax)}{tr("/mo")}
         </span>
       </div>
 
       {/* Bio */}
       <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
-        {profile.bio || 'Completing profile introduction.'}
+        {profileBio(profile, tr) || tr('Completing profile introduction.')}
       </p>
 
       {/* Lifestyle tags */}
@@ -230,7 +233,7 @@ export function ProfileCard({
             key={tag}
             className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300"
           >
-            {tag}
+            {tr(tag)}
           </span>
         ))}
       </div>
@@ -245,7 +248,7 @@ export function ProfileCard({
               ? 'bg-fire/10 border-fire/30 text-fire'
               : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-fire'
           }`}
-          aria-label={isSaved ? 'Remove from saved' : 'Save roommate'}
+          aria-label={tr(isSaved ? 'Remove from saved' : 'Save roommate')}
         >
           <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
         </button>
@@ -258,8 +261,8 @@ export function ProfileCard({
               ? 'bg-ocean/12 border-ocean/40 text-ocean dark:text-cyan'
               : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-ocean'
           }`}
-          aria-label={isCompared ? 'Remove from compare' : 'Compare profile'}
-          title="Add to side-by-side compare"
+          aria-label={tr(isCompared ? 'Remove from compare' : 'Compare profile')}
+          title={tr("Add to side-by-side compare")}
         >
           {isCompared ? <Check className="w-4 h-4" /> : <GitCompareArrows className="w-4 h-4" />}
         </button>
@@ -270,7 +273,7 @@ export function ProfileCard({
           className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
         >
           <Eye className="w-3.5 h-3.5" />
-          Profile
+          {tr("Profile")}
         </button>
 
         <button
@@ -282,7 +285,7 @@ export function ProfileCard({
           }`}
         >
           <Send className="w-3.5 h-3.5" />
-          {requestButtonLabel}
+          {tr(requestButtonLabel)}
         </button>
       </div>
     </motion.article>

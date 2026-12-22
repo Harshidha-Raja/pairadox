@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/useLanguage'
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Calculator, RotateCcw, Users } from 'lucide-react'
@@ -19,6 +20,7 @@ const SEGMENTS = [
 ]
 
 export function CalculatorPage() {
+  const { tr } = useLanguage()
   const [values, setValues] = useState(PRESETS[1])
   const [hoveredKey, setHoveredKey] = useState(null)
 
@@ -67,8 +69,8 @@ export function CalculatorPage() {
         <div>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1 flex items-center gap-2.5">
             <Calculator className="w-8 h-8 text-ocean dark:text-cyan" />
-            Split your bills
-          </h1><p className="text-sm text-slate-500 mt-2">See what each person pays monthly and on move-in day.</p>
+            {tr("Split your bills")}
+          </h1><p className="text-sm text-slate-500 mt-2">{tr("See what each person pays monthly and on move-in day.")}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -79,7 +81,7 @@ export function CalculatorPage() {
               onClick={() => setValues(p)}
               className="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-navy-card text-slate-700 dark:text-slate-200 hover:bg-ocean/10 hover:text-ocean dark:hover:text-cyan transition-colors cursor-pointer"
             >
-              {p.label}
+              {tr(p.label)}
             </button>
           ))}
         </div>
@@ -91,14 +93,14 @@ export function CalculatorPage() {
           <div className="flex items-center justify-between">
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
               <Users className="w-5 h-5 text-ocean dark:text-cyan" />
-              Split between how many roommates?
+              {tr("Split between how many roommates?")}
             </h2>
             <button
               type="button"
               onClick={() => setValues(PRESETS[1])}
               className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-fire cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset
+              <RotateCcw className="w-3.5 h-3.5" /> {tr("Reset")}
             </button>
           </div>
 
@@ -131,7 +133,7 @@ export function CalculatorPage() {
             ].map((field) => (
               <div key={field.key} className={field.key === 'deposit' ? 'sm:col-span-2' : ''}>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {field.label}
+                  {tr(field.label)}
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₹</span>
@@ -154,13 +156,13 @@ export function CalculatorPage() {
           <div className="surface-card rounded-3xl p-6 space-y-5">
             <div className="grid grid-cols-2 gap-3">
               <div className="p-4 rounded-2xl bg-gradient-to-br from-fire/12 to-sunset/10 border border-fire/20">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-fire">Your Monthly Share</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-fire">{tr("Your Monthly Share")}</p>
                 <p className="font-display text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
                   {formatINR(stats.perPersonMonthly)}
                 </p>
               </div>
               <div className="p-4 rounded-2xl bg-gradient-to-br from-ocean/12 to-cyan/10 border border-ocean/20">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-ocean dark:text-cyan">Initial Move-In</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-ocean dark:text-cyan">{tr("Initial Move-In")}</p>
                 <p className="font-display text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
                   {formatINR(stats.moveInTotal)}
                 </p>
@@ -168,11 +170,11 @@ export function CalculatorPage() {
             </div>
 
             <div className="flex items-center justify-between text-xs px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-card">
-              <span className="text-slate-500">Total monthly (all {values.roommates})</span>
+              <span className="text-slate-500">{tr("Total monthly (all")} {values.roommates})</span>
               <span className="font-bold text-slate-900 dark:text-white">{formatINR(stats.monthlyTotal)}</span>
             </div>
             <div className="flex items-center justify-between text-xs px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-card">
-              <span className="text-slate-500">Refundable deposit (your share / total)</span>
+              <span className="text-slate-500">{tr("Refundable deposit (your share / total)")}</span>
               <span className="font-bold text-teal-600 dark:text-aqua">
                 {formatINR(stats.perPersonDeposit)} / {formatINR(stats.refundableTotal)}
               </span>
@@ -181,7 +183,7 @@ export function CalculatorPage() {
             {/* Interactive SVG Donut Chart */}
             <div className="flex flex-col items-center pt-2">
               <div className="relative w-52 h-52">
-                <svg viewBox="0 0 220 220" className="w-full h-full -rotate-90" role="img" aria-label="Monthly expense breakdown donut chart">
+                <svg viewBox="0 0 220 220" className="w-full h-full -rotate-90" role="img" aria-label={tr("Monthly expense breakdown donut chart")}>
                   <circle cx="110" cy="110" r={radius} stroke="currentColor" strokeWidth="26" fill="none" className="text-slate-100 dark:text-slate-800" />
                   {slices.map((slice) => (
                     <motion.circle
@@ -205,13 +207,13 @@ export function CalculatorPage() {
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    {activeSlice ? activeSlice.label : 'Monthly Total'}
+                    {tr(activeSlice ? activeSlice.label : 'Monthly Total')}
                   </span>
                   <span className="font-display text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
                     {activeSlice ? formatINR(activeSlice.amount) : formatINR(stats.monthlyTotal)}
                   </span>
                   <span className="text-[11px] font-semibold text-ocean dark:text-cyan">
-                    {activeSlice ? `${Math.round(activeSlice.pct * 100)}% of total` : `÷ ${values.roommates} roommates`}
+                    {tr(activeSlice ? `${Math.round(activeSlice.pct * 100)}% of total` : `÷ ${values.roommates} roommates`)}
                   </span>
                 </div>
               </div>
@@ -229,7 +231,7 @@ export function CalculatorPage() {
                   >
                     <span className="flex items-center gap-1.5 truncate">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: slice.color }} />
-                      <span className="truncate text-slate-600 dark:text-slate-300">{slice.label}</span>
+                      <span className="truncate text-slate-600 dark:text-slate-300">{tr(slice.label)}</span>
                     </span>
                     <span className="font-bold text-slate-900 dark:text-white shrink-0">
                       {Math.round(slice.pct * 100)}%

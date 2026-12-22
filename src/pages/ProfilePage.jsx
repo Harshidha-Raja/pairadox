@@ -1,3 +1,5 @@
+import { PublicGender } from '../components/profile/PublicGender'
+import { useLanguage } from '../i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
@@ -26,6 +28,7 @@ const STEPS = [
 ]
 
 export function ProfilePage() {
+  const { tr } = useLanguage()
   const { currentUser, updateProfile, navigate, showToast } = useApp()
   const { user, profile, updateProfilePhotos } = useAuth()
   const [step, setStep] = useState(0)
@@ -164,37 +167,38 @@ export function ProfilePage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-                {draft.name || 'Your Profile'}
+                {draft.name || tr('Your Profile')}
               </h1>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-gold">
                 <Clock className="w-3 h-3" />
-                Email unverified (Demo)
+                {tr("Email unverified (Demo)")}
               </span>
               {Number(draft.age) < 18 && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lavender/20 text-lavender">
                   <ShieldAlert className="w-3 h-3" />
-                  Guardian-Managed Flow
+                  {tr("Guardian-Managed Flow")}
                 </span>
               )}
             </div>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              {draft.college} · {draft.locality} · Privacy-safe public view
+              {draft.college} · {tr(draft.locality)} {tr("· Privacy-safe public view")}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-4">
-          <CompatibilityRing percentage={completion} size={64} strokeWidth={5.5} label="Done" />
+          <CompatibilityRing percentage={completion} size={64} strokeWidth={5.5} label={tr("Done")} />
           <button
             type="button"
             onClick={() => navigate('quiz')}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer shrink-0"
           >
             <Sparkles className="w-4 h-4" />
-            Lifestyle Quiz
+            {tr("Lifestyle Quiz")}
           </button>
         </div>
       </div>
 
+      <PublicGender />
       <PrivateContactCard />
 
       {/* Stepper Progress */}
@@ -219,7 +223,7 @@ export function ProfilePage() {
                 <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${done ? 'bg-aqua text-navy' : active ? 'bg-ocean text-white' : 'bg-slate-200 dark:bg-slate-700'}`}>
                   {done ? <Check className="w-3 h-3" /> : s.id + 1}
                 </span>
-                <span className="truncate">{s.title}</span>
+                <span className="truncate">{tr(s.title)}</span>
               </button>
             )
           })}
@@ -241,23 +245,23 @@ export function ProfilePage() {
           <div className="space-y-5">
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <User className="w-5 h-5 text-fire" />
-              Identity &amp; Profile Picture
+              {tr("Identity & Profile Picture")}
             </h2>
 
             <div className="photo-row">
               <div className="photo-slots">
                 {[0,1,2].map(i=>draft.photos[i]?
                   <div key={i}>
-                    <img src={draft.photos[i]} alt={'Profile photo '+(i+1)}/>
-                    <button aria-label={'Remove photo '+(i+1)} onClick={() => handleRemovePhoto(i)}><X size={15}/></button>
+                    <img src={draft.photos[i]} alt={tr('Profile photo '+(i+1))}/>
+                    <button aria-label={tr('Remove photo '+(i+1))} onClick={() => handleRemovePhoto(i)}><X size={15}/></button>
                   </div>:
-                  <label key={i}><Plus size={21}/>{uploadingPhoto ? 'Uploading…' : 'Add photo'}
+                  <label key={i}><Plus size={21}/>{tr(uploadingPhoto ? 'Uploading…' : 'Add photo')}
                     <input className="sr-only" type="file" accept="image/*" disabled={uploadingPhoto} onChange={handlePhotoUpload}/>
                   </label>)}
               </div>
               <div className="space-y-3">
-                <p className="text-sm">The first photo is your avatar. You can also keep the illustration.</p>
-                <p className="text-xs text-slate-500">Avatar colour</p>
+                <p className="text-sm">{tr("The first photo is your avatar. You can also keep the illustration.")}</p>
+                <p className="text-xs text-slate-500">{tr("Avatar colour")}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {['#ff3b6b', '#FF4757', '#FFB347', '#2563EB', '#22D3EE', '#2DD4BF', '#A78BFA'].map((hex) => (
                     <button
@@ -273,7 +277,7 @@ export function ProfilePage() {
                         draft.avatar?.ring === hex ? 'scale-110 ring-2 ring-offset-2 ring-slate-900 dark:ring-white' : ''
                       }`}
                       style={{ backgroundColor: hex }}
-                      aria-label={`Select accent color ${hex}`}
+                      aria-label={tr(`Select accent color ${hex}`)}
                     />
                   ))}
                 </div>
@@ -282,7 +286,7 @@ export function ProfilePage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Display Name</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Display Name")}</label>
                 <input
                   type="text"
                   value={draft.name}
@@ -291,7 +295,7 @@ export function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Age</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Age")}</label>
                 <input
                   type="number"
                   min={15}
@@ -305,7 +309,7 @@ export function ProfilePage() {
 
             {Number(draft.age) < 18 && (
               <div className="rounded-2xl bg-lavender/15 border border-lavender/35 p-4 text-xs text-slate-800 dark:text-slate-100 leading-relaxed">
-                <strong>Under-18 Protection Active:</strong> Your account shows guardian- or institution-managed accommodation options and blocks direct contact with unknown adults.
+                <strong>{tr("Under-18 Protection Active:")}</strong> {tr("Your account shows guardian- or institution-managed accommodation options and blocks direct contact with unknown adults.")}
               </div>
             )}
           </div>
@@ -314,11 +318,11 @@ export function ProfilePage() {
         {step === 1 && (
           <div className="space-y-4">
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-              College &amp; Personal Introduction
+              {tr("College & Personal Introduction")}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">College / University</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("College / University")}</label>
                 <select
                   value={draft.college}
                   onChange={(e) => setDraft({ ...draft, college: e.target.value })}
@@ -328,30 +332,30 @@ export function ProfilePage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Course &amp; Year</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Course & Year")}</label>
                 <input
                   type="text"
                   value={draft.course}
                   onChange={(e) => setDraft({ ...draft, course: e.target.value })}
-                  placeholder="e.g. B.Tech CSE · 3rd Year"
+                  placeholder={tr("e.g. B.Tech CSE · 3rd Year")}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
                 />
               </div>
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Short Personal Intro ({draft.bio.length}/280)
+                {tr("Short Personal Intro (")}{draft.bio.length}/280)
               </label>
               <textarea
                 rows={4}
                 maxLength={280}
                 value={draft.bio}
                 onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
-                placeholder="Share your study vibe, morning routine, and what makes you a great roommate..."
+                placeholder={tr("Share your study vibe, morning routine, and what makes you a great roommate...")}
                 className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm resize-none"
               />
               <p className="text-[11px] text-slate-400 mt-1">
-                Privacy tip: Never share your phone number, private email, or exact door address in your bio.
+                {tr("Privacy tip: Never share your phone number, private email, or exact door address in your bio.")}
               </p>
             </div>
           </div>
@@ -360,10 +364,10 @@ export function ProfilePage() {
         {step === 2 && (
           <div className="space-y-5">
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-              Preferred Area, Budget &amp; Room Type
+              {tr("Preferred Area, Budget & Room Type")}
             </h2>
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Preferred General Locality</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">{tr("Preferred General Locality")}</label>
               <div className="flex flex-wrap gap-2">
                 {LOCALITIES.map((loc) => (
                   <button
@@ -376,7 +380,7 @@ export function ProfilePage() {
                         : 'bg-slate-50 dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    {loc}
+                    {tr(loc)}
                   </button>
                 ))}
               </div>
@@ -385,7 +389,7 @@ export function ProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
                 <div className="flex justify-between text-xs font-bold mb-2">
-                  <span className="text-slate-700 dark:text-slate-300">Min Monthly Budget</span>
+                  <span className="text-slate-700 dark:text-slate-300">{tr("Min Monthly Budget")}</span>
                   <span className="text-ocean dark:text-cyan">{formatINR(draft.budgetMin)}</span>
                 </div>
                 <input
@@ -403,7 +407,7 @@ export function ProfilePage() {
               </div>
               <div>
                 <div className="flex justify-between text-xs font-bold mb-2">
-                  <span className="text-slate-700 dark:text-slate-300">Max Monthly Budget</span>
+                  <span className="text-slate-700 dark:text-slate-300">{tr("Max Monthly Budget")}</span>
                   <span className="text-fire">{formatINR(draft.budgetMax)}</span>
                 </div>
                 <input
@@ -423,7 +427,7 @@ export function ProfilePage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Target Move-In Date</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Target Move-In Date")}</label>
                 <input
                   type="date"
                   value={draft.moveInDate}
@@ -432,13 +436,13 @@ export function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Preferred Room Type</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Preferred Room Type")}</label>
                 <select
                   value={draft.roomType}
                   onChange={(e) => setDraft({ ...draft, roomType: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
                 >
-                  {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{rt}</option>)}
+                  {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{tr(rt)}</option>)}
                 </select>
               </div>
             </div>
@@ -448,11 +452,11 @@ export function ProfilePage() {
         {step === 3 && (
           <div className="space-y-5">
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-              Hobbies, Interests &amp; What You&apos;re Looking For
+              {tr("Hobbies, Interests & What You're Looking For")}
             </h2>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Looking for</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">{tr("Looking for")}</label>
               <div className="grid grid-cols-3 gap-2.5">
                 {[
                   { id: 'room', label: 'A Room / PG' },
@@ -469,7 +473,7 @@ export function ProfilePage() {
                         : 'bg-slate-50 dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    {opt.label}
+                    {tr(opt.label)}
                   </button>
                 ))}
               </div>
@@ -477,7 +481,7 @@ export function ProfilePage() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                Select up to 7 hobbies &amp; interests ({draft.interests.length}/7)
+                {tr("Select up to 7 hobbies & interests (")}{draft.interests.length}/7)
               </label>
               <div className="flex flex-wrap gap-2">
                 {INTEREST_OPTIONS.map((tag) => {
@@ -493,7 +497,7 @@ export function ProfilePage() {
                           : 'bg-white dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300'
                       }`}
                     >
-                      {selected ? '✓ ' : ''}{tag}
+                      {selected ? '✓ ' : ''}{tr(tag)}
                     </button>
                   )
                 })}
@@ -511,7 +515,7 @@ export function ProfilePage() {
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 disabled:opacity-40 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Previous
+            {tr("Previous")}
           </button>
           <div className="flex items-center gap-2">
             <button
@@ -519,7 +523,7 @@ export function ProfilePage() {
               onClick={() => handleSave(false)}
               className="px-4 py-2.5 rounded-xl text-sm font-bold text-ocean dark:text-cyan bg-ocean/10 dark:bg-cyan/10 hover:bg-ocean/20 transition-colors cursor-pointer"
             >
-              Save Changes
+              {tr("Save Changes")}
             </button>
             {step < STEPS.length - 1 ? (
               <button
@@ -527,7 +531,7 @@ export function ProfilePage() {
                 onClick={() => {setStep(s=>s+1);window.scrollTo(0,0)}}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold btn-fire cursor-pointer"
               >
-                Next
+                {tr("Next")}
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
@@ -536,7 +540,7 @@ export function ProfilePage() {
                 onClick={() => handleSave(true)}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold btn-water cursor-pointer"
               >
-                Save &amp; Take Quiz
+                {tr("Save & Take Quiz")}
                 <Sparkles className="w-4 h-4" />
               </button>
             )}

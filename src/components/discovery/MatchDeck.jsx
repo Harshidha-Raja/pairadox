@@ -1,3 +1,5 @@
+import { profileBio } from '../../i18n/demoCopy'
+import { useLanguage } from '../../i18n/useLanguage'
 import { useState } from 'react'
 import { AnimatePresence, motion, useMotionValue, useTransform, useReducedMotion } from 'framer-motion'
 import { X, Bookmark, Undo2, Heart, MapPin, ArrowUpRight, MessageCircle, Check, ArrowRight, Repeat2 } from 'lucide-react'
@@ -9,6 +11,7 @@ import { getOptionLabel } from '../../data/quizQuestions'
 const status = {roommate:'Has a room',room:'Needs a room',both:'Flexible'}
 
 function SwipeCard({item,open,onSwipe}) {
+  const { tr } = useLanguage()
   const {profile:p,compatibility:c}=item
   const x=useMotionValue(0)
   const rotate=useTransform(x,[-180,180],[-9,9])
@@ -21,23 +24,24 @@ function SwipeCard({item,open,onSwipe}) {
     style={{x,rotate:reduced?0:rotate,touchAction:'pan-y'}}
     onDragEnd={(_,info)=>{if(Math.abs(info.offset.x)>82)onSwipe(info.offset.x>0)}}>
     <div className="portrait">
-      <span>{status[p.lookingFor]}</span><b>{c.percentage}% match</b>
+      <span>{tr(status[p.lookingFor])}</span><b>{c.percentage}{tr("% match")}</b>
       <Avatar profile={p} size={94} showRing={false}/>
-      <motion.em style={{opacity:left}}>Skip</motion.em>
-      <motion.em style={{opacity:right}}>Save</motion.em>
+      <motion.em style={{opacity:left}}>{tr("Skip")}</motion.em>
+      <motion.em style={{opacity:right}}>{tr("Save")}</motion.em>
     </div>
     <div className="match-copy">
       <button className="match-title" onClick={()=>open(p)}>{p.name}, {p.age}<ArrowUpRight size={22}/></button>
-      <div className="place"><MapPin size={15}/>{p.locality} · {formatINR(p.budgetMin)}–{formatINR(p.budgetMax)}</div>
-      <div className="habits">{['sleep','cleanliness','noise'].map(k=><span key={k}>{getOptionLabel(k,p.lifestyle[k])}</span>)}</div>
-      <p>{p.bio}</p>
-      {bars.map(([label,pct])=><div className="stat" key={label}><span>{label}</span><div><motion.b initial={{width:0}} animate={{width:pct+'%'}} transition={{duration:.48}}/></div><strong>{pct}%</strong></div>)}
-      <button className="more-about" onClick={()=>open(p)}>View profile & match details <ArrowRight size={16}/></button>
+      <div className="place"><MapPin size={15}/>{tr(p.locality)} · {formatINR(p.budgetMin)}–{formatINR(p.budgetMax)}</div>
+      <div className="habits">{['sleep','cleanliness','noise'].map(k=><span key={k}>{tr(getOptionLabel(k,p.lifestyle[k]))}</span>)}</div>
+      <p>{profileBio(p, tr)}</p>
+      {bars.map(([label,pct])=><div className="stat" key={label}><span>{tr(label)}</span><div><motion.b initial={{width:0}} animate={{width:pct+'%'}} transition={{duration:.48}}/></div><strong>{pct}%</strong></div>)}
+      <button className="more-about" onClick={()=>open(p)}>{tr("View profile & match details")} <ArrowRight size={16}/></button>
     </div>
   </motion.article>
 }
 
 export function MatchDeck({matches,open}){
+  const { tr } = useLanguage()
   const {savedProfileIds,toggleSaveProfile,getRequestWithUser,sendMatchRequest,navigate,currentUser}=useApp()
   const [past,setPast]=useState([])
   const [focus,setFocus]=useState(null)
@@ -67,38 +71,38 @@ export function MatchDeck({matches,open}){
   }
   return <div className="match-layout">
     <div className="deck">
-      <div className="deck-count"><button onClick={undo} disabled={!past.length}><Undo2 size={15}/> Undo</button>
-        <span aria-live="polite">{rest.length} of {pool.length} left</span></div>
+      <div className="deck-count"><button onClick={undo} disabled={!past.length}><Undo2 size={15}/> {tr("Undo")}</button>
+        <span aria-live="polite">{rest.length} {tr("of")} {pool.length} {tr("left")}</span></div>
       <AnimatePresence mode="wait" initial={false} custom={direction}>
         {p?<motion.div key={p.id} custom={direction} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit="out"
           variants={{out:d=>({x:reduced?0:d*85,opacity:0,rotate:reduced?0:d*4})}} transition={{duration:.16}}>
           <SwipeCard item={top} open={open} onSwipe={move}/>
           <div className="deck-tools">
-            <button title="Skip" aria-label="Skip profile" onClick={()=>move(false)}><X/></button>
+            <button title={tr("Skip")} aria-label={tr("Skip profile")} onClick={()=>move(false)}><X/></button>
             <button disabled={restricted||req?.status==='declined'} onClick={()=>req?navigate('messages',{thread:p.id}):sendMatchRequest(p.id)}>
               {req?.status==='accepted'?<MessageCircle size={19}/>:req?<Check size={19}/>:<Heart size={19}/>}
-              {restricted?'Managed profile':!req?'Send request':req.status==='accepted'?'Open chat':req.status==='declined'?'Declined':req.fromId===p.id?'Review request':'Request sent'}
+              {tr(restricted?'Managed profile':!req?'Send request':req.status==='accepted'?'Open chat':req.status==='declined'?'Declined':req.fromId===p.id?'Review request':'Request sent')}
             </button>
-            <button aria-pressed={saved} aria-label={saved?'Unsave profile':'Save profile'} title={saved?'Unsave':'Save'} onClick={()=>toggleSaveProfile(p.id)}>
+            <button aria-pressed={saved} aria-label={tr(saved?'Unsave profile':'Save profile')} title={tr(saved?'Unsave':'Save')} onClick={()=>toggleSaveProfile(p.id)}>
               <motion.span key={String(saved)} initial={{scale:.68}} animate={{scale:1}}><Bookmark fill={saved?'currentColor':'none'}/></motion.span>
             </button>
           </div>
-          <small className="swipe-hint">Swipe left to skip · Swipe right to save</small>
+          <small className="swipe-hint">{tr("Swipe left to skip · Swipe right to save")}</small>
         </motion.div>:<motion.div key="done" className="deck-done" initial={{opacity:0}} animate={{opacity:1}}>
-          <h2>{pool.length?'You’ve seen this group.':'No matches in this group yet.'}</h2>
-          <button onClick={()=>{setPast([]);setFocus(null);setTab('All')}}><Repeat2 size={18}/>Show all again</button>
+          <h2>{tr(pool.length?'You’ve seen this group.':'No matches in this group yet.')}</h2>
+          <button onClick={()=>{setPast([]);setFocus(null);setTab('All')}}><Repeat2 size={18}/>{tr("Show all again")}</button>
         </motion.div>}
       </AnimatePresence>
     </div>
     <section className="queue">
-      <h2>Your matches</h2>
-      <div className="chips">{['All','New','High match','Connected'].map(k=><button key={k} aria-pressed={tab===k} onClick={()=>{setTab(k);setPast([]);setFocus(null)}}>{k}</button>)}</div>
+      <h2>{tr("Your matches")}</h2>
+      <div className="chips">{['All','New','High match','Connected'].map(k=><button key={k} aria-pressed={tab===k} onClick={()=>{setTab(k);setPast([]);setFocus(null)}}>{tr(k)}</button>)}</div>
       <div className="queue-list">{rest.map(({profile:q,compatibility:c})=>
         <button key={q.id} aria-pressed={q.id===p?.id} onClick={()=>{
           if(q.id===p?.id) open(q)
           else{setFocus(q.id);if(window.innerWidth<800)document.querySelector('.deck').scrollIntoView({behavior:reduced?'instant':'smooth'})}
         }}>
-          <Avatar profile={q} size={48} showRing={false}/><span><strong>{q.name}</strong><small>{q.locality}</small></span><b>{c.percentage}%</b>
+          <Avatar profile={q} size={48} showRing={false}/><span><strong>{q.name}</strong><small>{tr(q.locality)}</small></span><b>{c.percentage}%</b>
         </button>)}</div>
     </section>
   </div>

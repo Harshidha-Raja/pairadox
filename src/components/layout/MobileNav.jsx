@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/useLanguage'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -26,6 +27,7 @@ import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
 import { Avatar } from '../ui/Avatar'
 
 export function MobileNav() {
+  const { tr } = useLanguage()
   const {
     route,
     navigate,
@@ -80,7 +82,7 @@ export function MobileNav() {
     <>
       <nav
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-nav border-t border-slate-200/80 dark:border-slate-800"
-        aria-label="Mobile navigation"
+        aria-label={tr("Mobile navigation")}
       >
         <div className="grid grid-cols-6 h-16 px-1">
           {tabs.map((tab) => {
@@ -106,7 +108,7 @@ export function MobileNav() {
                     </span>
                   )}
                 </span>
-                <span>{tab.label}</span>
+                <span>{tr(tab.label)}</span>
               </button>
             )
           })}
@@ -116,10 +118,10 @@ export function MobileNav() {
             className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
               menuOpen ? 'text-fire' : 'text-slate-500 dark:text-slate-400'
             }`}
-            aria-label="More features menu"
+            aria-label={tr("More features menu")}
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            <span>More</span>
+            <span>{tr("More")}</span>
           </button>
         </div>
       </nav>
@@ -143,13 +145,13 @@ export function MobileNav() {
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-                  All Pairadox Features
+                  {tr("All Pairadox Features")}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                  aria-label="Close menu"
+                  aria-label={tr("Close menu")}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -166,7 +168,7 @@ export function MobileNav() {
                         className="flex items-center gap-2.5 px-3.5 py-3 rounded-2xl text-sm font-semibold text-left border transition-colors cursor-pointer bg-slate-50 dark:bg-navy-card border-slate-200/70 dark:border-slate-700 text-slate-700 dark:text-slate-200"
                       >
                         <LogOut className="w-4 h-4 shrink-0" />
-                        <span className="truncate">Log out</span>
+                        <span className="truncate">{tr("Log out")}</span>
                       </button>
                     )
                   }
@@ -185,7 +187,7 @@ export function MobileNav() {
                       }`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{tr(item.label)}</span>
                     </button>
                   )
                 })}
@@ -193,7 +195,7 @@ export function MobileNav() {
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                  Switch Demo Account
+                  {tr("Switch Demo Account")}
                 </p>
                 <div className="grid grid-cols-2 gap-2 mb-3">
                   {demoAccounts.map((acc) => (
@@ -224,7 +226,7 @@ export function MobileNav() {
                   className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-fire/10 text-fire text-sm font-bold cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Reset Demo Data
+                  {tr("Reset Demo Data")}
                 </button>
               </div>
             </motion.div>

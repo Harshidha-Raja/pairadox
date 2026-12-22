@@ -1,7 +1,8 @@
+import { useLanguage } from '../i18n/useLanguage'
 import { useMemo, useState } from 'react'
 import { Plus, RotateCcw, SearchX, ShieldAlert } from 'lucide-react'
-import { useApp } from '../context/AppContext'
 import { RoomFeedbackProvider } from '../context/RoomFeedbackContext'
+import { useApp } from '../context/AppContext'
 import { LOCALITIES, ROOM_TYPES } from '../data/quizQuestions'
 import { formatINR } from '../services/format'
 import { SmartSearchBar } from '../components/discovery/SmartSearchBar'
@@ -21,6 +22,7 @@ const DEFAULT_FILTERS = {
 }
 
 export function RoomsPage() {
+  const { tr } = useLanguage()
   const { rooms, currentUser, saveSearch } = useApp()
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
@@ -30,21 +32,16 @@ export function RoomsPage() {
   const [editingRoom, setEditingRoom] = useState(null)
 
   const handleApplyParsed = (parsed) => {
-    setFilters((prev) => {
-      const next = { ...prev }
-      activeChips.forEach(({ key }) => {
-        next[key] = DEFAULT_FILTERS[key]
-      })
-      return {
-        ...next,
-        ...(parsed.filters.locality ? { locality: parsed.filters.locality } : {}),
-        ...(parsed.filters.roomType ? { roomType: parsed.filters.roomType } : {}),
-        ...(parsed.filters.maxBudget ? { maxBudget: parsed.filters.maxBudget } : {}),
-        ...(parsed.filters.acOnly ? { acOnly: true } : {}),
-        ...(parsed.filters.wifiOnly ? { wifiOnly: true } : {}),
-        ...(parsed.filters.kitchenOnly ? { kitchenOnly: true } : {}),
-      }
-    })
+    activeChips.forEach(({ key }) => removeChip(key))
+    setFilters((prev) => ({
+      ...prev,
+      ...(parsed.filters.locality ? { locality: parsed.filters.locality } : {}),
+      ...(parsed.filters.roomType ? { roomType: parsed.filters.roomType } : {}),
+      ...(parsed.filters.maxBudget ? { maxBudget: parsed.filters.maxBudget } : {}),
+      ...(parsed.filters.acOnly ? { acOnly: true } : {}),
+      ...(parsed.filters.wifiOnly ? { wifiOnly: true } : {}),
+      ...(parsed.filters.kitchenOnly ? { kitchenOnly: true } : {}),
+    }))
     setActiveChips(parsed.chips)
   }
 
@@ -81,7 +78,7 @@ export function RoomsPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">Rooms & PGs</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">{tr("Rooms & PGs")}</h1>
         </div>
 
         <button
@@ -93,7 +90,7 @@ export function RoomsPage() {
           className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-sm font-bold btn-fire cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          Post a Listing
+          {tr("Post a Listing")}
         </button>
       </div>
 
@@ -101,7 +98,7 @@ export function RoomsPage() {
         <div className="rounded-2xl p-4 bg-lavender/15 border border-lavender/35 flex items-start gap-3 text-xs text-slate-800 dark:text-slate-100">
           <ShieldAlert className="w-5 h-5 text-lavender shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong>Under-18 Guardian-Managed View Active:</strong> Showing only institution- or guardian-approved PGs and rooms for your safety.
+            <strong>{tr("Under-18 Guardian-Managed View Active:")}</strong> {tr("Showing only institution- or guardian-approved PGs and rooms for your safety.")}
           </p>
         </div>
       )}
@@ -113,7 +110,7 @@ export function RoomsPage() {
         activeChips={activeChips}
         onRemoveChip={removeChip}
         onSaveSearch={saveSearch}
-        placeholder='Potheri, AC, under ₹7,000'
+        placeholder={tr("Potheri, AC, under ₹7,000")}
         sampleQueries={[
           'Twin sharing Potheri AC under ₹7000',
           'Single private Kattankulathur kitchen',
@@ -128,8 +125,8 @@ export function RoomsPage() {
           onChange={(e) => setFilters({ ...filters, locality: e.target.value })}
           className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs font-semibold"
         >
-          <option value="">All localities</option>
-          {LOCALITIES.map((l) => <option key={l} value={l}>{l}</option>)}
+          <option value="">{tr("All localities")}</option>
+          {LOCALITIES.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
         </select>
 
         <select
@@ -137,8 +134,8 @@ export function RoomsPage() {
           onChange={(e) => setFilters({ ...filters, roomType: e.target.value })}
           className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs font-semibold"
         >
-          <option value="">All room types</option>
-          {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{rt}</option>)}
+          <option value="">{tr("All room types")}</option>
+          {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{tr(rt)}</option>)}
         </select>
 
         <div className="flex items-center gap-2 min-w-[180px] flex-1 max-w-[240px]">
@@ -174,7 +171,7 @@ export function RoomsPage() {
                   : 'bg-white dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
               }`}
             >
-              {t.label}
+              {tr(t.label)}
             </button>
           ))}
         </div>
@@ -185,7 +182,7 @@ export function RoomsPage() {
         <div className="surface-card rounded-3xl p-12 text-center space-y-3">
           <SearchX className="w-12 h-12 text-slate-300 mx-auto" />
           <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-            No available rooms match your filters
+            {tr("No available rooms match your filters")}
           </h3>
           <button
             type="button"
@@ -193,7 +190,7 @@ export function RoomsPage() {
             className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            Reset Filters
+            {tr("Reset Filters")}
           </button>
         </div>
       ) : (

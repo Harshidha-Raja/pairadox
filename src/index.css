@@ -139,7 +139,7 @@
 .chips{gap:7px;flex-wrap:wrap}
 .chips button,.discover-title button,.deck-done button{font-weight:700;background:var(--quiet);font-size:13px;border-radius:32px;padding:9px 16px;gap:7px}
 .chips button:hover,.discover-title button:hover,.deck-done button:hover{background:var(--wash);color:var(--tone)}
-.chips button[aria-pressed=true],.discover-page button[aria-label="Swipe view"][aria-pressed=true]{background:var(--pink);color:#171114}
+.chips button[aria-pressed=true],.discover-page .swipe-view[aria-pressed=true]{background:var(--pink);color:#171114}
 .more-about{color:var(--tone)}
 .discover-page .sample-search{display:none}
 .match-layout{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:8%;align-items:start;padding-top:5px}
@@ -237,7 +237,7 @@
   .deck .match-copy p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .deck .habits{margin:10px 0}.deck-tools{margin-top:12px}
   .match-layout{padding-top:0}.deck-count{margin-bottom:6px}
-  .discover-page>.intent{margin-bottom:8px}
+
   .step-card>div:last-child{justify-content:center}
   .step-card>div:last-child>div{flex-wrap:wrap;justify-content:center}
   .auth-art{padding:19px;gap:6px}.auth-art p{font-size:13px}
@@ -248,3 +248,25 @@
 
 .filter-toggle[data-filtered=true]{box-shadow:inset 0 0 0 2px var(--pink)}
 @media(max-width:799px){.search-tools.expanded{display:grid;animation:reveal .18s ease-out}.discover-title{flex-wrap:wrap}.discover-page .chips{row-gap:8px}.deck-tools button{min-width:44px;padding:0 9px}.topinner{padding-inline:4%}}
+.discover-page .discovery-filters,.gender-filter {
+  display:flex; align-items:center; gap:10px;
+}
+.discovery-filters {flex-wrap:wrap;justify-content:space-between}
+.gender-filter {
+  background:var(--quiet); border-radius:32px; padding:4px;
+  color:var(--sub); font-size:13px; font-weight:700; gap:2px;
+}
+.gender-filter span {padding:0 10px}
+.gender-filter button {
+  padding:7px 14px; border-radius:24px; color:var(--type);
+  transition:background .18s, transform .18s;
+}
+.gender-filter button:hover {background:var(--wash)}
+.gender-filter button:active {transform:scale(.95)}
+.gender-filter button[aria-pressed=true] {background:var(--yellow);color:#171114}
+@media(max-width:799px) {
+  .gender-filter {width:100%;font-size:12px}
+  .gender-filter button {flex:1;padding:8px 4px}
+  .gender-filter span {font-size:11px;padding-inline:6px}
+  .discover-page .discovery-filters {margin-bottom:8px}
+}

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/useLanguage'
 import { useState } from 'react'
 import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Mail, UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -9,6 +10,7 @@ import {
 } from '../lib/authHelpers'
 
 export function AuthPage() {
+  const { tr } = useLanguage()
   const { navigate, showToast } = useApp()
   const { signUp, signIn } = useAuth()
 
@@ -78,7 +80,7 @@ export function AuthPage() {
       }
 
       showToast('Welcome back!', 'success')
-      navigate('quiz')
+      navigate('landing')
     } catch (unexpectedError) {
       setError(getFriendlyAuthError(unexpectedError))
     } finally {
@@ -90,11 +92,11 @@ export function AuthPage() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
       <div className="surface-card rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         <aside className="auth-art lg:col-span-5">
-          <h1>{mode === 'signup' ? 'Create an account' : 'Welcome back'}</h1>
+          <h1>{tr(mode === 'signup' ? 'Create an account' : 'Welcome back')}</h1>
           <p>
-            {mode === 'signup'
+            {tr(mode === 'signup'
               ? 'Sign up with your @srmist.edu.in email to verify your student account.'
-              : 'Sign in with your SRM email and password to pick your stickers and matches.'}
+              : 'Sign in with your SRM email and password to pick your stickers and matches.')}
           </p>
           <img src="/flatmates.png" alt="" />
         </aside>
@@ -117,7 +119,7 @@ export function AuthPage() {
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                {t.label}
+                {tr(t.label)}
               </button>
             ))}
           </div>
@@ -129,7 +131,7 @@ export function AuthPage() {
                   htmlFor="auth-display-name"
                   className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
                 >
-                  Display Name
+                  {tr("Display Name")}
                 </label>
                 <div className="relative">
                   <UserRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -139,7 +141,7 @@ export function AuthPage() {
                     autoComplete="name"
                     value={form.displayName}
                     onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-                    placeholder="e.g. Aarav Nair"
+                    placeholder={tr("e.g. Aarav Nair")}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
                   />
                 </div>
@@ -151,7 +153,7 @@ export function AuthPage() {
                 htmlFor="auth-email"
                 className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
               >
-                SRM Email Address
+                {tr("SRM Email Address")}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -172,7 +174,7 @@ export function AuthPage() {
                 htmlFor="auth-password"
                 className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
               >
-                Password
+                {tr("Password")}
               </label>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -182,14 +184,14 @@ export function AuthPage() {
                   autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Minimum 8 characters"
+                  placeholder={tr("Minimum 8 characters")}
                   className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((s) => !s)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                  aria-label={tr(showPass ? 'Hide password' : 'Show password')}
                 >
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -202,7 +204,7 @@ export function AuthPage() {
                 className="rounded-2xl bg-aqua/15 border border-aqua/35 p-3.5 text-xs font-semibold text-teal-800 dark:text-aqua flex items-center gap-2"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>{successMessage}</span>
+                <span>{tr(successMessage)}</span>
               </div>
             )}
 
@@ -212,7 +214,7 @@ export function AuthPage() {
                 className="rounded-xl bg-sunset/12 border border-sunset/30 px-3.5 py-2.5 text-xs font-semibold text-sunset flex items-center gap-2"
               >
                 <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{error}</span>
+                <span>{tr(error)}</span>
               </div>
             )}
 
@@ -221,13 +223,13 @@ export function AuthPage() {
               disabled={submitting}
               className="w-full py-3 rounded-2xl font-bold text-sm btn-fire cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {submitting
+              {tr(submitting
                 ? mode === 'signup'
                   ? 'Creating account...'
                   : 'Signing in...'
                 : mode === 'signup'
                   ? 'Create account'
-                  : 'Sign in'}
+                  : 'Sign in')}
             </button>
           </form>
         </div>

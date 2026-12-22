@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/useLanguage'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Maximize2, Minimize2, Plus, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -57,20 +58,21 @@ function popSound(delay = 0) {
 }
 
 function StickerRow({ question, number, answer, importance, onPick, onPriority, pause }) {
+  const { tr } = useLanguage()
   const { id, title, prompt, options } = question
   return <section className="sticker-row" id={'row-' + id} aria-labelledby={'heading-' + id}>
     <div className="sticker-heading">
-      <h2 tabIndex={-1} id={'heading-' + id}><span>{number}</span>{title}</h2>
-      <label title="How important is this to you?">
-        <select aria-label={title + ' importance'} value={importance || 'flexible'} onPointerDown={pause} onFocus={pause}
+      <h2 tabIndex={-1} id={'heading-' + id}><span>{number}</span>{tr(title)}</h2>
+      <label title={tr("How important is this to you?")}>
+        <select aria-label={tr(title + ' importance')} value={importance || 'flexible'} onPointerDown={pause} onFocus={pause}
           onChange={e => onPriority(id, e.target.value)}>
-          {IMPORTANCE_LEVELS.map(level => <option key={level.id} value={level.id}>{level.label}</option>)}
+          {IMPORTANCE_LEVELS.map(level => <option key={level.id} value={level.id}>{tr(level.label)}</option>)}
         </select>
         <ChevronDown size={14} />
       </label>
     </div>
-    <p className="question-copy">{prompt}</p>
-    <div role="group" aria-label={prompt} className="sticker-options">
+    <p className="question-copy">{tr(prompt)}</p>
+    <div role="group" aria-label={tr(prompt)} className="sticker-options">
       {options.map(option => {
         const picked = answer?.value === option.value
         return <button key={option.value} aria-pressed={picked}
@@ -79,8 +81,8 @@ function StickerRow({ question, number, answer, importance, onPick, onPriority, 
             <Sticker art={option.art} />
             {picked && <b><Check size={15} strokeWidth={3} /></b>}
           </span>
-          <strong>{option.label}</strong>
-          <small>{option.sub}</small>
+          <strong>{tr(option.label)}</strong>
+          <small>{tr(option.sub)}</small>
         </button>
       })}
     </div>
@@ -88,17 +90,18 @@ function StickerRow({ question, number, answer, importance, onPick, onPriority, 
 }
 
 function Fridge({ door, answers, jump, note, noteError, setNote, expanded, setExpanded, undo, done }) {
-  return <aside className="fridge-shell" aria-label="Your sticker fridge">
+  const { tr } = useLanguage()
+  return <aside className="fridge-shell" aria-label={tr("Your sticker fridge")}>
     <div ref={door} className="icebox">
       <div className="door-grip" />
       <span className="hinge top-hinge" /><span className="hinge bottom-hinge" />
       <div className="fridge-note">
-        <textarea aria-label="Fridge note about you" maxLength={MAX_NOTE_LENGTH} value={note}
-          onChange={e => setNote(e.target.value)} placeholder="Write a little about yourself…" />
+        <textarea aria-label={tr("Fridge note about you")} maxLength={MAX_NOTE_LENGTH} value={note}
+          onChange={e => setNote(e.target.value)} placeholder={tr("Write a little about yourself…")} />
         <small>{note.length} / {MAX_NOTE_LENGTH}</small>
         {noteError && (
           <small role="alert" className="block text-[11px] font-semibold text-sunset mt-1">
-            {noteError}
+            {tr(noteError)}
           </small>
         )}
       </div>
@@ -108,34 +111,35 @@ function Fridge({ door, answers, jump, note, noteError, setNote, expanded, setEx
         {questions.map(({ id, title }, index) => {
           const option = answers[id]
           const label = title + (option ? ' — ' + option.label : ' — Choose a sticker')
-          return <button key={id} className="magnet" id={'magnet-' + id} title={label}
-            aria-label={label} style={{ '--twist': turns[index] + 'deg' }} onClick={() => jump(id)}>
+          return <button key={id} className="magnet" id={'magnet-' + id} title={tr(label)}
+            aria-label={tr(label)} style={{ '--twist': turns[index] + 'deg' }} onClick={() => jump(id)}>
             {option ? <span className="magnet-print" key={option.value}>
               <Sticker art={option.art} />
-              <b>{shortLabels[option.art] || option.label}</b>
+              <b>{tr(shortLabels[option.art] || option.label)}</b>
             </span> : <span className="magnet-space"><Plus size={20} />{index + 1}</span>}
           </button>
         })}
       </div>
       <button className="open-fridge" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
-        aria-label={expanded ? 'Collapse fridge' : 'See full fridge'}>
+        aria-label={tr(expanded ? 'Collapse fridge' : 'See full fridge')}>
         {expanded ? <Minimize2 size={20} /> : <Maximize2 size={19} />}
       </button>
       <div className="fridge-actions">
-        <button onClick={undo} disabled={!undo}><RotateCcw size={17} /> Undo</button>
-        <button onClick={done}>Done <ArrowRight size={19} /></button>
+        <button onClick={undo} disabled={!undo}><RotateCcw size={17} /> {tr("Undo")}</button>
+        <button onClick={done}>{tr("Done")} <ArrowRight size={19} /></button>
       </div>
     </div>
   </aside>
 }
 
 export function QuizPage() {
+  const { tr } = useLanguage()
   const { profile, profileLoading } = useAuth()
 
   if (profileLoading) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center text-sm text-slate-600 dark:text-slate-300">
-        Loading your saved stickers…
+        {tr("Loading your saved stickers…")}
       </div>
     )
   }
@@ -144,6 +148,7 @@ export function QuizPage() {
 }
 
 function QuizBoard({ initialProfile }) {
+  const { tr } = useLanguage()
   const { navigate, showToast } = useApp()
   const { saveStickers } = useAuth()
   const initialQuiz = stickersToQuizState(initialProfile?.stickers)
@@ -321,32 +326,32 @@ function QuizBoard({ initialProfile }) {
     <img ref={flyer} alt="" className="flying-sticker" />
     <div className={'quiz-studio' + (expanded ? ' fridge-open' : '')}>
       <div className="quiz-strip">
-        <button onClick={() => navigate('profile')} aria-label="Back to profile"><ArrowLeft size={19} /></button>
-        <span>Lifestyle quiz</span>
+        <button onClick={() => navigate('profile')} aria-label={tr("Back to profile")}><ArrowLeft size={19} /></button>
+        <span>{tr("Lifestyle quiz")}</span>
         <div className="sticker-meter">
-          {questions.map(({ id, title }, i) => <button key={id} title={title} aria-label={'Jump to ' + title}
+          {questions.map(({ id, title }, i) => <button key={id} title={tr(title)} aria-label={tr('Jump to ' + title)}
             aria-current={i === index ? 'step' : undefined} data-filled={!!answers[id]} onClick={() => jump(id)}>{i + 1}</button>)}
         </div>
         <strong aria-live="polite">
-          {count} of {questions.length} stickers{saveLabel ? ` · ${saveLabel}` : ''}
+          {count} {tr("of")} {questions.length} {tr("stickers")}{saveLabel && ' · ' + tr(saveLabel)}
         </strong>
-        <button aria-label="Sticker sound" title="Sticker sound" aria-pressed={sound}
+        <button aria-label={tr("Sticker sound")} title={tr("Sticker sound")} aria-pressed={sound}
           onClick={() => { if (!sound) popSound(); setSound(!sound) }}>
           {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
         </button>
       </div>
       <div className="quiz-workspace">
-        <div className="sticker-book" aria-label="Lifestyle questions" role="region">
+        <div className="sticker-book" aria-label={tr("Lifestyle questions")} role="region">
           <div className="book-title">
-            <h1>Make it <em>yours.</em></h1>
-            <p>Pick a sticker.<br />It lands on the fridge!
+            <h1>{tr("Make it")} <em>{tr("yours.")}</em></h1>
+            <p>{tr("Pick a sticker.")}<br />{tr("It lands on the fridge!")}
               <svg viewBox="0 0 104 44" aria-hidden="true"><path d="M4 4C18 42 66 34 53 12C38 -6 26 45 96 32M84 23L98 32L88 42" /></svg>
             </p>
           </div>
           <div className="quiz-position">
-            <span aria-live="polite" aria-atomic="true">Question {index + 1} of {questions.length}<span className="sr-only">. {q.prompt}</span></span>
+            <span aria-live="polite" aria-atomic="true">{tr("Question")} {index + 1} {tr("of")} {questions.length}<span className="sr-only">. {tr(q.prompt)}</span></span>
             <button onClick={() => { remember(); dirtyRef.current = true; setLifestyle({}); move(0) }}
-              disabled={!count}><RotateCcw size={13} /> Clear stickers</button>
+              disabled={!count}><RotateCcw size={13} /> {tr("Clear stickers")}</button>
           </div>
           <div className={'question-stage' + (backwards ? ' reverse' : '') + (advancing ? ' advancing' : '')}>
             <StickerRow key={q.id} question={q} number={index + 1} pause={pause}
@@ -354,14 +359,14 @@ function QuizBoard({ initialProfile }) {
               onPriority={(id, value) => { remember(); dirtyRef.current = true; setImportance(prev => ({ ...prev, [id]: value })) }} />
           </div>
           <div className="book-end">
-            <button disabled={!index} onClick={() => move(index - 1)}><ArrowLeft size={17} /> Previous</button>
+            <button disabled={!index} onClick={() => move(index - 1)}><ArrowLeft size={17} /> {tr("Previous")}</button>
             <div className="step-track" aria-hidden="true"><span style={{width: ((index + 1) / questions.length * 100) + '%'}} /></div>
             <button onClick={() => {
               if (!last) move(index + 1)
               else if (count < questions.length) move(questions.findIndex(item => !answers[item.id]))
               else done()
             }} disabled={!answers[q.id]}>
-              {!last ? 'Next' : count < questions.length ? 'Fill gaps' : 'See matches'} <ArrowRight size={16} />
+              {tr(!last ? 'Next' : count < questions.length ? 'Fill gaps' : 'See matches')} <ArrowRight size={16} />
             </button>
           </div>
         </div>

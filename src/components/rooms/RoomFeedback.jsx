@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/useLanguage'
 import { useState } from 'react'
 import { AlertCircle, Flag, MessageCircle, PenLine, RefreshCw, Send, ShieldCheck, Star, ThumbsUp, Trash2 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
@@ -35,16 +36,17 @@ function useRoomData(room) {
 }
 
 export function RoomSummary({ room }) {
+  const { tr } = useLanguage()
   const { scores, comments } = useRoomData(room)
   return (
     <div className="room-summary">
       {scores.map(({ topic, art, average }) => (
         <span key={topic}>
           <img src={'/stickers/' + art + '.webp'} alt="" />
-          {topic} <b>{average || '—'}</b>
+          {tr(topic)} <b>{average || '—'}</b>
         </span>
       ))}
-      <span aria-label={comments.length + ' comments'}>
+      <span aria-label={tr(comments.length + ' comments')}>
         <MessageCircle size={15} /> {comments.length}
       </span>
     </div>
@@ -52,6 +54,7 @@ export function RoomSummary({ room }) {
 }
 
 export function RoomFeedback({ room }) {
+  const { tr, locale } = useLanguage()
   const { submitReport, reports, navigate } = useApp()
   const { user } = useAuth()
   const userId = user?.id ?? null
@@ -115,10 +118,10 @@ export function RoomFeedback({ room }) {
   return (
     <section id="room-reviews" className="feedback-panel">
       <div className="area-line">
-        <h3><Star size={21} /> Student ratings</h3>
+        <h3><Star size={21} /> {tr("Student ratings")}</h3>
         {ctx && (
-          <button type="button" onClick={ctx.reload} aria-label="Refresh ratings and comments" title="Refresh">
-            <RefreshCw size={15} /> Refresh
+          <button type="button" onClick={ctx.reload} aria-label={tr("Refresh ratings and comments")} title={tr("Refresh")}>
+            <RefreshCw size={15} /> {tr("Refresh")}
           </button>
         )}
       </div>
@@ -126,29 +129,29 @@ export function RoomFeedback({ room }) {
       {ctx?.setupError && (
         <div role="alert" className="rounded-2xl p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-300/60 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
           <AlertCircle size={16} className="shrink-0 mt-0.5" />
-          <span>{ctx.setupError}</span>
+          <span>{tr(ctx.setupError)}</span>
         </div>
       )}
 
-      <p>Rate what you’ve experienced. Skip anything you haven’t tried. Tap your selected star again to remove it.</p>
+      <p>{tr("Rate what you’ve experienced. Skip anything you haven’t tried. Tap your selected star again to remove it.")}</p>
 
       <div className="rating-cards">
         {scores.map(({ topic, art, count, average }) => (
           <div key={topic}>
-            <div className="topic-title"><img src={'/stickers/' + art + '.webp'} alt="" />{topic}</div>
+            <div className="topic-title"><img src={'/stickers/' + art + '.webp'} alt="" />{tr(topic)}</div>
             <span>
               {average
-                ? <><strong>{average}</strong> / 5 · {count} {count === 1 ? 'vote' : 'votes'}</>
-                : 'No ratings yet'}
+                ? <><strong>{average}</strong> / 5 · {count} {tr(count === 1 ? 'vote' : 'votes')}</>
+                : tr('No ratings yet')}
             </span>
-            <div className="star-picker" role="group" aria-label={'Rate ' + topic} onMouseLeave={() => setHover({})}>
+            <div className="star-picker" role="group" aria-label={tr('Rate ' + topic)} onMouseLeave={() => setHover({})}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
                   type="button"
                   aria-pressed={own[topic] === n}
                   disabled={!userId || Boolean(ctx?.setupError)}
-                  aria-label={topic + ' ' + n + ' out of 5'}
+                  aria-label={tr(topic + ' ' + n + ' out of 5')}
                   onMouseEnter={() => setHover({ [topic]: n })}
                   onClick={() => rate(topic, n)}
                   data-on={n <= (hover[topic] || own[topic] || 0)}
@@ -161,20 +164,20 @@ export function RoomFeedback({ room }) {
         ))}
       </div>
 
-      <div role="status">{message}</div>
+      <div role="status">{tr(message)}</div>
 
       <div className="room-help">
         <ShieldCheck size={21} />
         <div>
-          <b>Worried about ragging?</b>
+          <b>{tr("Worried about ragging?")}</b>
           <p>
-            Ratings reflect opinions. For immediate danger, call <a href="tel:112">112</a>. For ragging, call <a href="tel:18001805522">1800 180 5522</a> or visit the <a href="https://www.antiragging.in/" target="_blank" rel="noreferrer">National Anti-Ragging portal</a>.
+            {tr("Ratings reflect opinions. For immediate danger, call")} <a href="tel:112">112</a>{tr(". For ragging, call")} <a href="tel:18001805522">1800 180 5522</a> {tr("or visit the")} <a href="https://www.antiragging.in/" target="_blank" rel="noreferrer">{tr("National Anti-Ragging portal")}</a>.
           </p>
         </div>
       </div>
 
-      <h3><MessageCircle size={20} /> Comments ({comments.length})</h3>
-      <p>Shared live with signed-in SRM students. Keep phone numbers and exact home addresses private.</p>
+      <h3><MessageCircle size={20} /> {tr("Comments (")}{comments.length})</h3>
+      <p>{tr("Shared live with signed-in SRM students. Keep phone numbers and exact home addresses private.")}</p>
 
       {userId ? (
         <form onSubmit={post} className="room-compose">
@@ -183,32 +186,32 @@ export function RoomFeedback({ room }) {
             value={text}
             maxLength={500}
             rows={3}
-            aria-label="Room comment"
+            aria-label={tr("Room comment")}
             disabled={posting || Boolean(ctx?.setupError)}
             onChange={(event) => setText(event.target.value)}
-            placeholder="How’s the food? What’s the walk to class like?"
+            placeholder={tr("How’s the food? What’s the walk to class like?")}
           />
           <div className="area-line">
             <small>{text.length} / 500</small>
-            {editing && <button type="button" onClick={clearDraft}>Cancel</button>}
+            {editing && <button type="button" onClick={clearDraft}>{tr("Cancel")}</button>}
             <button className="area-cta" disabled={!text.trim() || posting || Boolean(ctx?.setupError)}>
               <Send size={15} />
-              {posting ? 'Saving…' : editing ? 'Save edit' : 'Post comment'}
+              {tr(posting ? 'Saving…' : editing ? 'Save edit' : 'Post comment')}
             </button>
           </div>
         </form>
       ) : (
         <button className="area-cta" onClick={() => navigate('auth')}>
-          Sign in to rate or comment
+          {tr("Sign in to rate or comment")}
         </button>
       )}
 
       {ctx?.loading ? (
-        <p>Loading reviews…</p>
+        <p>{tr("Loading reviews…")}</p>
       ) : !comments.length ? (
         <div className="empty-chat">
           <img src="/stickers/friends.webp" alt="" />
-          Be the first to leave a tip.
+          {tr("Be the first to leave a tip.")}
         </div>
       ) : (
         comments.map((c) => {
@@ -218,15 +221,15 @@ export function RoomFeedback({ room }) {
 
           return (
             <article key={c.id} className="room-comment">
-              <b>{mine ? 'You' : c.authorName}</b> · {formatRelativeTime(c.created_at)} {c.edited && ' · Edited'}
+              <b>{mine ? tr('You') : c.authorName}</b> · {tr(formatRelativeTime(c.created_at, locale))} {tr(c.edited && ' · Edited')}
               <p>{c.body}</p>
               <div className="area-line">
                 {userId ? (
                   mine ? (
                     deleting === c.id ? (
                       <>
-                        <button type="button" onClick={() => setDeleting(null)}>Keep</button>
-                        <button type="button" onClick={() => remove(c.id)}>Confirm delete</button>
+                        <button type="button" onClick={() => setDeleting(null)}>{tr("Keep")}</button>
+                        <button type="button" onClick={() => remove(c.id)}>{tr("Confirm delete")}</button>
                       </>
                     ) : (
                       <>
@@ -238,12 +241,12 @@ export function RoomFeedback({ room }) {
                             document.getElementById('room-comment')?.focus()
                           }}
                         >
-                          <PenLine size={14} /> Edit
+                          <PenLine size={14} /> {tr("Edit")}
                         </button>
                         <button type="button" onClick={() => setDeleting(c.id)}>
-                          <Trash2 size={14} /> Delete
+                          <Trash2 size={14} /> {tr("Delete")}
                         </button>
-                        <small>{c.likeUserIds.length} helpful</small>
+                        <small>{c.likeUserIds.length} {tr("helpful")}</small>
                       </>
                     )
                   ) : (
@@ -253,7 +256,7 @@ export function RoomFeedback({ room }) {
                         aria-pressed={likedByMe}
                         onClick={() => helpful(c.id)}
                       >
-                        <ThumbsUp size={14} /> Helpful ({c.likeUserIds.length})
+                        <ThumbsUp size={14} /> {tr("Helpful (")}{c.likeUserIds.length})
                       </button>
                       <button
                         type="button"
@@ -268,12 +271,12 @@ export function RoomFeedback({ room }) {
                           })
                         }
                       >
-                        <Flag size={14} /> {flagged ? 'Flagged' : 'Flag'}
+                        <Flag size={14} /> {tr(flagged ? 'Flagged' : 'Flag')}
                       </button>
                     </>
                   )
                 ) : (
-                  <small>{c.likeUserIds.length} helpful</small>
+                  <small>{c.likeUserIds.length} {tr("helpful")}</small>
                 )}
               </div>
             </article>

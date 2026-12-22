@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/useLanguage'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, Lock, MessageSquare, RefreshCw, Search, Send, UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -16,6 +17,7 @@ import {
 import { formatClockTime } from '../services/format'
 
 export function MessagesPage() {
+  const { tr, locale } = useLanguage()
   const { navigate, showToast, thread } = useApp()
   const { user } = useAuth()
   const userId = user?.id ?? null
@@ -190,10 +192,10 @@ export function MessagesPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
-            Live Chat
+            {tr("Live Chat")}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Real-time messages with students you&apos;ve mutually connected with.
+            {tr("Real-time messages with students you've mutually connected with.")}
           </p>
         </div>
         <div className="flex gap-2">
@@ -202,13 +204,13 @@ export function MessagesPage() {
             onClick={() => navigate('requests')}
             className="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-navy-card border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
           >
-            Requests
+            {tr("Requests")}
           </button>
           <button
             type="button"
             onClick={loadConversations}
             className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
-            aria-label="Refresh conversations"
+            aria-label={tr("Refresh conversations")}
           >
             <RefreshCw className="w-4 h-4" />
           </button>
@@ -218,7 +220,7 @@ export function MessagesPage() {
       {error && (
         <div role="alert" className="rounded-2xl p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300/60 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{error}</span>
+          <span>{tr(error)}</span>
         </div>
       )}
 
@@ -232,7 +234,7 @@ export function MessagesPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search connected students…"
+                placeholder={tr("Search connected students…")}
                 className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs"
               />
             </div>
@@ -240,17 +242,17 @@ export function MessagesPage() {
 
           <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
             {loadingList ? (
-              <p className="p-6 text-center text-xs text-slate-500">Loading connections…</p>
+              <p className="p-6 text-center text-xs text-slate-500">{tr("Loading connections…")}</p>
             ) : filteredConversations.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500 space-y-3">
                 <Lock className="w-6 h-6 mx-auto opacity-40" />
-                <p>Chat unlocks after you and another student both accept a connect request.</p>
+                <p>{tr("Chat unlocks after you and another student both accept a connect request.")}</p>
                 <button
                   type="button"
                   onClick={() => navigate('matches')}
                   className="px-4 py-2 rounded-xl font-bold btn-water cursor-pointer"
                 >
-                  Browse Matches
+                  {tr("Browse Matches")}
                 </button>
               </div>
             ) : (
@@ -268,7 +270,7 @@ export function MessagesPage() {
                     {peer.avatar_url ? (
                       <img
                         src={peer.avatar_url}
-                        alt={peer.display_name || 'Student'}
+                        alt={peer.display_name || tr('Student')}
                         className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
                       />
                     ) : (
@@ -278,10 +280,10 @@ export function MessagesPage() {
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                        {peer.display_name || 'SRM Student'}
+                        {peer.display_name || tr('SRM Student')}
                       </p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Connected · Live chat
+                        {tr("Connected · Live chat")}
                       </p>
                     </div>
                   </button>
@@ -297,10 +299,10 @@ export function MessagesPage() {
             <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-slate-400 gap-2">
               <MessageSquare className="w-10 h-10 opacity-40" />
               <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                Select a connected student to start chatting
+                {tr("Select a connected student to start chatting")}
               </p>
               <p className="text-xs max-w-sm">
-                Messages appear in real time for both of you as soon as you hit Send.
+                {tr("Messages appear in real time for both of you as soon as you hit Send.")}
               </p>
             </div>
           ) : (
@@ -309,7 +311,7 @@ export function MessagesPage() {
                 {activeItem.peer.avatar_url ? (
                   <img
                     src={activeItem.peer.avatar_url}
-                    alt={activeItem.peer.display_name || 'Student'}
+                    alt={activeItem.peer.display_name || tr('Student')}
                     className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
                   />
                 ) : (
@@ -319,20 +321,20 @@ export function MessagesPage() {
                 )}
                 <div>
                   <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
-                    {activeItem.peer.display_name || 'SRM Student'}
+                    {activeItem.peer.display_name || tr('SRM Student')}
                   </p>
                   <p className="text-[11px] text-teal-600 dark:text-aqua font-semibold">
-                    Live Supabase chat
+                    {tr("Live Supabase chat")}
                   </p>
                 </div>
               </div>
 
               <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50/50 dark:bg-navy/30 max-h-[420px]">
                 {loadingMessages ? (
-                  <p className="text-center text-xs text-slate-500 py-8">Loading messages…</p>
+                  <p className="text-center text-xs text-slate-500 py-8">{tr("Loading messages…")}</p>
                 ) : messages.length === 0 ? (
                   <p className="text-center text-xs text-slate-500 py-8">
-                    No messages yet — say hi to {activeItem.peer.display_name || 'your match'}!
+                    {tr("No messages yet — say hi to")} {activeItem.peer.display_name || tr('your match')}!
                   </p>
                 ) : (
                   messages.map((m) => {
@@ -349,7 +351,7 @@ export function MessagesPage() {
                           {m.body}
                         </div>
                         <span className="text-[10px] text-slate-400 mt-1 px-1">
-                          {formatClockTime(m.created_at)}
+                          {formatClockTime(m.created_at, locale)}
                         </span>
                       </div>
                     )
@@ -365,7 +367,7 @@ export function MessagesPage() {
                   value={draft}
                   disabled={sending || Boolean(error)}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder={`Message ${activeItem.peer.display_name || 'your match'}…`}
+                  placeholder={tr(`Message ${activeItem.peer.display_name || tr('your match')}...`)}
                   className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
                 />
                 <button
@@ -374,7 +376,7 @@ export function MessagesPage() {
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
-                  {sending ? 'Sending…' : 'Send'}
+                  {tr(sending ? 'Sending…' : 'Send')}
                 </button>
               </form>
             </>

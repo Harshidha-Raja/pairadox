@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/useLanguage'
 import { useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
@@ -32,6 +33,7 @@ const EMPTY_FORM = {
 }
 
 function PostListingForm({ editingRoom, onClose }) {
+  const { tr } = useLanguage()
   const { addOrUpdateRoom, showToast } = useApp()
   const [form, setForm] = useState(() =>
     editingRoom ? { ...EMPTY_FORM, ...editingRoom } : EMPTY_FORM
@@ -75,41 +77,41 @@ function PostListingForm({ editingRoom, onClose }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Listing Title</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Listing Title")}</label>
             <input
               type="text"
               required
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="e.g. Sunny Twin Bed near Potheri Lake"
+              placeholder={tr("e.g. Sunny Twin Bed near Potheri Lake")}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">General Locality</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("General Locality")}</label>
             <select
               value={form.locality}
               onChange={(e) => setForm({ ...form, locality: e.target.value, publicLandmark: '' })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
             >
-              {LOCALITIES.map((l) => <option key={l} value={l}>{l}</option>)}
+              {LOCALITIES.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Room Type</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Room Type")}</label>
             <select
               value={form.roomType}
               onChange={(e) => setForm({ ...form, roomType: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
             >
-              {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{rt}</option>)}
+              {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{tr(rt)}</option>)}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Monthly Rent / person (₹)</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Monthly Rent / person (₹)")}</label>
             <input
               type="number"
               min={1500}
@@ -120,7 +122,7 @@ function PostListingForm({ editingRoom, onClose }) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Security Deposit (₹)</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Security Deposit (₹)")}</label>
             <input
               type="number"
               min={0}
@@ -131,7 +133,7 @@ function PostListingForm({ editingRoom, onClose }) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Total Beds</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Total Beds")}</label>
             <input
               type="number"
               min={1}
@@ -143,7 +145,7 @@ function PostListingForm({ editingRoom, onClose }) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Available Beds</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Available Beds")}</label>
             <input
               type="number"
               min={0}
@@ -155,7 +157,7 @@ function PostListingForm({ editingRoom, onClose }) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Est. Commute (mins)</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Est. Commute (mins)")}</label>
             <input
               type="number"
               min={1}
@@ -167,7 +169,7 @@ function PostListingForm({ editingRoom, onClose }) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Maintenance (₹/mo)</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Maintenance (₹/mo)")}</label>
             <input
               type="number"
               min={0}
@@ -194,7 +196,7 @@ function PostListingForm({ editingRoom, onClose }) {
                 onChange={(e) => setForm({ ...form, [item.key]: e.target.checked })}
                 className="accent-ocean w-4 h-4"
               />
-              {item.label}
+              {tr(item.label)}
             </label>
           ))}
         </div>
@@ -203,13 +205,13 @@ function PostListingForm({ editingRoom, onClose }) {
         <div className="space-y-2">
           <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-ocean/10 text-ocean dark:text-cyan text-xs font-bold cursor-pointer hover:bg-ocean/20">
             <ImagePlus className="w-4 h-4" />
-            Upload &amp; preview room photos
+            {tr("Upload & preview room photos")}
             <input type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="sr-only" />
           </label>
           <div className="flex flex-wrap gap-2">
             {(form.imageSlots || []).map((slot, idx) => (
               <div key={idx} className="relative w-24 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
-                <img src={resolveRoomPhoto(slot)} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+                <img src={resolveRoomPhoto(slot)} alt={tr(`Preview ${idx + 1}`)} className="w-full h-full object-cover" />
                 <button
                   type="button"
                   onClick={() =>
@@ -219,7 +221,7 @@ function PostListingForm({ editingRoom, onClose }) {
                     }))
                   }
                   className="absolute top-1 right-1 p-0.5 rounded-full bg-navy/70 text-white cursor-pointer"
-                  aria-label="Remove photo"
+                  aria-label={tr("Remove photo")}
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -229,31 +231,31 @@ function PostListingForm({ editingRoom, onClose }) {
         </div>
 
           <label className="block text-xs font-bold">
-            Nearby public landmark for directions (optional)
+            {tr("Nearby public landmark for directions (optional)")}
             <input className="block w-full mt-1 rounded-xl border px-3 py-2.5 font-normal"
               maxLength={90} value={form.publicLandmark}
               onChange={e => setForm({ ...form, publicLandmark: e.target.value })}
-              placeholder="Bus stop, campus gate or station" />
-            <span className="block mt-1 font-normal">Public on your listing. Leave out your home address and room number.</span>
+              placeholder={tr("Bus stop, campus gate or station")} />
+            <span className="block mt-1 font-normal">{tr("Public on your listing. Leave out your home address and room number.")}</span>
           </label>
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Description</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Description")}</label>
           <textarea
             rows={3}
             required
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
-            placeholder="Describe natural light, desk space, nearby auto stands, and flatmate vibe..."
+            placeholder={tr("Describe natural light, desk space, nearby auto stands, and flatmate vibe...")}
             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm resize-none"
           />
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">
-            Cancel
+            {tr("Cancel")}
           </button>
           <button type="submit" className="px-5 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer">
-            {editingRoom ? 'Save Changes' : 'Publish Listing'}
+            {tr(editingRoom ? 'Save Changes' : 'Publish Listing')}
           </button>
         </div>
       </form>
@@ -261,12 +263,13 @@ function PostListingForm({ editingRoom, onClose }) {
 }
 
 export function PostListingModal({ isOpen, onClose, editingRoom }) {
+  const { tr } = useLanguage()
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={editingRoom ? 'Edit Room Listing' : 'Post a Room or PG Listing'}
-      subtitle="Keep exact residential street addresses & phone numbers private."
+      title={tr(editingRoom ? 'Edit Room Listing' : 'Post a Room or PG Listing')}
+      subtitle={tr("Keep exact residential street addresses & phone numbers private.")}
       maxWidth="max-w-2xl"
     >
       {isOpen && (
