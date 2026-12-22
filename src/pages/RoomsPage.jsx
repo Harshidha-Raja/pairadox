@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Plus, RotateCcw, SearchX, ShieldAlert } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { RoomFeedbackProvider } from '../context/RoomFeedbackContext'
 import { LOCALITIES, ROOM_TYPES } from '../data/quizQuestions'
 import { formatINR } from '../services/format'
 import { SmartSearchBar } from '../components/discovery/SmartSearchBar'
@@ -76,6 +77,7 @@ export function RoomsPage() {
   const filledHiddenCount = rooms.filter((r) => r.isFilled).length
 
   return (
+    <RoomFeedbackProvider>
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
@@ -229,5 +231,6 @@ export function RoomsPage() {
         editingRoom={editingRoom}
       />
     </div>
+    </RoomFeedbackProvider>
   )
 }

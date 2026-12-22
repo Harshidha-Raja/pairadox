@@ -1,137 +1,285 @@
 import { useState } from 'react'
-import { Flag, MessageCircle, PenLine, Send, ShieldCheck, Star, ThumbsUp, Trash2 } from 'lucide-react'
+import { AlertCircle, Flag, MessageCircle, PenLine, RefreshCw, Send, ShieldCheck, Star, ThumbsUp, Trash2 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
+import { useAuth } from '../../context/AuthContext'
+import { useRoomFeedbackContext } from '../../context/RoomFeedbackContext'
 import { formatRelativeTime } from '../../services/format'
 
 const topics = [['Food', 'salad'], ['Hygiene', 'sponge'], ['Safety', 'lock']]
-const empty = { ratings: {}, comments: [] }
 
-function useFeedback(room) {
-  const { roomFeedback, blockedUserIds } = useApp()
-  const { ratings, comments } = roomFeedback[room.id] || empty
-  const students = Object.keys(ratings).filter(id => !blockedUserIds.includes(id))
+function useRoomData(room) {
+  const ctx = useRoomFeedbackContext()
+  const allRatings = ctx?.ratings || []
+  const allComments = ctx?.comments || []
+  const allLikes = ctx?.likes || []
+  const authorNames = ctx?.authorNames || {}
+
+  const roomRatings = allRatings.filter((r) => r.room_id === room.id)
+  const roomComments = allComments
+    .filter((c) => c.room_id === room.id)
+    .map((c) => ({
+      ...c,
+      likeUserIds: allLikes.filter((l) => l.comment_id === c.id).map((l) => l.user_id),
+      authorName: authorNames[c.author_id] || 'SRM Student',
+    }))
+
   const scores = topics.map(([topic, art]) => {
-    const votes = students.map(id => ratings[id][topic]).filter(Boolean)
-    const average = votes.length ? (votes.reduce((a,b) => a + b, 0) / votes.length).toFixed(1) : null
+    const votes = roomRatings.filter((r) => r.topic === topic).map((r) => r.rating)
+    const average = votes.length
+      ? (votes.reduce((a, b) => a + b, 0) / votes.length).toFixed(1)
+      : null
     return { topic, art, count: votes.length, average }
   })
-  return { ratings, scores, comments: comments.filter(c => !blockedUserIds.includes(c.author)) }
+
+  return { roomRatings, scores, comments: roomComments, ctx }
 }
 
 export function RoomSummary({ room }) {
-  const { scores, comments } = useFeedback(room)
-  return <div className="room-summary">
-    {scores.map(({ topic, art, average }) => <span key={topic}>
-      <img src={'/stickers/' + art + '.webp'} alt="" />{topic} <b>{average || '—'}</b>
-    </span>)}
-    <span aria-label={comments.length + ' comments'}><MessageCircle size={15} /> {comments.length}</span>
-  </div>
+  const { scores, comments } = useRoomData(room)
+  return (
+    <div className="room-summary">
+      {scores.map(({ topic, art, average }) => (
+        <span key={topic}>
+          <img src={'/stickers/' + art + '.webp'} alt="" />
+          {topic} <b>{average || '—'}</b>
+        </span>
+      ))}
+      <span aria-label={comments.length + ' comments'}>
+        <MessageCircle size={15} /> {comments.length}
+      </span>
+    </div>
+  )
 }
 
 export function RoomFeedback({ room }) {
-  const { currentUser, profiles, isAuthenticated, updateFeedback, submitReport, reports, navigate } = useApp()
-  const { scores, ratings, comments } = useFeedback(room)
+  const { submitReport, reports, navigate } = useApp()
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  const { roomRatings, scores, comments, ctx } = useRoomData(room)
+
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [hover, setHover] = useState({})
   const [message, setMessage] = useState('')
-  const own = ratings[currentUser.id] || {}
-  function rate(topic, stars) {
-    const value = own[topic] === stars ? 0 : stars
-    updateFeedback(room.id, (data, me) => ({
-      ...data, ratings: { ...data.ratings, [me]: { ...data.ratings[me], [topic]: value } },
-    }))
-    setHover({})
-    setMessage(value ? topic + ' saved · ' + value + '/5' : topic + ' rating removed')
+  const [posting, setPosting] = useState(false)
+
+  const own = {}
+  if (userId) {
+    for (const r of roomRatings) {
+      if (r.user_id === userId) own[r.topic] = r.rating
+    }
   }
-  function clearDraft() { setEditing(null); setText('') }
-  function post(event) {
+
+  async function rate(topic, stars) {
+    if (!userId || !ctx) return
+    const value = own[topic] === stars ? 0 : stars
+    setHover({})
+    const { ok } = await ctx.rateRoom(room.id, topic, value)
+    if (ok) {
+      setMessage(value ? `${topic} saved · ${value}/5` : `${topic} rating removed`)
+    }
+  }
+
+  function clearDraft() {
+    setEditing(null)
+    setText('')
+  }
+
+  async function post(event) {
     event.preventDefault()
     const body = text.trim()
-    if (!body || !isAuthenticated) return
-    const id = 'comment-' + Date.now()
-    const time = new Date().toISOString()
-    updateFeedback(room.id, (data, me) => ({
-      ...data,
-      comments: editing ? data.comments.map(c => c.id === editing && c.author === me
-        ? { ...c, body, edited: true } : c)
-        : [{ id, author: me, body, time, likes: [] }, ...data.comments],
-    }))
-    clearDraft()
+    if (!body || !userId || !ctx) return
+    setPosting(true)
+    const { ok } = editing
+      ? await ctx.editComment(editing, body)
+      : await ctx.postComment(room.id, body)
+    setPosting(false)
+    if (ok) clearDraft()
   }
-  function remove(id) {
-    updateFeedback(room.id, (data, me) => ({
-      ...data, comments: data.comments.filter(c => c.id !== id || c.author !== me),
-    }))
-    if (editing === id) clearDraft()
-    setDeleting(null)
-  }
-  function helpful(id) {
-    updateFeedback(room.id, (data, me) => ({
-      ...data, comments: data.comments.map(c => c.id === id && c.author !== me ? {
-        ...c, likes: c.likes.includes(me) ? c.likes.filter(user => user !== me) : [...c.likes, me],
-      } : c),
-    }))
-  }
-  return <section id="room-reviews" className="feedback-panel">
-    <h3><Star size={21} /> Student ratings</h3>
-    <p>Rate what you’ve experienced. Skip anything you haven’t tried. Tap your selected star again to remove it.</p>
-    <div className="rating-cards">
-      {scores.map(({ topic, art, count, average }) => <div key={topic}>
-        <div className="topic-title"><img src={'/stickers/' + art + '.webp'} alt="" />{topic}</div>
-        <span>{average ? <><strong>{average}</strong> / 5 · {count} {count === 1 ? 'vote' : 'votes'}</> : 'No ratings yet'}</span>
-        <div className="star-picker" role="group" aria-label={'Rate ' + topic} onMouseLeave={() => setHover({})}>
-          {[1,2,3,4,5].map(n => <button key={n} aria-pressed={own[topic] === n} disabled={!isAuthenticated}
-            aria-label={topic + ' ' + n + ' out of 5'} onMouseEnter={() => setHover({ [topic]: n })}
-            onClick={() => rate(topic, n)} data-on={n <= (hover[topic] || own[topic] || 0)}>
-            <Star size={21} />
-          </button>)}
-        </div>
-      </div>)}
-    </div>
-    <div role="status">{message}</div>
-    <div className="room-help">
-      <ShieldCheck size={21} />
-      <div><b>Worried about ragging?</b>
-        <p>Ratings reflect opinions. For immediate danger, call <a href="tel:112">112</a>. For ragging, call <a href="tel:18001805522">1800 180 5522</a> or visit the <a href="https://www.antiragging.in/" target="_blank" rel="noreferrer">National Anti-Ragging portal</a>.</p>
-      </div>
-    </div>
-    <h3><MessageCircle size={20} /> Comments ({comments.length})</h3>
-    <p>Demo ratings and comments stay in this browser. Keep names, phone numbers and home addresses private.</p>
-    {isAuthenticated ? <form onSubmit={post} className="room-compose">
-      <textarea id="room-comment" value={text} maxLength={500} rows={3} aria-label="Room comment"
-        onChange={event => setText(event.target.value)} placeholder="How’s the food? What’s the walk to class like?" />
-      <div className="area-line">
-        <small>{text.length} / 500</small>
-        {editing && <button type="button" onClick={clearDraft}>Cancel</button>}
-        <button className="area-cta" disabled={!text.trim()}><Send size={15} />{editing ? 'Save edit' : 'Post comment'}</button>
-      </div>
-    </form> : <button className="area-cta" onClick={() => navigate('auth')}>Sign in to rate or comment</button>}
-    {!comments.length && <div className="empty-chat"><img src="/stickers/friends.webp" alt="" />Be the first to leave a tip.</div>}
-    {comments.map(c => {
-      const mine = isAuthenticated && c.author === currentUser.id
-      const name = profiles.find(p => p.id === c.author)?.name.split(' ')[0] || 'Student'
-      const flagged = reports.some(rep => rep.targetId === c.id && rep.targetType === 'comment')
-      return <article key={c.id} className="room-comment">
-        <b>{mine ? 'You' : name}</b> · {formatRelativeTime(c.time)} {c.edited && ' · Edited'}
-        <p>{c.body}</p>
-        {isAuthenticated && <div className="area-line">
-          {mine ? deleting === c.id ? <>
-            <button onClick={() => setDeleting(null)}>Keep</button>
-            <button onClick={() => remove(c.id)}>Confirm delete</button>
-          </> : <>
-            <button onClick={() => { setEditing(c.id); setText(c.body); document.getElementById('room-comment').focus() }}><PenLine size={14} /> Edit</button>
-            <button onClick={() => setDeleting(c.id)}><Trash2 size={14} /> Delete</button>
-            <small>{c.likes.length} helpful</small>
-          </> : <>
-            <button aria-pressed={c.likes.includes(currentUser.id)} onClick={() => helpful(c.id)}><ThumbsUp size={14} /> Helpful ({c.likes.length})</button>
-            <button disabled={flagged} onClick={() => submitReport({ targetType: 'comment', targetId: c.id,
-              targetTitle: room.title, reason: 'Review comment', details: c.body })}><Flag size={14} /> {flagged ? 'Flagged locally' : 'Flag in demo'}</button>
-          </>}
-        </div>}
-      </article>
-    })}
-  </section>
-}
 
+  async function remove(id) {
+    if (!ctx) return
+    const { ok } = await ctx.removeComment(id)
+    if (ok) {
+      if (editing === id) clearDraft()
+      setDeleting(null)
+    }
+  }
+
+  async function helpful(id) {
+    if (!userId || !ctx) return
+    await ctx.toggleLike(id)
+  }
+
+  return (
+    <section id="room-reviews" className="feedback-panel">
+      <div className="area-line">
+        <h3><Star size={21} /> Student ratings</h3>
+        {ctx && (
+          <button type="button" onClick={ctx.reload} aria-label="Refresh ratings and comments" title="Refresh">
+            <RefreshCw size={15} /> Refresh
+          </button>
+        )}
+      </div>
+
+      {ctx?.setupError && (
+        <div role="alert" className="rounded-2xl p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-300/60 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+          <span>{ctx.setupError}</span>
+        </div>
+      )}
+
+      <p>Rate what you’ve experienced. Skip anything you haven’t tried. Tap your selected star again to remove it.</p>
+
+      <div className="rating-cards">
+        {scores.map(({ topic, art, count, average }) => (
+          <div key={topic}>
+            <div className="topic-title"><img src={'/stickers/' + art + '.webp'} alt="" />{topic}</div>
+            <span>
+              {average
+                ? <><strong>{average}</strong> / 5 · {count} {count === 1 ? 'vote' : 'votes'}</>
+                : 'No ratings yet'}
+            </span>
+            <div className="star-picker" role="group" aria-label={'Rate ' + topic} onMouseLeave={() => setHover({})}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={own[topic] === n}
+                  disabled={!userId || Boolean(ctx?.setupError)}
+                  aria-label={topic + ' ' + n + ' out of 5'}
+                  onMouseEnter={() => setHover({ [topic]: n })}
+                  onClick={() => rate(topic, n)}
+                  data-on={n <= (hover[topic] || own[topic] || 0)}
+                >
+                  <Star size={21} />
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div role="status">{message}</div>
+
+      <div className="room-help">
+        <ShieldCheck size={21} />
+        <div>
+          <b>Worried about ragging?</b>
+          <p>
+            Ratings reflect opinions. For immediate danger, call <a href="tel:112">112</a>. For ragging, call <a href="tel:18001805522">1800 180 5522</a> or visit the <a href="https://www.antiragging.in/" target="_blank" rel="noreferrer">National Anti-Ragging portal</a>.
+          </p>
+        </div>
+      </div>
+
+      <h3><MessageCircle size={20} /> Comments ({comments.length})</h3>
+      <p>Shared live with signed-in SRM students. Keep phone numbers and exact home addresses private.</p>
+
+      {userId ? (
+        <form onSubmit={post} className="room-compose">
+          <textarea
+            id="room-comment"
+            value={text}
+            maxLength={500}
+            rows={3}
+            aria-label="Room comment"
+            disabled={posting || Boolean(ctx?.setupError)}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="How’s the food? What’s the walk to class like?"
+          />
+          <div className="area-line">
+            <small>{text.length} / 500</small>
+            {editing && <button type="button" onClick={clearDraft}>Cancel</button>}
+            <button className="area-cta" disabled={!text.trim() || posting || Boolean(ctx?.setupError)}>
+              <Send size={15} />
+              {posting ? 'Saving…' : editing ? 'Save edit' : 'Post comment'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button className="area-cta" onClick={() => navigate('auth')}>
+          Sign in to rate or comment
+        </button>
+      )}
+
+      {ctx?.loading ? (
+        <p>Loading reviews…</p>
+      ) : !comments.length ? (
+        <div className="empty-chat">
+          <img src="/stickers/friends.webp" alt="" />
+          Be the first to leave a tip.
+        </div>
+      ) : (
+        comments.map((c) => {
+          const mine = Boolean(userId && c.author_id === userId)
+          const likedByMe = Boolean(userId && c.likeUserIds.includes(userId))
+          const flagged = reports.some((rep) => rep.targetId === c.id && rep.targetType === 'comment')
+
+          return (
+            <article key={c.id} className="room-comment">
+              <b>{mine ? 'You' : c.authorName}</b> · {formatRelativeTime(c.created_at)} {c.edited && ' · Edited'}
+              <p>{c.body}</p>
+              <div className="area-line">
+                {userId ? (
+                  mine ? (
+                    deleting === c.id ? (
+                      <>
+                        <button type="button" onClick={() => setDeleting(null)}>Keep</button>
+                        <button type="button" onClick={() => remove(c.id)}>Confirm delete</button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditing(c.id)
+                            setText(c.body)
+                            document.getElementById('room-comment')?.focus()
+                          }}
+                        >
+                          <PenLine size={14} /> Edit
+                        </button>
+                        <button type="button" onClick={() => setDeleting(c.id)}>
+                          <Trash2 size={14} /> Delete
+                        </button>
+                        <small>{c.likeUserIds.length} helpful</small>
+                      </>
+                    )
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        aria-pressed={likedByMe}
+                        onClick={() => helpful(c.id)}
+                      >
+                        <ThumbsUp size={14} /> Helpful ({c.likeUserIds.length})
+                      </button>
+                      <button
+                        type="button"
+                        disabled={flagged}
+                        onClick={() =>
+                          submitReport({
+                            targetType: 'comment',
+                            targetId: c.id,
+                            targetTitle: room.title,
+                            reason: 'Review comment',
+                            details: c.body,
+                          })
+                        }
+                      >
+                        <Flag size={14} /> {flagged ? 'Flagged' : 'Flag'}
+                      </button>
+                    </>
+                  )
+                ) : (
+                  <small>{c.likeUserIds.length} helpful</small>
+                )}
+              </div>
+            </article>
+          )
+        })
+      )}
+    </section>
+  )
+}
