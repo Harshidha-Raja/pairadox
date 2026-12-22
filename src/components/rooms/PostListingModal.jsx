@@ -10,6 +10,7 @@ const EMPTY_FORM = {
   propertyType: 'Shared Apartment',
   locality: LOCALITIES[0],
   areaNote: '',
+  publicLandmark: '',
   commuteMins: 10,
   monthlyRent: 7000,
   deposit: 14000,
@@ -89,7 +90,7 @@ function PostListingForm({ editingRoom, onClose }) {
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">General Locality</label>
             <select
               value={form.locality}
-              onChange={(e) => setForm({ ...form, locality: e.target.value })}
+              onChange={(e) => setForm({ ...form, locality: e.target.value, publicLandmark: '' })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
             >
               {LOCALITIES.map((l) => <option key={l} value={l}>{l}</option>)}
@@ -227,8 +228,16 @@ function PostListingForm({ editingRoom, onClose }) {
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Description</label>
+          <label className="block text-xs font-bold">
+            Nearby public landmark for directions (optional)
+            <input className="block w-full mt-1 rounded-xl border px-3 py-2.5 font-normal"
+              maxLength={90} value={form.publicLandmark}
+              onChange={e => setForm({ ...form, publicLandmark: e.target.value })}
+              placeholder="Bus stop, campus gate or station" />
+            <span className="block mt-1 font-normal">Public on your listing. Leave out your home address and room number.</span>
+          </label>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Description</label>
           <textarea
             rows={3}
             required

@@ -206,7 +206,8 @@ export function RoomsPage() {
       )}
 
       <RoomDetailModal
-        room={selectedRoom}
+        key={selectedRoom?.id}
+        room={rooms.find(room => room.id === selectedRoom?.id)}
         onClose={() => setSelectedRoom(null)}
         onEdit={(r) => {
           setSelectedRoom(null)

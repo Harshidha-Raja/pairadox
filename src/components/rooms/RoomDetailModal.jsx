@@ -18,6 +18,9 @@ import { useApp } from '../../context/AppContext'
 import { resolveRoomPhoto } from '../../assets/rooms'
 import { formatDateShort, formatINR } from '../../services/format'
 import { Modal } from '../ui/Modal'
+import { Neighbourhood } from './Neighbourhood'
+import { RoomFeedback } from './RoomFeedback'
+import './rooms.css'
 
 export function RoomDetailModal({ room, onClose, onEdit }) {
   const {
@@ -40,6 +43,10 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
   const photos = (room.imageSlots?.length ? room.imageSlots : ['twin']).map(resolveRoomPhoto)
   const isSaved = savedRoomIds.includes(room.id)
   const poster = profiles.find((p) => p.id === room.postedById)
+  const jump = id => document.getElementById(id)?.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    block: 'start',
+  })
 
   const handleReport = (e) => {
     e.preventDefault()
@@ -62,9 +69,14 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
       subtitle={`${room.propertyType} · ${room.locality} · ${room.roomType}`}
       maxWidth="max-w-3xl"
     >
-      <div className="space-y-5">
+      <div className="space-y-5 room-details">
+        <nav aria-label="Flat details" className="room-jumps">
+          <button onClick={() => jump('room-info')}><img src="/stickers/chair.webp" alt="" />Room</button>
+          <button onClick={() => jump('room-map')}><img src="/stickers/library.webp" alt="" />Map &amp; commute</button>
+          <button onClick={() => jump('room-reviews')}><img src="/stickers/friends.webp" alt="" />Reviews</button>
+        </nav>
         {/* Carousel */}
-        <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800">
+        <div id="room-info" className="relative aspect-[16/8] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800">
           <img
             src={photos[slide % photos.length]}
             alt={room.title}
@@ -106,7 +118,7 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
         <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-ocean/[0.07] dark:bg-cyan/[0.08] text-xs text-slate-700 dark:text-slate-200">
           <Lock className="w-4 h-4 text-ocean dark:text-cyan shrink-0 mt-0.5" />
           <span>
-            <strong>Exact residential address kept private.</strong> Area shown: {room.areaNote || room.locality}. Full location shared only after mutual match acceptance.
+            <strong>General area only.</strong> {room.areaNote || room.locality}. Directions start at a public landmark.
           </span>
         </div>
 
@@ -127,7 +139,7 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
             </p>
           </div>
           <div className="p-3 rounded-2xl bg-ocean/10 border border-ocean/20">
-            <p className="text-slate-500 dark:text-slate-400">Est. commute</p>
+            <p className="text-slate-500 dark:text-slate-400">Lister’s estimate</p>
             <p className="font-display text-lg font-extrabold text-ocean dark:text-cyan">{room.commuteMins} min</p>
           </div>
         </div>
@@ -161,7 +173,7 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
 
         {/* Actions */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowReport((r) => !r)}
@@ -177,7 +189,7 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
               {room.isFilled ? 'Mark Available' : 'Mark Filled'}
             </button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => onEdit?.(room)}
@@ -223,6 +235,7 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
               <option>Broker posing as student</option>
               <option>Already filled / unresponsive</option>
               <option>Safety or misleading photos</option>
+              <option>Ragging or harassment</option>
             </select>
             <textarea
               rows={2}
@@ -232,10 +245,12 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
               className="w-full px-3 py-2 rounded-xl bg-white dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs resize-none"
             />
             <button type="submit" className="px-4 py-2 rounded-xl bg-sunset text-white text-xs font-bold cursor-pointer">
-              Submit Report
+              Flag locally in demo
             </button>
           </form>
         )}
+        <Neighbourhood room={room} />
+        <RoomFeedback room={room} />
       </div>
     </Modal>
   )

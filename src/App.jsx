@@ -13,13 +13,15 @@ import { QuizPage } from './pages/QuizPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ExplorePage } from './pages/ExplorePage'
 import { ComparePage } from './pages/ComparePage'
-import { RoomsPage } from './pages/RoomsPage'
+import { lazy, Suspense } from 'react'
 import { CalculatorPage } from './pages/CalculatorPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { LivingPage } from './pages/LivingPage'
 import { SavedPage } from './pages/SavedPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ModerationPage } from './pages/ModerationPage'
+
+const RoomsPage = lazy(() => import('./pages/RoomsPage').then(module => ({ default: module.RoomsPage })))
 
 function PageRouter() {
   const { route, currentUser } = useApp()
@@ -53,7 +55,9 @@ function PageRouter() {
         transition={{ duration: 0.16, ease: 'easeOut' }}
         className="flex-1"
       >
-        <ActivePage key={currentUser.id} />
+        <Suspense fallback={<p className="p-8 text-center">Loading rooms…</p>}>
+          <ActivePage key={currentUser.id} />
+        </Suspense>
       </motion.main>
     </AnimatePresence>
   )
