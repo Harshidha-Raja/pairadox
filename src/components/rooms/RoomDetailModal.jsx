@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Bath,
   Bookmark,
@@ -37,6 +37,25 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
   const [showReport, setShowReport] = useState(false)
   const [reason, setReason] = useState('Inaccurate rent or deposit')
   const [details, setDetails] = useState('')
+  const [mapView, setMapView] = useState(null)
+  const returnTo = useRef(null)
+  const body = useRef(null)
+
+  function openMap(event) {
+    returnTo.current = { trigger: event.currentTarget, scroll: body.current.parentElement.scrollTop }
+    setMapView('map')
+  }
+
+  useLayoutEffect(() => {
+    if (mapView) {
+      body.current.parentElement.scrollTop = 0
+      body.current.querySelector('.map-back')?.focus({ preventScroll: true })
+    } else if (returnTo.current) {
+      body.current.parentElement.scrollTop = returnTo.current.scroll
+      returnTo.current.trigger.focus({ preventScroll: true })
+      returnTo.current = null
+    }
+  }, [mapView])
 
   if (!room) return null
 
@@ -64,15 +83,16 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
   return (
     <Modal
       isOpen={Boolean(room)}
-      onClose={onClose}
-      title={room.title}
+      onClose={mapView ? () => setMapView(null) : onClose}
+      title={mapView ? 'Map around ' + room.locality : room.title}
+      fullScreen={!!mapView}
       subtitle={`${room.propertyType} · ${room.locality} · ${room.roomType}`}
       maxWidth="max-w-3xl"
     >
-      <div className="space-y-5 room-details">
+      <div ref={body} className={mapView ? 'room-details map-expanded' : 'space-y-5 room-details'}>
         <nav aria-label="Flat details" className="room-jumps">
           <button onClick={() => jump('room-info')}><img src="/stickers/chair.webp" alt="" />Room</button>
-          <button onClick={() => jump('room-map')}><img src="/stickers/library.webp" alt="" />Map &amp; commute</button>
+          <button onClick={event => window.matchMedia('(max-width: 790px)').matches ? openMap(event) : jump('room-map')}><img src="/stickers/library.webp" alt="" />Map &amp; commute</button>
           <button onClick={() => jump('room-reviews')}><img src="/stickers/friends.webp" alt="" />Reviews</button>
         </nav>
         {/* Carousel */}
@@ -249,7 +269,7 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
             </button>
           </form>
         )}
-        <Neighbourhood room={room} />
+        <Neighbourhood room={room} mapView={mapView} setMapView={setMapView} openMap={openMap} />
         <RoomFeedback room={room} />
       </div>
     </Modal>

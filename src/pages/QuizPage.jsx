@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Maximize2, Minimize2, Plus, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { IMPORTANCE_LEVELS, QUIZ_MAP } from '../data/quizQuestions'
@@ -54,19 +54,20 @@ function popSound(delay = 0) {
   tone.stop(at + .14)
 }
 
-function StickerRow({ question, number, answer, importance, onPick, onPriority }) {
+function StickerRow({ question, number, answer, importance, onPick, onPriority, pause }) {
   const { id, title, prompt, options } = question
   return <section className="sticker-row" id={'row-' + id} aria-labelledby={'heading-' + id}>
     <div className="sticker-heading">
-      <h2 id={'heading-' + id}><span>{number}</span>{title}</h2>
+      <h2 tabIndex={-1} id={'heading-' + id}><span>{number}</span>{title}</h2>
       <label title="How important is this to you?">
-        <select aria-label={title + ' importance'} value={importance || 'flexible'}
+        <select aria-label={title + ' importance'} value={importance || 'flexible'} onPointerDown={pause} onFocus={pause}
           onChange={e => onPriority(id, e.target.value)}>
           {IMPORTANCE_LEVELS.map(level => <option key={level.id} value={level.id}>{level.label}</option>)}
         </select>
         <ChevronDown size={14} />
       </label>
     </div>
+    <p className="question-copy">{prompt}</p>
     <div role="group" aria-label={prompt} className="sticker-options">
       {options.map(option => {
         const picked = answer?.value === option.value
@@ -130,19 +131,47 @@ export function QuizPage() {
   const door = useRef(null)
   const flyer = useRef(null)
   const flight = useRef(null)
-  const panel = useRef(null)
+  const [index, setIndex] = useState(0)
+  const [backwards, setBackwards] = useState(false)
+  const [advancing, setAdvancing] = useState(false)
+  const advanceTimer = useRef(null)
+  const q = questions[index]
+  const last = index === questions.length - 1
   const answers = Object.fromEntries(questions.map(q => [q.id, q.options.find(o => o.value === lifestyle[q.id])]))
   const count = Object.values(answers).filter(Boolean).length
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   function remember() {
-    setHistory(prev => [...prev.slice(-49), { lifestyle, importance }])
+    setHistory(prev => [...prev.slice(-49), { lifestyle, importance, index }])
+  }
+
+  useEffect(() => () => clearTimeout(advanceTimer.current), [])
+
+  function pause() {
+    clearTimeout(advanceTimer.current)
+    setAdvancing(false)
+  }
+
+  function move(next) {
+    pause()
+    setExpanded(false)
+    setBackwards(next < index)
+    setIndex(next)
+    requestAnimationFrame(() => {
+      const heading = document.getElementById('heading-' + questions[next].id)
+      heading?.focus({ preventScroll: true })
+    })
   }
 
   function pick(id, option, image) {
+    pause()
     if (lifestyle[id] !== option.value) remember()
     flight.current = { id, from: image.getBoundingClientRect() }
     updateQuizAnswer(id, option.value, importance[id] || 'flexible')
+    if (!last) {
+      setAdvancing(true)
+      advanceTimer.current = setTimeout(() => move(index + 1), reduced ? 320 : 580)
+    }
     if (sound) popSound(reduced ? 0 : .32)
   }
 
@@ -186,23 +215,18 @@ export function QuizPage() {
   }, [lifestyle, reduced])
 
   function jump(id) {
-    setExpanded(false)
-    requestAnimationFrame(() => {
-      const row = document.getElementById('row-' + id)
-      const container = panel.current
-      const offset = row.getBoundingClientRect().top - container.getBoundingClientRect().top
-      container.scrollBy({ top: offset - 12, behavior: reduced ? 'instant' : 'smooth' })
-      const choice = row.querySelector('[aria-pressed=true]') || row.querySelector('button')
-      choice.focus({ preventScroll: true })
-    })
+    move(questions.findIndex(item => item.id === id))
   }
 
   function undo() {
-    updateProfile(history.at(-1))
+    const { index: previous, ...saved } = history.at(-1)
+    move(previous)
+    updateProfile(saved)
     setHistory(prev => prev.slice(0, -1))
   }
 
   function done() {
+    pause()
     showToast('Your preferences are saved.', 'success')
     navigate('explore')
   }
@@ -215,7 +239,7 @@ export function QuizPage() {
         <span>Lifestyle quiz</span>
         <div className="sticker-meter">
           {questions.map(({ id, title }, i) => <button key={id} title={title} aria-label={'Jump to ' + title}
-            data-filled={!!answers[id]} onClick={() => jump(id)}>{i + 1}</button>)}
+            aria-current={i === index ? 'step' : undefined} data-filled={!!answers[id]} onClick={() => jump(id)}>{i + 1}</button>)}
         </div>
         <strong aria-live="polite">{count} of {questions.length} stickers</strong>
         <button aria-label="Sticker sound" title="Sticker sound" aria-pressed={sound}
@@ -224,25 +248,38 @@ export function QuizPage() {
         </button>
       </div>
       <div className="quiz-workspace">
-        <div ref={panel} className="sticker-book" aria-label="Lifestyle questions" role="region" tabIndex={0}>
+        <div className="sticker-book" aria-label="Lifestyle questions" role="region">
           <div className="book-title">
             <h1>Make it <em>yours.</em></h1>
             <p>Pick a sticker.<br />It lands on the fridge!
               <svg viewBox="0 0 104 44" aria-hidden="true"><path d="M4 4C18 42 66 34 53 12C38 -6 26 45 96 32M84 23L98 32L88 42" /></svg>
             </p>
           </div>
-          {questions.map((q, i) => <StickerRow key={q.id} question={q} number={i + 1}
-            answer={answers[q.id]} importance={importance[q.id]} onPick={pick}
-            onPriority={(id, value) => { remember(); updateQuizAnswer(id, lifestyle[id], value) }} />)}
+          <div className="quiz-position">
+            <span aria-live="polite" aria-atomic="true">Question {index + 1} of {questions.length}<span className="sr-only">. {q.prompt}</span></span>
+            <button onClick={() => { remember(); updateProfile({ lifestyle: {} }); move(0) }}
+              disabled={!count}><RotateCcw size={13} /> Clear stickers</button>
+          </div>
+          <div className={'question-stage' + (backwards ? ' reverse' : '') + (advancing ? ' advancing' : '')}>
+            <StickerRow key={q.id} question={q} number={index + 1} pause={pause}
+              answer={answers[q.id]} importance={importance[q.id]} onPick={pick}
+              onPriority={(id, value) => { remember(); updateQuizAnswer(id, lifestyle[id], value) }} />
+          </div>
           <div className="book-end">
-            <button onClick={() => { remember(); updateProfile({ lifestyle: {} }); panel.current.scrollTop = 0 }}
-              disabled={!count}>Clear stickers</button>
-            <button onClick={done}>See my matches <ArrowRight size={16} /></button>
+            <button disabled={!index} onClick={() => move(index - 1)}><ArrowLeft size={17} /> Previous</button>
+            <div className="step-track" aria-hidden="true"><span style={{width: ((index + 1) / questions.length * 100) + '%'}} /></div>
+            <button onClick={() => {
+              if (!last) move(index + 1)
+              else if (count < questions.length) move(questions.findIndex(item => !answers[item.id]))
+              else done()
+            }} disabled={!answers[q.id]}>
+              {!last ? 'Next' : count < questions.length ? 'Fill gaps' : 'See matches'} <ArrowRight size={16} />
+            </button>
           </div>
         </div>
         <Fridge door={door} answers={answers} jump={jump} note={currentUser.fridgeNote || ''}
           setNote={fridgeNote => updateProfile({ fridgeNote })} expanded={expanded}
-          setExpanded={setExpanded} undo={history.length ? undo : undefined} done={done} />
+          setExpanded={open => { pause(); setExpanded(open) }} undo={history.length ? undo : undefined} done={done} />
       </div>
     </div>
   </div>

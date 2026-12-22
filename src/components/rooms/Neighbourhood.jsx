@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpDown, Car, ExternalLink, Footprints, GraduationCap, Hospital, Hotel, MapPin, Pill, RefreshCw, Route as RouteIcon } from 'lucide-react'
+import { ArrowLeft, ArrowUpDown, Car, ChevronUp, ExternalLink, Footprints, GraduationCap, Hospital, Hotel, MapPin, Maximize2, Pill, RefreshCw, Route as RouteIcon } from 'lucide-react'
 import {
   areaMap, campus, categories, configured, directionsUrl, distance, findPlaces, landmarks, loadMaps,
   metres, pointFor, resolvePoint, roomStart, routeBetween, searchUrl,
@@ -29,6 +29,7 @@ function MapCanvas({ start, result, onMarker, onReady, fail }) {
       const map = new Map(container.current, {
         mapId: import.meta.env.VITE_GOOGLE_MAP_ID || 'DEMO_MAP_ID',
         center: start, zoom: 15, mapTypeControl: false, streetViewControl: false,
+        gestureHandling: 'greedy', fullscreenControl: false,
       })
       instance.current = { maps, map, markers }
       onReady(maps)
@@ -140,7 +141,7 @@ function PlaceRow({ entry, index, selected, expand, go }) {
   </article>
 }
 
-export function Neighbourhood({ room }) {
+export function Neighbourhood({ room, mapView, setMapView, openMap }) {
   const original = roomStart(room)
   const anchor = pointFor(roomStart({ locality: room.locality })) || landmarks[campus]
   const [from, setFrom] = useState(original)
@@ -210,11 +211,31 @@ export function Neighbourhood({ room }) {
     const label = [place.displayName, place.formattedAddress].filter(Boolean).join(', ')
     setTo(label); setCategory('')
     calculate({ start, end: label, mode, place: { point, label } })
-    panel.current.scrollIntoView({ block: 'start' })
+    if (mapView) setMapView('map')
+    else panel.current.scrollIntoView({ block: 'start' })
+  }
+  function selectPin(i) {
+    setSelected(i)
+    if (mapView) setMapView('details')
+    requestAnimationFrame(() => {
+      document.getElementById('place-' + i)?.scrollIntoView({ block: 'nearest' })
+    })
   }
   const mapCenter = knownA || anchor
-  const showLive = visible && live
-  return <section className="area-panel" ref={panel} id="room-map">
+  const showLive = (visible || mapView) && live
+  const preview = mapView === 'map'
+  const overview = live && result?.route ? distance(result.route.distanceMeters) + ' · ' +
+    Math.ceil(result.route.durationMillis / 60000) + ' min' :
+    category ? categories[category].label + ' nearby' : 'Map & commute'
+  return <section className="area-panel" ref={panel} id="room-map" data-view={mapView}>
+    {mapView && <div className="map-topbar">
+      <button className="map-back" aria-label="Back to room" onClick={() => setMapView(null)}><ArrowLeft size={21} /></button>
+      <h3>{room.locality}</h3>
+      <button aria-expanded={!preview} onClick={() => setMapView(preview ? 'details' : 'map')}>
+        {preview ? 'Details' : 'Full map'} <Maximize2 size={15} />
+      </button>
+    </div>}
+    <div className="trip-sheet">
     <h3><MapPin size={21} /> Around {room.locality}</h3>
     <p>Use a public landmark near the listing. The flat’s exact address stays private.</p>
     <div className="area-tabs">
@@ -262,15 +283,27 @@ export function Neighbourhood({ room }) {
       </>}
       {live && valid && <MapLink href={search}>Open Google Maps</MapLink>}
     </div>
-    {live ? showLive && <MapCanvas start={anchor} onReady={setMaps} fail={setFailed} result={result}
-      onMarker={i => { setSelected(i); document.getElementById('place-' + i)?.scrollIntoView({ block: 'nearest' }) }} /> :
-      <iframe className="area-map" title="Neighbourhood reference map" loading="lazy" src={areaMap(mapCenter)} />}
+    <div className="map-pad">
+      <div className="map-frame" inert={!preview}>
+        {live ? showLive && <MapCanvas start={anchor} onReady={setMaps} fail={setFailed} result={result} onMarker={selectPin} /> :
+          <iframe className="area-map" title="Neighbourhood reference map" loading="lazy" src={areaMap(mapCenter)} />}
+      </div>
+      {!preview && <button className="map-expand" onClick={mapView ? () => setMapView('map') : openMap} aria-label="Open map full screen">
+        <span><Maximize2 size={17} /> Expand map</span>
+      </button>}
+    </div>
     {live && result?.nearby && <>
       <p>{result.nearby.length ? 'Closest first within 5 km of ' + result.origin.label + ' · straight-line distances. Tap for hours, reviews and routes.' : 'No places found within 5 km. Try another landmark.'}</p>
       {result.nearby.map((entry, i) => <PlaceRow key={entry.place.id} index={i} entry={entry}
         selected={selected === i} expand={() => setSelected(selected === i ? -1 : i)} go={() => goToPlace(entry)} />)}
     </>}
     {(category === 'pharmacy' || category === 'hospital') && <p>Hours can change. Confirm availability before travelling. In an emergency, call <a href="tel:112">112</a>.</p>}
+    </div>
+    {preview && <button className="map-peek" onClick={() => setMapView('details')}>
+      <RouteIcon size={23} /><span><strong>{overview}</strong>
+        <small>{category ? start : start + ' → ' + end}</small>
+      </span><ChevronUp size={22} />
+    </button>}
   </section>
 }
 
