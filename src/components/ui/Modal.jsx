@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 
-export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl', children }) {
+export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl', fullScreen = false, children }) {
   useEffect(() => {
     if (!isOpen) return
     const onKeyDown = (e) => {
@@ -21,7 +21,7 @@ export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl'
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+          className={fullScreen ? 'fixed inset-0 z-50' : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6'}
           role="dialog"
           aria-modal="true"
           aria-label={title || 'Dialog'}
@@ -38,9 +38,9 @@ export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl'
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className={`relative w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-navy-soft border border-slate-200/80 dark:border-slate-700/70 shadow-2xl overflow-hidden`}
+            className={fullScreen ? 'relative h-full w-full bg-softwhite dark:bg-navy overflow-hidden' : `relative w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-navy-soft border border-slate-200/80 dark:border-slate-700/70 shadow-2xl overflow-hidden`}
           >
-            {(title || onClose) && (
+            {!fullScreen && (title || onClose) && (
               <div className="flex items-start justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
                 <div>
                   {title && (
@@ -66,7 +66,7 @@ export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl'
                 )}
               </div>
             )}
-            <div className="overflow-y-auto px-5 sm:px-7 py-5">{children}</div>
+            <div className={fullScreen ? 'h-full overflow-hidden' : 'overflow-y-auto px-5 sm:px-7 py-5'}>{children}</div>
           </motion.div>
         </div>
       )}
