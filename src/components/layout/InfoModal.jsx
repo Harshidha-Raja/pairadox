@@ -10,7 +10,7 @@ export function InfoModal() {
   const [sent, setSent] = useState(false)
 
   const titles = {
-    about: 'About RoomSync',
+    about: 'About Pairadox',
     help: 'Help & Getting Started',
     privacy: 'Privacy & Student Safety',
     contact: 'Contact the Team',
@@ -33,15 +33,9 @@ export function InfoModal() {
       {infoModal === 'about' && (
         <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
           <p>
-            <strong className="text-slate-900 dark:text-white">RoomSync</strong> brings together
-            two opposite personalities — warm Fire energy and calm Water balance — to help college
-            students find compatible roommates around Kattankulathur, Potheri, Guduvanchery, and Urapakkam.
+            <strong className="text-slate-900 dark:text-white">Pairadox</strong> helps students near SRM find roommates who share their everyday habits.
           </p>
-          <p>
-            This build is a complete frontend hackathon demonstration powered by React, Vite, Tailwind CSS,
-            Framer Motion, Three.js, and Lucide icons. All student accounts, room listings, and chat replies
-            are fictional and stored safely in your browser&apos;s `localStorage`.
-          </p>
+          <p>This demo uses fictional students, rooms and replies. Your changes stay in this browser.</p>
         </div>
       )}
 
@@ -59,7 +53,7 @@ export function InfoModal() {
           <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-ocean/10 text-ocean dark:text-cyan">
             <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5" />
             <p className="text-xs font-medium leading-relaxed">
-              RoomSync never publicly displays phone numbers, private email addresses, or exact residential home addresses.
+              Pairadox never publicly displays phone numbers, private email addresses, or exact residential home addresses.
             </p>
           </div>
           <p><strong className="text-slate-900 dark:text-white">Under-18 Safety:</strong> Students under 18 are placed in guardian- or institution-managed accommodation flows and blocked from direct messaging with unknown adults.</p>

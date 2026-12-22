@@ -32,12 +32,7 @@ export function SavedPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
-        <span className="text-xs font-bold uppercase tracking-widest text-fire">
-          Favourites &amp; History
-        </span>
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
-          Saved items
-        </h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">Saved</h1>
       </div>
 
       <div className="flex flex-wrap gap-2">

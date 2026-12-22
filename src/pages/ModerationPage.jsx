@@ -12,16 +12,10 @@ export function ModerationPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
-        <span className="text-xs font-bold uppercase tracking-widest text-lavender">
-          Safety &amp; Moderation Dashboard (Demo)
-        </span>
         <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1 flex items-center gap-2.5">
           <ShieldAlert className="w-8 h-8 text-fire" />
           Reported Listings &amp; Profiles
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Review flagged content submitted through Explore, Find Rooms, Chat, or Settings.
-        </p>
+        </h1><p className="text-sm text-slate-500 mt-2">Review flagged profiles and listings.</p>
       </div>
 
       <div className="grid grid-cols-3 gap-3">

@@ -13,12 +13,7 @@ export function CompatibilityRing({
   const dashOffset = circumference - (safePct / 100) * circumference
   const gradId = `ring-grad-${size}-${safePct}`
 
-  const colors =
-    safePct >= 80
-      ? ['#22D3EE', '#2563EB', '#2DD4BF']
-      : safePct >= 60
-        ? ['#2563EB', '#A78BFA', '#FF642E']
-        : ['#FFB347', '#FF642E', '#FF4757']
+  const colors = ['var(--pink)', 'var(--pink)', 'var(--yellow)']
 
   return (
     <div className="inline-flex flex-col items-center gap-1">

@@ -20,6 +20,8 @@ import { Avatar } from '../components/ui/Avatar'
 export function MessagesPage() {
   const {
     currentUser,
+    thread,
+    getRequestWithUser,
     profiles,
     requests,
     messages,
@@ -32,9 +34,13 @@ export function MessagesPage() {
     makePairKey,
   } = useApp()
 
-  const [tab, setTab] = useState('chats') // 'chats' | 'incoming' | 'outgoing'
+  const [tab, setTab] = useState(()=>{
+    const request=thread&&getRequestWithUser(thread)
+    if(!request||request.status==='accepted')return 'chats'
+    return request.fromId===thread?'incoming':'outgoing'
+  }) // 'chats' | 'incoming' | 'outgoing'
   const [search, setSearch] = useState('')
-  const [activePeerId, setActivePeerId] = useState(null)
+  const [activePeerId, setActivePeerId] = useState(thread)
   const [draft, setDraft] = useState('')
 
   const acceptedPeers = useMemo(() => {
@@ -100,15 +106,7 @@ export function MessagesPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-ocean dark:text-cyan">
-            Requests &amp; Messaging
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
-            Connect safely after mutual acceptance
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Replies are simulated from fictional demo accounts when no messaging backend is connected.
-          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">Chats & requests</h1><p className="text-sm text-slate-500 mt-2">Messages unlock after you both accept. Replies are simulated.</p>
         </div>
       </div>
 

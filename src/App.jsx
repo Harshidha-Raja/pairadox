@@ -22,7 +22,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { ModerationPage } from './pages/ModerationPage'
 
 function PageRouter() {
-  const { route } = useApp()
+  const { route, currentUser } = useApp()
 
   const pages = {
     landing: LandingPage,
@@ -50,10 +50,10 @@ function PageRouter() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.22, ease: 'easeOut' }}
+        transition={{ duration: 0.16, ease: 'easeOut' }}
         className="flex-1"
       >
-        <ActivePage />
+        <ActivePage key={currentUser.id} />
       </motion.main>
     </AnimatePresence>
   )

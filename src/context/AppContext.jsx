@@ -82,6 +82,8 @@ export function AppProvider({ children }) {
   const [theme, setTheme] = useState(loadThemePreference)
   const [route, setRoute] = useState(getInitialRoute)
   const [pendingSmartQuery, setPendingSmartQuery] = useState('')
+  const [thread,setThread]=useState(null)
+  const [pendingIntent,setPendingIntent] = useState(null)
   const [toasts, setToasts] = useState([])
   const [notifOpen, setNotifOpen] = useState(false)
   const [infoModal, setInfoModal] = useState(null) // 'about' | 'help' | 'privacy' | 'contact' | null
@@ -146,6 +148,8 @@ export function AppProvider({ children }) {
       return
     }
     if (!VALID_ROUTES.has(nextRoute)) return
+    setThread(options.thread || null)
+    if(options.intent) setPendingIntent(options.intent)
     setRoute(nextRoute)
     const targetHash = nextRoute === 'landing' ? '#/' : `#/${nextRoute}`
     if (window.location.hash !== targetHash) {
@@ -154,7 +158,7 @@ export function AppProvider({ children }) {
     if (options.smartQuery !== undefined) {
       setPendingSmartQuery(options.smartQuery)
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
   const toggleTheme = useCallback(() => {
@@ -221,6 +225,7 @@ export function AppProvider({ children }) {
     (userId) => {
       const target = state.profiles.find((p) => p.id === userId)
       if (!target) return
+      setPendingIntent(null)
       setState((prev) => ({
         ...prev,
         isAuthenticated: true,
@@ -240,11 +245,13 @@ export function AppProvider({ children }) {
         email && p.name.toLowerCase().includes(email.split('@')[0].toLowerCase())
       )
       const chosen = match || state.profiles[0]
-      setState((prev) => ({ ...prev, isAuthenticated: true, activeUserId: chosen.id }))
+      setState(prev=>({...prev,isAuthenticated:true,activeUserId:chosen.id,profiles:pendingIntent?
+        prev.profiles.map(p=>p.id===chosen.id?{...p,lookingFor:pendingIntent,searchIntent:pendingIntent}:p):prev.profiles}))
+      setPendingIntent(null)
       showToast(`Welcome back, ${chosen.name}! (Demo session)`, 'success')
       navigate('dashboard')
     },
-    [state.profiles, showToast, navigate]
+    [state.profiles, showToast, navigate, pendingIntent]
   )
 
   const signUpDemo = useCallback(
@@ -277,7 +284,8 @@ export function AppProvider({ children }) {
         budgetMax: 8500,
         moveInDate: '2027-01-15',
         roomType: 'Twin Sharing',
-        lookingFor: 'both',
+        lookingFor: pendingIntent || 'both',
+        searchIntent: pendingIntent,
         bio: '',
         interests: [],
         collegeEmailStatus: 'unverified-demo',
@@ -319,9 +327,10 @@ export function AppProvider({ children }) {
         profiles: [newProfile, ...prev.profiles],
       }))
       showToast('Account created in Demo Mode! College email stays unverified until backend confirms.', 'success')
+      setPendingIntent(null)
       navigate('profile')
     },
-    [showToast, navigate]
+    [showToast, navigate, pendingIntent]
   )
 
   const logoutDemo = useCallback(() => {
@@ -800,6 +809,7 @@ export function AppProvider({ children }) {
     toggleTheme,
     route,
     navigate,
+    thread,
     pendingSmartQuery,
     setPendingSmartQuery,
     toasts,

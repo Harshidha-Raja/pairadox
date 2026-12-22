@@ -84,7 +84,7 @@ export function DashboardPage() {
             )}
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Hey {currentUser?.name?.split(' ')[0]}, ready to find your balance?
+            Welcome back, {currentUser?.name?.split(' ')[0]}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 max-w-xl">
             Looking around <strong>{currentUser?.locality}</strong> · Budget up to{' '}

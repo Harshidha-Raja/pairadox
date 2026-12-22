@@ -60,7 +60,7 @@ export function LivingPage() {
       .filter((a) => a.checked)
       .map((a) => `• [${a.section}] ${a.text}`)
       .join('\n')
-    navigator.clipboard?.writeText(`RoomSync Roommate Agreement\n\n${lines}`)
+    navigator.clipboard?.writeText(`Pairadox Roommate Agreement\n\n${lines}`)
     showToast('Agreed clauses copied to clipboard!', 'success')
   }
 
@@ -137,15 +137,7 @@ export function LivingPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
-        <span className="text-xs font-bold uppercase tracking-widest text-aqua">
-          Living Together Suite
-        </span>
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
-          Shared living tools that keep the peace
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Everything your flat needs after you match — agreements, rotating chores, expense splits, house rules, schedules, and group evaluation.
-        </p>
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">Living together</h1><p className="text-sm text-slate-500 mt-2">Plan chores, bills and house rules with your flatmates.</p>
       </div>
 
       {/* 6 Tabs */}

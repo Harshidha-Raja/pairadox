@@ -73,6 +73,7 @@ export function ProfileDetailModal({ profile, onClose }) {
       maxWidth="max-w-3xl"
     >
       <div className="space-y-6">
+        {profile.photos?.length>0&&<div className="photo-preview">{profile.photos.map((src,i)=><img key={i} src={src} alt={profile.name+' photo '+(i+1)}/>)}</div>}
         {/* Header Summary */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-5 p-4 rounded-2xl bg-slate-50 dark:bg-navy-card">
           <Avatar profile={profile} size={76} />
@@ -102,6 +103,7 @@ export function ProfileDetailModal({ profile, onClose }) {
           <CompatibilityRing percentage={comp?.percentage || 0} size={86} strokeWidth={7} label="Match" />
         </div>
 
+        <div className="habits">{profile.interests.map(tag=><span key={tag}>{tag}</span>)}</div>
         {/* Simulated AI Match Insight */}
         {insight && (
           <div className="rounded-2xl p-4 border border-lavender/35 bg-gradient-to-br from-orange-50/60 via-white to-sky-50/70 dark:from-[#1f1a2d] dark:via-navy-card dark:to-[#0f2442] space-y-3">
@@ -163,7 +165,7 @@ export function ProfileDetailModal({ profile, onClose }) {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="font-display font-bold text-base text-slate-900 dark:text-white">
-              Core Compatibility Breakdown ({comp.coreMatchesCount}/5 matched)
+              Daily habits ({comp.coreMatchesCount}/5 matched)
             </h4>
             <span className="text-xs font-semibold text-slate-500">20 pts per match</span>
           </div>
@@ -223,7 +225,7 @@ export function ProfileDetailModal({ profile, onClose }) {
         {/* Secondary 8 Categories */}
         <details className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
           <summary className="text-xs font-bold uppercase tracking-wider text-slate-500 cursor-pointer">
-            View 8 additional lifestyle preferences (for deeper comparison)
+            Compare other preferences
           </summary>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
             {comp.secondaryBreakdown.map((item) => (

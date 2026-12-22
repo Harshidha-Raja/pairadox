@@ -51,12 +51,7 @@ export function SettingsPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
-        <span className="text-xs font-bold uppercase tracking-widest text-ocean dark:text-cyan">
-          Settings, Privacy &amp; Transparency
-        </span>
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
-          Account &amp; Safety Controls
-        </h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">Settings</h1>
       </div>
 
       {/* Shortcuts */}
@@ -105,7 +100,7 @@ export function SettingsPage() {
         <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
           <div>
             <p className="text-sm font-bold text-slate-900 dark:text-white">Theme Mode</p>
-            <p className="text-xs text-slate-500">Light soft-white or Deep Navy dark mode</p>
+            <p className="text-xs text-slate-500">Switch between light and dark</p>
           </div>
           <button
             type="button"
@@ -113,7 +108,7 @@ export function SettingsPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white cursor-pointer"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4 text-gold" /> : <Moon className="w-4 h-4 text-ocean" />}
-            {theme === 'dark' ? 'Dark Navy' : 'Soft Light'}
+            {theme === 'dark' ? 'Cherry Cola' : 'Sticky Notes'}
           </button>
         </div>
 
