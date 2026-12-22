@@ -207,13 +207,22 @@ export function MatchesPage() {
                 className="surface-card rounded-3xl p-5 flex flex-col gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white truncate">
-                      {candidate.display_name || 'Student'}
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {match.theirStickers.length} sticker{match.theirStickers.length === 1 ? '' : 's'} picked
-                    </p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    {candidate.avatar_url && (
+                      <img
+                        src={candidate.avatar_url}
+                        alt={candidate.display_name || 'Student'}
+                        className="w-11 h-11 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white truncate">
+                        {candidate.display_name || 'Student'}
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {match.theirStickers.length} sticker{match.theirStickers.length === 1 ? '' : 's'} picked
+                      </p>
+                    </div>
                   </div>
                   <span
                     className={`shrink-0 px-3 py-1 rounded-full text-sm font-extrabold ${
@@ -327,10 +336,14 @@ export function MatchesPage() {
                   )}
 
                   {conn?.status === 'accepted' && (
-                    <div className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold text-teal-700 dark:text-aqua">
+                    <button
+                      type="button"
+                      onClick={() => navigate('messages', { thread: conn.id })}
+                      className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold btn-water cursor-pointer"
+                    >
                       <CheckCircle2 className="w-4 h-4" />
-                      Connected
-                    </div>
+                      Connected · Chat
+                    </button>
                   )}
 
                   {conn?.status === 'declined' && (

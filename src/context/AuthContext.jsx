@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { isSupabaseConfigured, supabase, supabaseConfigError } from '../lib/supabase'
 import { saveProfileStickers } from '../lib/stickerSync'
+import { saveProfilePhotos } from '../lib/avatars'
 
 const AuthContext = createContext(null)
 
@@ -63,25 +64,36 @@ export function AuthProvider({ children }) {
     }
 
     let isMounted = true
-    supabase
-      .from('profiles')
-      .select('id, display_name, stickers, note, paused, created_at')
-      .eq('id', userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (!isMounted) return
-        if (error) {
-          console.error('Could not load profile:', error.message)
-        } else {
-          setProfile(data ?? null)
+    ;(async () => {
+      try {
+        let res = await supabase
+          .from('profiles')
+          .select('id, display_name, stickers, note, paused, avatar_url, photos, created_at')
+          .eq('id', userId)
+          .maybeSingle()
+
+        // Graceful fallback if migration 004 (avatar_url, photos) has not been run yet.
+        if (res.error && /avatar_url|photos|42703/i.test(res.error.message || '')) {
+          res = await supabase
+            .from('profiles')
+            .select('id, display_name, stickers, note, paused, created_at')
+            .eq('id', userId)
+            .maybeSingle()
         }
-        setLoadedProfileFor(userId)
-      })
-      .catch((err) => {
+
+        if (!isMounted) return
+        if (res.error) {
+          console.error('Could not load profile:', res.error.message)
+        } else {
+          setProfile(res.data ?? null)
+        }
+      } catch (err) {
         if (!isMounted) return
         console.error('Could not load profile:', err?.message || err)
-        setLoadedProfileFor(userId)
-      })
+      } finally {
+        if (isMounted) setLoadedProfileFor(userId)
+      }
+    })()
 
     return () => {
       isMounted = false
@@ -140,12 +152,28 @@ export function AuthProvider({ children }) {
     [session?.user?.id]
   )
 
+  // Save avatar_url and photos array to Supabase public.profiles.
+  const updateProfilePhotos = useCallback(
+    async (photos) => {
+      const result = await saveProfilePhotos({
+        userId: session?.user?.id,
+        photos,
+      })
+      if (!result.error && result.data) {
+        setProfile(result.data)
+      }
+      return result
+    },
+    [session?.user?.id]
+  )
+
   const user = session?.user ?? null
   const profileLoading = Boolean(
     isSupabaseConfigured && user?.id && loadedProfileFor !== user.id
   )
   const displayName =
     profile?.display_name || user?.user_metadata?.display_name || user?.email || ''
+  const avatarUrl = profile?.avatar_url || null
 
   const value = {
     session,
@@ -153,12 +181,14 @@ export function AuthProvider({ children }) {
     profile,
     profileLoading,
     displayName,
+    avatarUrl,
     authLoading,
     configError: supabaseConfigError,
     signUp,
     signIn,
     signOut,
     saveStickers,
+    updateProfilePhotos,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

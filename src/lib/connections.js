@@ -19,12 +19,22 @@ export function getFriendlyConnectionError(error) {
  */
 export async function fetchOtherProfiles(myUserId) {
   if (!supabase) return { data: [], error: new Error(supabaseConfigError) }
-  return supabase
+  let res = await supabase
     .from('profiles')
-    .select('id, display_name, stickers, note, paused, created_at')
+    .select('id, display_name, stickers, note, paused, avatar_url, photos, created_at')
     .neq('id', myUserId)
     .eq('paused', false)
     .order('created_at', { ascending: false })
+
+  if (res.error && /avatar_url|photos|42703/i.test(res.error.message || '')) {
+    res = await supabase
+      .from('profiles')
+      .select('id, display_name, stickers, note, paused, created_at')
+      .neq('id', myUserId)
+      .eq('paused', false)
+      .order('created_at', { ascending: false })
+  }
+  return res
 }
 
 /**

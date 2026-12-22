@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,6 +10,8 @@ import {
   User,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
+import { getFriendlyAvatarError, uploadAvatarBlob } from '../lib/avatars'
 import { COLLEGES, INTEREST_OPTIONS, LOCALITIES, ROOM_TYPES } from '../data/quizQuestions'
 import { calculateProfileCompletion, formatINR } from '../services/format'
 import { Avatar } from '../components/ui/Avatar'
@@ -25,7 +27,10 @@ const STEPS = [
 
 export function ProfilePage() {
   const { currentUser, updateProfile, navigate, showToast } = useApp()
+  const { user, profile, updateProfilePhotos } = useAuth()
   const [step, setStep] = useState(0)
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [photosSyncedFor, setPhotosSyncedFor] = useState(null)
   const [draft, setDraft] = useState(() => ({
     name: currentUser?.name || '',
     age: currentUser?.age || 20,
@@ -44,14 +49,32 @@ export function ProfilePage() {
     avatar: currentUser?.avatar,
   }))
 
+  // Load saved profile pictures from Supabase once so photos appear on every device.
+  useEffect(() => {
+    if (!profile || photosSyncedFor === profile.id) return
+    const remotePhotos = Array.isArray(profile.photos) && profile.photos.length
+      ? profile.photos
+      : profile.avatar_url
+        ? [profile.avatar_url]
+        : []
+    setDraft((prev) => ({
+      ...prev,
+      name: profile.display_name || prev.name,
+      photos: remotePhotos,
+      photoUrl: remotePhotos[0] || '',
+    }))
+    setPhotosSyncedFor(profile.id)
+  }, [profile, photosSyncedFor])
+
   const completion = calculateProfileCompletion({ ...currentUser, ...draft })
 
   const handlePhotoUpload = async e => {
     const file = e.target.files?.[0]
     e.target.value=''
     if (!file) return
+    setUploadingPhoto(true)
     try {
-      if (!file.type.startsWith('image/') || file.size>12*1024*1024) throw Error()
+      if (!file.type.startsWith('image/') || file.size>12*1024*1024) throw Error('Choose a supported image under 12 MB.')
       const bitmap=await createImageBitmap(file)
       const canvas=document.createElement('canvas')
       const scale=Math.min(1,720/Math.max(bitmap.width,bitmap.height))
@@ -59,12 +82,55 @@ export function ProfilePage() {
       canvas.height=Math.round(bitmap.height*scale)
       canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height)
       bitmap.close()
+
+      // Signed-in students: upload to Supabase Storage & save URL in public.profiles.
+      if (user?.id) {
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82))
+        if (!blob) throw Error('Could not process this image.')
+
+        const { url, error: uploadError } = await uploadAvatarBlob({ userId: user.id, blob })
+        if (uploadError || !url) {
+          showToast(getFriendlyAvatarError(uploadError), 'warning')
+          return
+        }
+
+        const nextPhotos = [...draft.photos, url].slice(0, 3)
+        const { error: saveError } = await updateProfilePhotos(nextPhotos)
+        if (saveError) {
+          showToast(getFriendlyAvatarError(saveError), 'warning')
+          return
+        }
+
+        setDraft((prev) => ({ ...prev, photos: nextPhotos, photoUrl: nextPhotos[0] || '' }))
+        updateProfile({ photos: nextPhotos, photoUrl: nextPhotos[0] || '' })
+        showToast('Profile photo saved to your account!', 'success')
+        return
+      }
+
       const photo=canvas.toDataURL('image/webp',.8)
       setDraft(prev=>{
         const photos=[...prev.photos,photo].slice(0,3)
         return {...prev,photos,photoUrl:photos[0]}
       })
-    } catch {showToast('Choose a supported image under 12 MB.', 'warning')}
+    } catch (err) {
+      showToast(err?.message || 'Choose a supported image under 12 MB.', 'warning')
+    } finally {
+      setUploadingPhoto(false)
+    }
+  }
+
+  const handleRemovePhoto = async (indexToRemove) => {
+    const nextPhotos = draft.photos.filter((_, idx) => idx !== indexToRemove)
+    setDraft((prev) => ({ ...prev, photos: nextPhotos, photoUrl: nextPhotos[0] || '' }))
+    updateProfile({ photos: nextPhotos, photoUrl: nextPhotos[0] || '' })
+    if (user?.id) {
+      const { error } = await updateProfilePhotos(nextPhotos)
+      if (error) {
+        showToast(getFriendlyAvatarError(error), 'warning')
+      } else {
+        showToast('Profile photo removed.', 'info')
+      }
+    }
   }
 
   const toggleInterest = (tag) => {
@@ -183,13 +249,10 @@ export function ProfilePage() {
                 {[0,1,2].map(i=>draft.photos[i]?
                   <div key={i}>
                     <img src={draft.photos[i]} alt={'Profile photo '+(i+1)}/>
-                    <button aria-label={'Remove photo '+(i+1)} onClick={()=>{
-                      const photos=draft.photos.filter((_,idx)=>idx!==i)
-                      setDraft({...draft,photos,photoUrl:photos[0]||''})
-                    }}><X size={15}/></button>
+                    <button aria-label={'Remove photo '+(i+1)} onClick={() => handleRemovePhoto(i)}><X size={15}/></button>
                   </div>:
-                  <label key={i}><Plus size={21}/>Add photo
-                    <input className="sr-only" type="file" accept="image/*" onChange={handlePhotoUpload}/>
+                  <label key={i}><Plus size={21}/>{uploadingPhoto ? 'Uploading…' : 'Add photo'}
+                    <input className="sr-only" type="file" accept="image/*" disabled={uploadingPhoto} onChange={handlePhotoUpload}/>
                   </label>)}
               </div>
               <div className="space-y-3">

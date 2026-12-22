@@ -13,7 +13,7 @@ const menu = [['matches','Matches',HeartHandshake],['requests','Requests',Inbox]
 export function Navbar() {
   const {route,navigate,theme,toggleTheme,currentUser,profiles,switchDemoAccount,showToast,
     unreadMessagesCount,incomingRequestsCount,unreadNotificationsCount,setNotifOpen} = useApp()
-  const { user, displayName, signOut } = useAuth()
+  const { user, displayName, avatarUrl, signOut } = useAuth()
   const [open,setOpen] = useState(false)
   const wrap = useRef(null)
   const trigger = useRef(null)
@@ -53,7 +53,11 @@ export function Navbar() {
         <button className="round-tool" aria-label={'Notifications, '+unreadNotificationsCount+' unread'} onClick={()=>setNotifOpen(true)}><Bell size={19}/>{unreadNotificationsCount>0 && <i/>}</button>
         <div ref={wrap} className="relative">
           <button className="account-btn" aria-expanded={open} aria-label="Account menu" ref={trigger} onClick={()=>setOpen(!open)}>
-            {user?<Avatar profile={currentUser} size={36} showRing={false}/>:<UserRound/>}<ChevronDown size={15}/>
+            {user
+              ? avatarUrl
+                ? <img src={avatarUrl} alt={displayName} className="w-9 h-9 rounded-full object-cover"/>
+                : <Avatar profile={currentUser} size={36} showRing={false}/>
+              : <UserRound/>}<ChevronDown size={15}/>
           </button>
           <AnimatePresence>{open && <motion.div className="account-panel" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-6}}>
             <strong>{user?displayName:'Guest'}</strong>

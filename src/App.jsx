@@ -51,7 +51,7 @@ function PageRouter() {
     moderation: ModerationPage,
   }
 
-  const protectedRoutes = new Set(['quiz', 'matches', 'requests'])
+  const protectedRoutes = new Set(['quiz', 'matches', 'requests', 'messages'])
   const ActivePage = pages[route] || LandingPage
 
   return (

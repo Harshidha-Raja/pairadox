@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useApp } from './AppContext'
 import { useAuth } from './AuthContext'
+import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import {
   addRoomComment,
   deleteRoomComment,
@@ -52,6 +53,101 @@ export function RoomFeedbackProvider({ children }) {
     return () => { active = false }
   }, [reload])
 
+  // Subscribe to Supabase Realtime so ratings, comments & likes update live without refreshing.
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || setupError) return
+
+    const fetchAuthorName = async (authorId) => {
+      if (!userId || !authorId) return
+      const { data } = await supabase
+        .from('profiles')
+        .select('id, display_name')
+        .eq('id', authorId)
+        .maybeSingle()
+      if (data?.display_name) {
+        setAuthorNames((prev) => ({ ...prev, [data.id]: data.display_name }))
+      }
+    }
+
+    const channel = supabase
+      .channel('room-feedback-live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'room_ratings' },
+        (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const old = payload.old
+            if (!old) return
+            setRatings((prev) =>
+              prev.filter(
+                (r) =>
+                  !(r.room_id === old.room_id && r.user_id === old.user_id && r.topic === old.topic)
+              )
+            )
+            return
+          }
+          const row = payload.new
+          if (!row) return
+          setRatings((prev) => {
+            const rest = prev.filter(
+              (r) =>
+                !(r.room_id === row.room_id && r.user_id === row.user_id && r.topic === row.topic)
+            )
+            return [...rest, row]
+          })
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'room_comments' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const row = payload.new
+            if (!row) return
+            setComments((prev) => (prev.some((c) => c.id === row.id) ? prev : [row, ...prev]))
+            fetchAuthorName(row.author_id)
+          } else if (payload.eventType === 'UPDATE') {
+            const row = payload.new
+            if (!row) return
+            setComments((prev) => prev.map((c) => (c.id === row.id ? row : c)))
+          } else if (payload.eventType === 'DELETE') {
+            const oldId = payload.old?.id
+            if (!oldId) return
+            setComments((prev) => prev.filter((c) => c.id !== oldId))
+            setLikes((prev) => prev.filter((l) => l.comment_id !== oldId))
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'room_comment_likes' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const row = payload.new
+            if (!row) return
+            setLikes((prev) =>
+              prev.some((l) => l.comment_id === row.comment_id && l.user_id === row.user_id)
+                ? prev
+                : [...prev, row]
+            )
+          } else if (payload.eventType === 'DELETE') {
+            const old = payload.old
+            if (!old) return
+            setLikes((prev) =>
+              prev.filter(
+                (l) => !(l.comment_id === old.comment_id && l.user_id === old.user_id)
+              )
+            )
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [userId, setupError])
+
   const rateRoom = useCallback(async (roomId, topic, rating) => {
     if (!userId) return { ok: false }
     const previous = ratings
@@ -81,7 +177,7 @@ export function RoomFeedbackProvider({ children }) {
       showToast(getFriendlyFeedbackError(error), 'warning')
       return { ok: false }
     }
-    setComments((prev) => [data, ...prev])
+    setComments((prev) => (prev.some((c) => c.id === data.id) ? prev : [data, ...prev]))
     if (displayName) {
       setAuthorNames((prev) => ({ ...prev, [userId]: displayName }))
     }

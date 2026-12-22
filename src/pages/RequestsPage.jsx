@@ -233,9 +233,18 @@ export function RequestsPage() {
                           Both students accepted
                         </p>
                       </div>
-                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-aqua/15 border border-aqua/30 text-xs font-bold text-teal-800 dark:text-aqua">
-                        <Phone className="w-4 h-4" />
-                        {phone || 'No phone saved yet'}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-aqua/15 border border-aqua/30 text-xs font-bold text-teal-800 dark:text-aqua">
+                          <Phone className="w-4 h-4" />
+                          {phone || 'No phone saved yet'}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate('messages', { thread: conn.id })}
+                          className="px-4 py-2 rounded-xl text-xs font-bold btn-water cursor-pointer"
+                        >
+                          Chat
+                        </button>
                       </div>
                     </div>
                   )

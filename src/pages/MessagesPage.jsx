@@ -1,410 +1,386 @@
-import { useEffect, useMemo, useState } from 'react'
-import {
-  Ban,
-  Check,
-  Flag,
-  Lock,
-  MessageSquare,
-  Search,
-  Send,
-  ShieldAlert,
-  Sparkles,
-  X,
-} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AlertCircle, Lock, MessageSquare, RefreshCw, Search, Send, UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { calculateCompatibility } from '../services/compatibility'
-import { formatClockTime, formatRelativeTime } from '../services/format'
-import { generateMatchInsight } from '../services/insights'
-import { Avatar } from '../components/ui/Avatar'
+import { useAuth } from '../context/AuthContext'
+import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import {
+  fetchMyConnections,
+  fetchOtherProfiles,
+  getFriendlyConnectionError,
+} from '../lib/connections'
+import {
+  fetchMessagesForConnection,
+  getFriendlyMessageError,
+  sendChatMessage,
+} from '../lib/messages'
+import { formatClockTime } from '../services/format'
 
 export function MessagesPage() {
-  const {
-    currentUser,
-    thread,
-    getRequestWithUser,
-    profiles,
-    requests,
-    messages,
-    blockedUserIds,
-    respondToRequest,
-    sendMessage,
-    markConversationRead,
-    blockUser,
-    submitReport,
-    makePairKey,
-  } = useApp()
+  const { navigate, showToast, thread } = useApp()
+  const { user } = useAuth()
+  const userId = user?.id ?? null
 
-  const [tab, setTab] = useState(()=>{
-    const request=thread&&getRequestWithUser(thread)
-    if(!request||request.status==='accepted')return 'chats'
-    return request.fromId===thread?'incoming':'outgoing'
-  }) // 'chats' | 'incoming' | 'outgoing'
+  const [connections, setConnections] = useState([])
+  const [profilesById, setProfilesById] = useState({})
+  const [activeConnectionId, setActiveConnectionId] = useState(null)
+  const [messages, setMessages] = useState([])
   const [search, setSearch] = useState('')
-  const [activePeerId, setActivePeerId] = useState(thread)
   const [draft, setDraft] = useState('')
+  const [loadingList, setLoadingList] = useState(true)
+  const [loadingMessages, setLoadingMessages] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const bottomRef = useRef(null)
 
-  const acceptedPeers = useMemo(() => {
-    return requests
-      .filter(
-        (r) =>
-          r.status === 'accepted' &&
-          (r.fromId === currentUser?.id || r.toId === currentUser?.id)
-      )
-      .map((r) => {
-        const peerId = r.fromId === currentUser?.id ? r.toId : r.fromId
-        return profiles.find((p) => p.id === peerId)
+  const loadConversations = useCallback(async () => {
+    if (!userId) return
+    setLoadingList(true)
+    setError('')
+
+    const [connRes, profRes] = await Promise.all([
+      fetchMyConnections(userId),
+      fetchOtherProfiles(userId),
+    ])
+
+    if (connRes.error) {
+      setError(getFriendlyConnectionError(connRes.error))
+      setLoadingList(false)
+      return
+    }
+
+    const accepted = (connRes.data || []).filter((c) => c.status === 'accepted')
+    setConnections(accepted)
+
+    const pMap = {}
+    for (const p of profRes.data || []) {
+      pMap[p.id] = p
+    }
+    setProfilesById(pMap)
+
+    if (accepted.length > 0) {
+      const requestedMatch = thread
+        ? accepted.find(
+            (c) =>
+              c.id === thread ||
+              c.requester === thread ||
+              c.receiver === thread
+          )
+        : null
+      setActiveConnectionId((prev) => {
+        if (requestedMatch) return requestedMatch.id
+        if (prev && accepted.some((c) => c.id === prev)) return prev
+        return accepted[0].id
       })
-      .filter((p) => p && !blockedUserIds.includes(p.id))
-      .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
-  }, [requests, currentUser, profiles, blockedUserIds, search])
+    } else {
+      setActiveConnectionId(null)
+    }
 
-  const incoming = useMemo(
-    () =>
-      requests.filter(
-        (r) => r.toId === currentUser?.id && r.status === 'pending' && !blockedUserIds.includes(r.fromId)
-      ),
-    [requests, currentUser, blockedUserIds]
-  )
-
-  const outgoing = useMemo(
-    () =>
-      requests.filter(
-        (r) => r.fromId === currentUser?.id && r.status === 'pending' && !blockedUserIds.includes(r.toId)
-      ),
-    [requests, currentUser, blockedUserIds]
-  )
-
-  const activePeer =
-    acceptedPeers.find((p) => p.id === activePeerId) || acceptedPeers[0] || null
-  const resolvedPeerId = activePeer?.id || null
+    setLoadingList(false)
+  }, [userId, thread])
 
   useEffect(() => {
-    if (resolvedPeerId) {
-      markConversationRead(resolvedPeerId)
+    if (!userId) return
+    let active = true
+    ;(async () => {
+      if (active) await loadConversations()
+    })()
+    return () => { active = false }
+  }, [userId, loadConversations])
+
+  // Load messages for the selected connection and subscribe to live inserts via Realtime.
+  useEffect(() => {
+    if (!activeConnectionId || !isSupabaseConfigured || !supabase) return
+
+    let active = true
+    ;(async () => {
+      setLoadingMessages(true)
+      const { data, error: msgError } = await fetchMessagesForConnection(activeConnectionId)
+      if (!active) return
+      if (msgError) {
+        setError(getFriendlyMessageError(msgError))
+      } else {
+        setError('')
+        setMessages(data || [])
+      }
+      setLoadingMessages(false)
+    })()
+
+    const channel = supabase
+      .channel(`chat-${activeConnectionId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `connection_id=eq.${activeConnectionId}`,
+        },
+        (payload) => {
+          const row = payload.new
+          if (!row) return
+          setMessages((prev) => (prev.some((m) => m.id === row.id) ? prev : [...prev, row]))
+        }
+      )
+      .subscribe()
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
     }
-  }, [resolvedPeerId, markConversationRead])
+  }, [activeConnectionId])
 
-  const activePairKey = activePeer ? makePairKey(currentUser?.id, activePeer.id) : null
-  const activeMessages = activePairKey
-    ? messages.filter((m) => m.pairKey === activePairKey)
-    : []
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages.length])
 
-  const activeInsight = useMemo(() => {
-    if (!activePeer) return null
-    const comp = calculateCompatibility(currentUser, activePeer)
-    return generateMatchInsight(currentUser, activePeer, comp)
-  }, [currentUser, activePeer])
+  const filteredConversations = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return connections
+      .map((conn) => {
+        const peerId = conn.requester === userId ? conn.receiver : conn.requester
+        return {
+          conn,
+          peerId,
+          peer: profilesById[peerId] || { id: peerId, display_name: 'SRM Student', avatar_url: null },
+        }
+      })
+      .filter((item) =>
+        !q || (item.peer.display_name || '').toLowerCase().includes(q)
+      )
+  }, [connections, profilesById, userId, search])
 
-  const handleSend = (e) => {
+  const activeItem = filteredConversations.find((i) => i.conn.id === activeConnectionId)
+    || (activeConnectionId
+      ? (() => {
+          const conn = connections.find((c) => c.id === activeConnectionId)
+          if (!conn) return null
+          const peerId = conn.requester === userId ? conn.receiver : conn.requester
+          return {
+            conn,
+            peerId,
+            peer: profilesById[peerId] || { id: peerId, display_name: 'SRM Student', avatar_url: null },
+          }
+        })()
+      : null)
+
+  const handleSend = async (e) => {
     e.preventDefault()
-    if (!draft.trim() || !activePeer) return
-    sendMessage(activePeer.id, draft)
+    const body = draft.trim()
+    if (!body || !activeConnectionId || !userId || sending) return
+
+    setSending(true)
+    const { data, error: sendError } = await sendChatMessage({
+      connectionId: activeConnectionId,
+      senderId: userId,
+      body,
+    })
+    setSending(false)
+
+    if (sendError) {
+      showToast(getFriendlyMessageError(sendError), 'warning')
+      return
+    }
+
     setDraft('')
+    setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [...prev, data]))
   }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">Chats & requests</h1><p className="text-sm text-slate-500 mt-2">Messages unlock after you both accept. Replies are simulated.</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
+            Live Chat
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Real-time messages with students you&apos;ve mutually connected with.
+          </p>
         </div>
-      </div>
-
-      {currentUser?.isMinor && (
-        <div className="rounded-2xl p-4 bg-lavender/15 border border-lavender/35 flex items-start gap-3 text-xs text-slate-800 dark:text-slate-100">
-          <ShieldAlert className="w-5 h-5 text-lavender shrink-0 mt-0.5" />
-          <span>
-            <strong>Under-18 Safety Active:</strong> Direct requests &amp; messages with unknown adult students are blocked. Use guardian/institution-managed accommodation listings in <strong>Find Rooms</strong>.
-          </span>
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { id: 'chats', label: `Chats (${acceptedPeers.length})` },
-          { id: 'incoming', label: `Incoming (${incoming.length})` },
-          { id: 'outgoing', label: `Sent (${outgoing.length})` },
-        ].map((t) => (
+        <div className="flex gap-2">
           <button
-            key={t.id}
             type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              tab === t.id
-                ? 'btn-water'
-                : 'bg-white dark:bg-navy-card border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-            }`}
+            onClick={() => navigate('requests')}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-navy-card border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
           >
-            {t.label}
+            Requests
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={loadConversations}
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+            aria-label="Refresh conversations"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {tab === 'incoming' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {incoming.length === 0 ? (
-            <div className="surface-card rounded-3xl p-8 text-center md:col-span-2 text-sm text-slate-500">
-              No pending incoming requests right now.
-            </div>
-          ) : (
-            incoming.map((req) => {
-              const sender = profiles.find((p) => p.id === req.fromId)
-              if (!sender) return null
-              const comp = calculateCompatibility(currentUser, sender)
-              return (
-                <div key={req.id} className="surface-card rounded-3xl p-5 space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <Avatar profile={sender} size={48} />
-                      <div>
-                        <p className="font-display font-bold text-base text-slate-900 dark:text-white">
-                          {sender.name}
-                        </p>
-                        <p className="text-xs text-slate-500">{sender.locality} · {comp.percentage}% core match</p>
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-slate-400">{formatRelativeTime(req.createdAt)}</span>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-navy-card p-3 rounded-xl">
-                    &ldquo;{req.note}&rdquo;
-                  </p>
-                  {comp.mustHaveConflicts.length > 0 && (
-                    <p className="text-[11px] font-semibold text-sunset">
-                      Heads up: {comp.mustHaveConflicts.length} must-have difference(s) ({comp.mustHaveConflicts.map((c) => c.category).join(', ')}).
-                    </p>
-                  )}
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => respondToRequest(req.id, 'accepted')}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer"
-                    >
-                      <Check className="w-4 h-4" /> Accept &amp; Unlock Chat
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => respondToRequest(req.id, 'declined')}
-                      className="inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" /> Decline
-                    </button>
-                  </div>
-                </div>
-              )
-            })
-          )}
+      {error && (
+        <div role="alert" className="rounded-2xl p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300/60 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{error}</span>
         </div>
       )}
 
-      {tab === 'outgoing' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {outgoing.length === 0 ? (
-            <div className="surface-card rounded-3xl p-8 text-center md:col-span-2 text-sm text-slate-500">
-              No outgoing pending requests.
-            </div>
-          ) : (
-            outgoing.map((req) => {
-              const target = profiles.find((p) => p.id === req.toId)
-              if (!target) return null
-              return (
-                <div key={req.id} className="surface-card rounded-3xl p-5 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Avatar profile={target} size={46} />
-                    <div className="min-w-0">
-                      <p className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">{target.name}</p>
-                      <p className="text-xs text-slate-500 truncate">Pending mutual acceptance · {formatRelativeTime(req.createdAt)}</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => respondToRequest(req.id, 'cancel')}
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold text-sunset bg-sunset/10 hover:bg-sunset/20 cursor-pointer shrink-0"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )
-            })
-          )}
-        </div>
-      )}
-
-      {tab === 'chats' && (
-        <div className="surface-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
-          {/* Sidebar list */}
-          <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-100 dark:border-slate-800 flex flex-col">
-            <div className="p-3.5 border-b border-slate-100 dark:border-slate-800">
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search conversations..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
-              {acceptedPeers.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500 space-y-2">
-                  <Lock className="w-6 h-6 mx-auto opacity-40" />
-                  <p>Messaging unlocks after mutual acceptance. Check your Incoming tab or send a request in Explore!</p>
-                </div>
-              ) : (
-                acceptedPeers.map((peer) => {
-                  const key = makePairKey(currentUser?.id, peer.id)
-                  const thread = messages.filter((m) => m.pairKey === key)
-                  const lastMsg = thread[thread.length - 1]
-                  const unread = thread.filter(
-                    (m) => m.senderId !== currentUser?.id && !m.readBy?.includes(currentUser?.id)
-                  ).length
-                  const active = peer.id === activePeerId
-                  return (
-                    <button
-                      key={peer.id}
-                      type="button"
-                      onClick={() => setActivePeerId(peer.id)}
-                      className={`w-full text-left p-4 flex items-center gap-3 transition-colors cursor-pointer ${
-                        active ? 'bg-ocean/10 dark:bg-cyan/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                      }`}
-                    >
-                      <Avatar profile={peer} size={42} showRing={false} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{peer.name}</p>
-                          {unread > 0 && (
-                            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-fire text-white text-[10px] font-bold flex items-center justify-center">
-                              {unread}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          {lastMsg ? lastMsg.text : 'Say hello and break the ice!'}
-                        </p>
-                      </div>
-                    </button>
-                  )
-                })
-              )}
+      <div className="surface-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
+        {/* Connected students sidebar */}
+        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-100 dark:border-slate-800 flex flex-col">
+          <div className="p-3.5 border-b border-slate-100 dark:border-slate-800">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search connected students…"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs"
+              />
             </div>
           </div>
 
-          {/* Active Chat Area */}
-          <div className="lg:col-span-8 flex flex-col">
-            {!activePeer ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-slate-400 gap-2">
-                <MessageSquare className="w-10 h-10 opacity-40" />
-                <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Select a mutual match to start chatting</p>
-                <p className="text-xs">Try switching to Kabir Sharma (already connected) or accepting Diya Menon&apos;s request.</p>
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
+            {loadingList ? (
+              <p className="p-6 text-center text-xs text-slate-500">Loading connections…</p>
+            ) : filteredConversations.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-500 space-y-3">
+                <Lock className="w-6 h-6 mx-auto opacity-40" />
+                <p>Chat unlocks after you and another student both accept a connect request.</p>
+                <button
+                  type="button"
+                  onClick={() => navigate('matches')}
+                  className="px-4 py-2 rounded-xl font-bold btn-water cursor-pointer"
+                >
+                  Browse Matches
+                </button>
               </div>
             ) : (
-              <>
-                <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <Avatar profile={activePeer} size={40} />
-                    <div>
-                      <p className="font-display font-bold text-sm text-slate-900 dark:text-white">{activePeer.name}</p>
-                      <p className="text-[11px] text-slate-500">{activePeer.locality} · Simulated demo chat</p>
+              filteredConversations.map(({ conn, peer }) => {
+                const active = conn.id === activeConnectionId
+                return (
+                  <button
+                    key={conn.id}
+                    type="button"
+                    onClick={() => setActiveConnectionId(conn.id)}
+                    className={`w-full text-left p-4 flex items-center gap-3 transition-colors cursor-pointer ${
+                      active ? 'bg-ocean/10 dark:bg-cyan/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    }`}
+                  >
+                    {peer.avatar_url ? (
+                      <img
+                        src={peer.avatar_url}
+                        alt={peer.display_name || 'Student'}
+                        className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-ocean/15 text-ocean dark:text-cyan flex items-center justify-center shrink-0">
+                        <UserRound className="w-5 h-5" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {peer.display_name || 'SRM Student'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Connected · Live chat
+                      </p>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => blockUser(activePeer.id)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-sunset hover:bg-sunset/10 cursor-pointer"
-                      title="Block user"
-                      aria-label="Block user"
-                    >
-                      <Ban className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        submitReport({
-                          targetType: 'profile',
-                          targetId: activePeer.id,
-                          targetTitle: activePeer.name,
-                          reason: 'Reported from chat conversation',
-                        })
-                      }
-                      className="p-2 rounded-xl text-slate-400 hover:text-fire hover:bg-fire/10 cursor-pointer"
-                      title="Report user"
-                      aria-label="Report user"
-                    >
-                      <Flag className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </div>
 
-                {/* Messages stream */}
-                <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50/50 dark:bg-navy/30">
-                  {activeMessages.map((m) => {
-                    const isMe = m.senderId === currentUser?.id
+        {/* Active chat thread */}
+        <div className="lg:col-span-8 flex flex-col">
+          {!activeItem ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-slate-400 gap-2">
+              <MessageSquare className="w-10 h-10 opacity-40" />
+              <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                Select a connected student to start chatting
+              </p>
+              <p className="text-xs max-w-sm">
+                Messages appear in real time for both of you as soon as you hit Send.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+                {activeItem.peer.avatar_url ? (
+                  <img
+                    src={activeItem.peer.avatar_url}
+                    alt={activeItem.peer.display_name || 'Student'}
+                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-ocean/15 text-ocean dark:text-cyan flex items-center justify-center shrink-0">
+                    <UserRound className="w-5 h-5" />
+                  </div>
+                )}
+                <div>
+                  <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                    {activeItem.peer.display_name || 'SRM Student'}
+                  </p>
+                  <p className="text-[11px] text-teal-600 dark:text-aqua font-semibold">
+                    Live Supabase chat
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50/50 dark:bg-navy/30 max-h-[420px]">
+                {loadingMessages ? (
+                  <p className="text-center text-xs text-slate-500 py-8">Loading messages…</p>
+                ) : messages.length === 0 ? (
+                  <p className="text-center text-xs text-slate-500 py-8">
+                    No messages yet — say hi to {activeItem.peer.display_name || 'your match'}!
+                  </p>
+                ) : (
+                  messages.map((m) => {
+                    const isMe = m.sender_id === userId
                     return (
                       <div key={m.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                         <div
-                          className={`max-w-[82%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
+                          className={`max-w-[82%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words ${
                             isMe
                               ? 'bg-ocean text-white rounded-br-md'
                               : 'bg-white dark:bg-navy-card text-slate-800 dark:text-slate-100 border border-slate-200/70 dark:border-slate-700 rounded-bl-md'
                           }`}
                         >
-                          {m.text}
+                          {m.body}
                         </div>
                         <span className="text-[10px] text-slate-400 mt-1 px-1">
-                          {formatClockTime(m.timestamp)}{m.simulated ? ' · Simulated reply' : ''}
+                          {formatClockTime(m.created_at)}
                         </span>
                       </div>
                     )
-                  })}
-                </div>
-
-                {/* Personalized starters */}
-                {activeInsight?.starters?.length > 0 && (
-                  <div className="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 bg-white/70 dark:bg-navy-soft space-y-1.5">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-lavender flex items-center gap-1">
-                      <Sparkles className="w-3 h-3" /> Simulated AI conversation starters
-                    </p>
-                    <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-                      {activeInsight.starters.map((s, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setDraft(s)}
-                          className="shrink-0 max-w-xs truncate px-3 py-1.5 rounded-full text-[11px] font-medium bg-lavender/12 text-slate-700 dark:text-slate-200 hover:bg-lavender/25 transition-colors cursor-pointer"
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  })
                 )}
+                <div ref={bottomRef} />
+              </div>
 
-                {/* Composer */}
-                <form onSubmit={handleSend} className="p-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    placeholder={`Message ${activePeer.name.split(' ')[0]}...`}
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                  />
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer"
-                  >
-                    <Send className="w-4 h-4" />
-                    Send
-                  </button>
-                </form>
-              </>
-            )}
-          </div>
+              <form onSubmit={handleSend} className="p-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                <input
+                  type="text"
+                  maxLength={1000}
+                  value={draft}
+                  disabled={sending || Boolean(error)}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={`Message ${activeItem.peer.display_name || 'your match'}…`}
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={!draft.trim() || sending || Boolean(error)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer disabled:opacity-50"
+                >
+                  <Send className="w-4 h-4" />
+                  {sending ? 'Sending…' : 'Send'}
+                </button>
+              </form>
+            </>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }
