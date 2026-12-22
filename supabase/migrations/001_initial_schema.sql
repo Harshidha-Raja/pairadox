@@ -1,5 +1,3 @@
-sql
-```sql
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default 'New student',
@@ -23,12 +21,7 @@ create policy "insert own profile"
 create policy "update own profile"
   on public.profiles for update to authenticated
   using (id = auth.uid()) with check (id = auth.uid());
-```
 
-
-
-sql
-```sql
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -45,10 +38,7 @@ $$;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
-```
 
-sql
-```sql
 create or replace function public.enforce_srm_email()
 returns trigger
 language plpgsql
@@ -66,4 +56,3 @@ $$;
 create trigger enforce_srm_email_trigger
   before insert on auth.users
   for each row execute function public.enforce_srm_email();
-```
