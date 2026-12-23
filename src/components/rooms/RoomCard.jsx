@@ -1,239 +1,203 @@
-import { roomDescription } from '../../i18n/demoCopy'
+import { Bookmark, Clock, MapPin, UserRound } from 'lucide-react'
 import { useLanguage } from '../../i18n/useLanguage'
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import {
-  Bath,
-  Bookmark,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Edit3,
-  MapPin,
-  ShieldCheck,
-  Snowflake,
-  Utensils,
-  Wifi,
-} from 'lucide-react'
-import { useApp } from '../../context/AppContext'
 import { useRoomPhotos } from '../../hooks/useRoomPhotos'
-import { formatINR } from '../../services/format'
-import { RoomSummary } from './RoomFeedback'
+import {
+  buildPosterCompatibility,
+  formatListingRent,
+  formatShortDate,
+  getCardMetaLine,
+  getFirstName,
+  getPrimaryCardBadge,
+} from './listingUtils'
 
-export function RoomCard({ room, onOpenDetail, onEdit }) {
+export function RoomCardSkeleton() {
+  return (
+    <div className="paper-card overflow-hidden flex flex-col">
+      <div className="room-skeleton aspect-[4/3] w-full !rounded-none" />
+      <div className="p-4 space-y-2.5">
+        <div className="room-skeleton h-6 w-2/3" />
+        <div className="room-skeleton h-4 w-5/6" />
+        <div className="room-skeleton h-4 w-3/4" />
+        <div className="room-skeleton h-4 w-1/2" />
+      </div>
+    </div>
+  )
+}
+
+export function RoomCard({
+  room,
+  isSaved = false,
+  onToggleSave,
+  onOpenDetail,
+  posterProfile = null,
+  viewerProfile = null,
+}) {
   const { tr } = useLanguage()
-  const { savedRoomIds, toggleSaveRoom, currentUser, toggleRoomFilled } = useApp()
-  const [slide, setSlide] = useState(0)
-
   const { photos, source } = useRoomPhotos(room)
-  const activeSlide = slide % photos.length
-  const currentPhoto = photos[activeSlide]
-  const isSaved = savedRoomIds.includes(room.id)
-  const isOwner = room.postedById === currentUser?.id
+  const cover = photos[0]
+  const rent = formatListingRent(room, tr)
+  const badgeLabel = getPrimaryCardBadge(room, tr)
+  const metaLine = getCardMetaLine(room, tr)
+  const availableLabel = formatShortDate(room.moveInAvailable)
 
-  const nextSlide = (e) => {
-    e.stopPropagation()
-    setSlide((s) => (s + 1) % photos.length)
-  }
-  const prevSlide = (e) => {
-    e.stopPropagation()
-    setSlide((s) => (s - 1 + photos.length) % photos.length)
-  }
+  const isRoom = room.listingKind === 'room'
+  const compat = isRoom && posterProfile
+    ? buildPosterCompatibility(viewerProfile, posterProfile)
+    : { score: null }
+
+  const providerLabel = room.providerType === 'broker'
+    ? tr('Listed by broker')
+    : room.providerType === 'manager'
+      ? tr('Listed by manager')
+      : tr('Listed by owner')
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="paper-card overflow-hidden flex flex-col h-full group cursor-pointer"
-      onClick={e => { if (!e.target.closest('button, a')) onOpenDetail?.(room) }}
+    <article
+      className="room-card-compact group"
+      onClick={(e) => {
+        if (!e.target.closest('button, a')) onOpenDetail?.(room)
+      }}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpenDetail?.(room)
+        }
+      }}
+      aria-label={room.title}
     >
-      {/* Image Carousel */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden" style={{ background: 'var(--surface-2)' }}>
+      {/* 4:3 Photo with max ONE sticker-badge + bookmark */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden" style={{ background: 'var(--surface-2)' }}>
         <img
-          src={currentPhoto.src}
-          alt={tr(`${room.title} photo ${activeSlide + 1}`)}
-          className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${room.isFilled ? 'grayscale opacity-75' : ''}`}
+          src={cover.src}
+          alt={room.title}
+          className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${room.isFilled ? 'grayscale opacity-75' : ''}`}
           loading="lazy"
         />
-        {source === 'google' && currentPhoto.attribution && (
+
+        {badgeLabel && (
+          <span
+            className="sticker-badge absolute top-3 left-3 text-[13px] px-3 py-1"
+            style={{
+              '--tilt': '-2deg',
+              background: room.isFilled ? 'var(--ink)' : 'var(--yellow)',
+              color: room.isFilled ? 'var(--cream)' : 'var(--ink)',
+            }}
+          >
+            {badgeLabel}
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleSave?.(room)
+          }}
+          className="room-card-bookmark absolute top-3 right-3"
+          style={
+            isSaved
+              ? { background: 'var(--pink)', color: 'var(--ink)' }
+              : { background: 'var(--cream)', color: 'var(--ink)' }
+          }
+          aria-label={tr(isSaved ? 'Remove saved listing' : 'Save listing')}
+          aria-pressed={isSaved}
+        >
+          <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} />
+        </button>
+
+        {source === 'google' && cover.attribution && (
           <a
-            href={currentPhoto.attributionUrl || currentPhoto.googleMapsUrl || room.googleMapsUrl}
+            href={cover.attributionUrl || cover.googleMapsUrl || room.googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="absolute bottom-2 right-2 z-10 px-2 py-0.5 rounded-full text-[9px] font-bold"
+            className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-bold"
             style={{ background: 'var(--ink)', color: 'var(--cream)', border: '1px solid var(--cream)' }}
           >
-            {tr('Photo:')} {currentPhoto.attribution} · Google
+            {cover.attribution} · Google
           </a>
         )}
-
-        {/* Top badges */}
-        <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            <span
-              className="sticker-badge text-[11px]"
-              style={{
-                '--tilt': '-2deg',
-                background: room.isFilled ? 'var(--ink)' : 'var(--yellow)',
-                color: room.isFilled ? 'var(--cream)' : 'var(--ink)',
-              }}
-            >
-              {tr(room.isFilled
-                ? 'Filled'
-                : `${room.availableBeds} bed${room.availableBeds > 1 ? 's' : ''} open`)}
-            </span>
-            {room.guardianApproved && (
-              <span
-                className="sticker-badge text-[10px]"
-                style={{ '--tilt': '1.5deg', background: 'var(--pink)', color: 'var(--ink)' }}
-              >
-                <ShieldCheck className="w-3 h-3" /> {tr("Guardian-Approved")}
-              </span>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              toggleSaveRoom(room.id)
-            }}
-            className="p-2 rounded-full border-2 cursor-pointer"
-            style={
-              isSaved
-                ? { background: 'var(--pink)', color: 'var(--ink)', borderColor: 'var(--cream)' }
-                : { background: 'var(--cream)', color: 'var(--ink)', borderColor: 'var(--ink)' }
-            }
-            aria-label={tr(isSaved ? 'Remove saved room' : 'Save room')}
-          >
-            <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
-          </button>
-        </div>
-
-        {/* Carousel arrows */}
-        {photos.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={prevSlide}
-              className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
-              style={{ background: 'var(--ink)', color: 'var(--cream)' }}
-              aria-label={tr("Previous photo")}
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={nextSlide}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
-              style={{ background: 'var(--ink)', color: 'var(--cream)' }}
-              aria-label={tr("Next photo")}
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5">
-              {photos.map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`h-1.5 rounded-full transition-all ${idx === activeSlide ? 'w-5' : 'w-1.5 opacity-60'}`}
-                  style={{ background: 'var(--cream)' }}
-                />
-              ))}
-            </div>
-          </>
-        )}
       </div>
 
-      {/* Content */}
-      <div className="p-5 flex-1 flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--pink)' }}>
-              {tr(room.propertyType)} · {tr(room.roomType)}
-            </p>
-            <h3 className="font-display font-extrabold text-lg leading-snug truncate mt-0.5" style={{ color: 'var(--text)' }}>
-              {room.title}
-            </h3>
-          </div>
-          <div className="text-right shrink-0">
-            <p className="font-display font-extrabold text-lg leading-none" style={{ color: 'var(--pink)' }}>
-              {formatINR(room.monthlyRent)}
-            </p>
-            <p className="text-[10px] font-medium mt-0.5" style={{ color: 'var(--text-muted)' }}>{tr("per person/mo")}</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--text-muted)' }}>
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} />
-            {tr(room.locality)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" />
-            ~{room.commuteMins} {tr("min to campus")}
-          </span>
-        </div>
-
-        <p className="text-xs line-clamp-2 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          {roomDescription(room, tr)}
+      {/* Strict max 4 text lines */}
+      <div className="p-4 flex flex-col gap-1.5 flex-1">
+        {/* Line 1: Rent */}
+        <p className="font-display font-extrabold text-xl leading-tight truncate" style={{ color: 'var(--pink)' }}>
+          {rent.main}
+          {rent.unit && (
+            <span className="font-sans text-[13px] font-semibold ml-1" style={{ color: 'var(--text-muted)' }}>
+              {rent.unit}
+            </span>
+          )}
         </p>
 
-        {/* Amenity pills */}
-        <div className="flex flex-wrap gap-1.5 text-[11px] font-medium">
-          {room.wifi && (
-            <span className="chip text-[11px] py-0.5 px-2.5">
-              <Wifi className="w-3 h-3" style={{ color: 'var(--pink)' }} /> {tr("Wi-Fi")}
-            </span>
-          )}
-          {room.ac && (
-            <span className="chip text-[11px] py-0.5 px-2.5">
-              <Snowflake className="w-3 h-3" style={{ color: 'var(--yellow)' }} /> {tr("AC")}
-            </span>
-          )}
-          {room.kitchen && (
-            <span className="chip text-[11px] py-0.5 px-2.5">
-              <Utensils className="w-3 h-3" style={{ color: 'var(--pink)' }} /> {tr("Kitchen")}
-            </span>
-          )}
-          {room.attachedBath && (
-            <span className="chip text-[11px] py-0.5 px-2.5">
-              <Bath className="w-3 h-3" style={{ color: 'var(--text-muted)' }} /> {tr("Attached Bath")}
-            </span>
-          )}
-        </div>
+        {/* Line 2: Title (1 line truncated) */}
+        <h3 className="font-display font-extrabold text-base leading-snug truncate" style={{ color: 'var(--text)' }}>
+          {room.title}
+        </h3>
 
-        <RoomSummary room={room} />
-        {/* Footer actions */}
-        <div className="mt-auto pt-3 border-t flex items-center gap-2" style={{ borderColor: 'var(--line)' }}>
-          <button
-            type="button"
-            onClick={() => onOpenDetail?.(room)}
-            className="btn-seal flex-1 py-2 text-xs cursor-pointer"
-          >
-            {tr("Details, map & reviews")}
-          </button>
-          {isOwner && (
-            <button
-              type="button"
-              onClick={() => onEdit?.(room)}
-              className="btn-outline p-2 cursor-pointer"
-              aria-label={tr("Edit listing")}
-            >
-              <Edit3 className="w-4 h-4" />
-            </button>
+        {/* Line 3: Muted meta */}
+        <p className="text-[13px] truncate" style={{ color: 'var(--text-muted)' }}>
+          {metaLine || tr(room.propertyType)}
+        </p>
+
+        {/* Line 4: Locality + minutes + available from */}
+        <p className="text-[13px] flex items-center gap-1.5 truncate" style={{ color: 'var(--text-muted)' }}>
+          <MapPin size={14} className="shrink-0" style={{ color: 'var(--pink)' }} />
+          <span className="truncate">
+            {tr(room.locality)}
+            {room.commuteMins != null ? ` · ${room.commuteMins} min` : ''}
+            {availableLabel ? ` · ${availableLabel}` : ''}
+          </span>
+        </p>
+
+        {/* Footer row: Rooms poster + compatibility OR Flats listed-by */}
+        <div
+          className="mt-auto pt-2.5 flex items-center justify-between gap-2 border-t"
+          style={{ borderColor: 'var(--line)' }}
+        >
+          {isRoom ? (
+            posterProfile ? (
+              <>
+                <span className="inline-flex items-center gap-2 min-w-0 text-[13px] font-bold" style={{ color: 'var(--text)' }}>
+                  {posterProfile.avatar_url ? (
+                    <img
+                      src={posterProfile.avatar_url}
+                      alt=""
+                      className="w-7 h-7 rounded-full object-cover border shrink-0"
+                      style={{ borderColor: 'var(--cream)' }}
+                    />
+                  ) : (
+                    <span
+                      className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                      style={{ background: 'var(--surface-2)', color: 'var(--text-muted)' }}
+                    >
+                      <UserRound size={14} />
+                    </span>
+                  )}
+                  <span className="truncate">{getFirstName(posterProfile.display_name)}</span>
+                </span>
+                {compat.score !== null && (
+                  <span className="score-badge text-[13px] px-2.5 py-0.5 shrink-0" style={{ '--tilt': '-4deg' }}>
+                    {compat.score}%
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="text-[13px] inline-flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
+                <Clock size={14} />
+                {room.isDemo ? tr('Sample room listing') : tr('Student room')}
+              </span>
+            )
+          ) : (
+            <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              {providerLabel}
+            </span>
           )}
-          <button
-            type="button"
-            onClick={() => toggleRoomFilled(room.id)}
-            className="btn-outline px-3 py-2 text-[11px] cursor-pointer"
-            title={tr("Vacancy tracking toggle")}
-          >
-            {tr(room.isFilled ? 'Reopen' : 'Mark Filled')}
-          </button>
         </div>
       </div>
-    </motion.article>
+    </article>
   )
 }

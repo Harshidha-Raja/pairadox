@@ -31,6 +31,9 @@ import { SettingsPage } from './pages/SettingsPage'
 import { ModerationPage } from './pages/ModerationPage'
 
 const RoomsPage = lazy(() => import('./pages/RoomsPage').then(module => ({ default: module.RoomsPage })))
+const MyListingsPage = lazy(() => import('./pages/MyListingsPage').then(module => ({ default: module.MyListingsPage })))
+const AdminListingsPage = lazy(() => import('./pages/AdminListingsPage').then(module => ({ default: module.AdminListingsPage })))
+const SubmitPropertyPage = lazy(() => import('./pages/SubmitPropertyPage').then(module => ({ default: module.SubmitPropertyPage })))
 
 function PageRouter() {
   const { tr } = useLanguage()
@@ -47,6 +50,9 @@ function PageRouter() {
     explore: ExplorePage,
     compare: ComparePage,
     rooms: RoomsPage,
+    'my-listings': MyListingsPage,
+    'admin-listings': AdminListingsPage,
+    submit: SubmitPropertyPage,
     calculator: CalculatorPage,
     messages: MessagesPage,
     living: LivingPage,
@@ -55,7 +61,7 @@ function PageRouter() {
     moderation: ModerationPage,
   }
 
-  const protectedRoutes = new Set(['quiz', 'matches', 'requests', 'messages'])
+  const protectedRoutes = new Set(['quiz', 'matches', 'requests', 'messages', 'my-listings', 'admin-listings'])
   const ActivePage = pages[route] || LandingPage
 
   return (
@@ -84,10 +90,24 @@ function PageRouter() {
 
 function SessionView() {
   const { user, profile, authLoading, profileLoading } = useAuth()
-  const { navigate } = useApp()
+  const { navigate, route } = useApp()
   const { tr } = useLanguage()
   // Track mandatory first-time fridge onboarding so auto-saving sticker #1 doesn't exit early.
   const [onboardingQuizFor, setOnboardingQuizFor] = useState(null)
+
+  // Public invite-only landlord/broker submission route (no SRM login required).
+  if (route === 'submit') {
+    return (
+      <>
+        <LoginHeader />
+        <main className="flex-1">
+          <Suspense fallback={<p className="p-8 text-center">{tr('Loading form…')}</p>}>
+            <SubmitPropertyPage />
+          </Suspense>
+        </main>
+      </>
+    )
+  }
 
   if (authLoading || profileLoading) return <p role="status" className="p-8 text-center">{tr('Checking your login session…')}</p>
   if (!user) {

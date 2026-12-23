@@ -1,7 +1,8 @@
 import { useLanguage } from '../i18n/useLanguage'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Calculator, RotateCcw, Users } from 'lucide-react'
+import { useApp } from '../context/AppContext'
 import { formatINR } from '../services/format'
 
 const PRESETS = [
@@ -21,8 +22,22 @@ const SEGMENTS = [
 
 export function CalculatorPage() {
   const { tr } = useLanguage()
-  const [values, setValues] = useState(PRESETS[1])
+  const { calcPrefill, clearCalcPrefill } = useApp()
+  const [values, setValues] = useState(() =>
+    calcPrefill
+      ? {
+          ...PRESETS[1],
+          rent: Number(calcPrefill.rent ?? PRESETS[1].rent),
+          deposit: Number(calcPrefill.deposit ?? PRESETS[1].deposit),
+          roommates: Math.max(1, Number(calcPrefill.roommates ?? PRESETS[1].roommates)),
+        }
+      : PRESETS[1]
+  )
   const [hoveredKey, setHoveredKey] = useState(null)
+
+  useEffect(() => {
+    if (calcPrefill) clearCalcPrefill?.()
+  }, [calcPrefill, clearCalcPrefill])
 
   const stats = useMemo(() => {
     const monthlyTotal =

@@ -2,10 +2,11 @@ import { LanguageSwitch } from '../../i18n/LanguageProvider'
 import { useLanguage } from '../../i18n/useLanguage'
 import { useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, Sun, Moon, ChevronDown, UserRound, LogIn, LayoutDashboard, Settings, Users, Calculator, Home, Shield, ListChecks, LogOut } from 'lucide-react'
+import { Bell, Sun, Moon, ChevronDown, UserRound, LogIn, LayoutDashboard, Settings, Users, Calculator, Home, Shield, ShieldCheck, ListChecks, LogOut, Building2 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { fetchMyConnections } from '../../lib/connections'
+import { checkIsAdmin } from '../../lib/listings'
 import { getFriendlyAuthError } from '../../lib/authHelpers'
 import { Avatar } from '../ui/Avatar'
 import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
@@ -21,6 +22,7 @@ const links = [
 ]
 const menu = [
   ['quiz','My fridge',ListChecks],
+  ['my-listings','My listings',Building2],
   ['calculator','Split bills',Calculator],
   ['dashboard','My dashboard',LayoutDashboard],
   ['profile','Edit profile',UserRound],
@@ -37,8 +39,18 @@ export function Navbar() {
   const { user, displayName, avatarUrl, signOut } = useAuth()
   const [open,setOpen] = useState(false)
   const [livePendingRequests, setLivePendingRequests] = useState(0)
+  const [isAdmin, setIsAdmin] = useState(false)
   const wrap = useRef(null)
   const trigger = useRef(null)
+
+  useEffect(() => {
+    if (!user?.id) return
+    let active = true
+    checkIsAdmin().then(({ isAdmin: ok }) => {
+      if (active) setIsAdmin(Boolean(ok))
+    }).catch(() => {})
+    return () => { active = false }
+  }, [user?.id])
 
   // Check real Supabase incoming pending requests so the pink dot stays accurate.
   useEffect(() => {
@@ -98,6 +110,9 @@ export function Navbar() {
           <AnimatePresence>{open && <motion.div className="account-panel" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-6}}>
             <strong>{user ? displayName : tr('Guest')}</strong>
             {menu.map(([id,name,Icon])=><button key={id} onClick={()=>go(id)}><Icon size={17}/>{tr(name)}</button>)}
+            {user && isAdmin && (
+              <button onClick={()=>go('admin-listings')}><ShieldCheck size={17}/>{tr('Admin')}</button>
+            )}
             <div className="my-2 pt-2 border-t flex items-center justify-between gap-2 px-3" style={{ borderColor: 'var(--line)' }}>
               <button
                 type="button"

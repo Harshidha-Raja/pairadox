@@ -34,6 +34,9 @@ const VALID_ROUTES = new Set([
   'explore',
   'compare',
   'rooms',
+  'my-listings',
+  'admin-listings',
+  'submit',
   'calculator',
   'messages',
   'living',
@@ -63,7 +66,7 @@ function buildSeedState() {
     messages: INITIAL_MESSAGES,
     notifications: INITIAL_NOTIFICATIONS,
     savedProfileIds: ['u-meera', 'u-rohan'],
-    savedRoomIds: ['srm_flat_007', 'srm_pg_006'],
+    savedRoomIds: [],
     recentlyViewedIds: ['u-rohan', 'u-devansh', 'u-meera'],
     savedSearches: [
       { id: 'ss-1', query: 'Quiet roommate near SRM under ₹7500', createdAt: '2026-12-20T12:00:00Z' },
@@ -88,6 +91,7 @@ export function AppProvider({ children }) {
   const [theme, setTheme] = useState(loadThemePreference)
   const [route, setRoute] = useState(getInitialRoute)
   const [pendingSmartQuery, setPendingSmartQuery] = useState('')
+  const [calcPrefill, setCalcPrefill] = useState(null)
   const [thread,setThread]=useState(null)
   const [pendingIntent,setPendingIntent] = useState(null)
   const [toasts, setToasts] = useState([])
@@ -140,7 +144,7 @@ export function AppProvider({ children }) {
       })
       const savedRoomIds = Array.isArray(persisted.savedRoomIds)
         ? persisted.savedRoomIds.filter(id => !LEGACY_ROOM_IDS.includes(id))
-        : ['srm_flat_007', 'srm_pg_006']
+        : []
       return { ...buildSeedState(), ...persisted, profiles, rooms, savedRoomIds }
     }
     return buildSeedState()
@@ -200,8 +204,17 @@ export function AppProvider({ children }) {
     if (!VALID_ROUTES.has(nextRoute)) return
     setThread(options.thread || null)
     if(options.intent) setPendingIntent(options.intent)
+    if (options.calcPrefill) {
+      setCalcPrefill(options.calcPrefill)
+    }
     setRoute(nextRoute)
-    const targetHash = nextRoute === 'landing' ? '#/' : `#/${nextRoute}`
+    const baseHash = nextRoute === 'landing' ? '#/' : `#/${nextRoute}`
+    const targetHash = nextRoute === 'rooms' && options.roomId
+      ? `${baseHash}?${new URLSearchParams({
+          ...(options.roomKind ? { type: options.roomKind === 'flat' ? 'flats' : 'rooms' } : {}),
+          room: options.roomId,
+        }).toString()}`
+      : baseHash
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash
     }
@@ -869,6 +882,8 @@ export function AppProvider({ children }) {
     thread,
     pendingSmartQuery,
     setPendingSmartQuery,
+    calcPrefill,
+    clearCalcPrefill: () => setCalcPrefill(null),
     toasts,
     showToast,
     dismissToast,
