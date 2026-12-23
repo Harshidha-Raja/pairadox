@@ -52,7 +52,9 @@ function PageRouter() {
     rooms: RoomsPage,
     'my-listings': MyListingsPage,
     'admin-listings': AdminListingsPage,
+    'admin/listings': AdminListingsPage,
     submit: SubmitPropertyPage,
+    'list-property': SubmitPropertyPage,
     calculator: CalculatorPage,
     messages: MessagesPage,
     living: LivingPage,
@@ -61,7 +63,7 @@ function PageRouter() {
     moderation: ModerationPage,
   }
 
-  const protectedRoutes = new Set(['quiz', 'matches', 'requests', 'messages', 'my-listings', 'admin-listings'])
+  const protectedRoutes = new Set(['quiz', 'matches', 'requests', 'messages', 'my-listings', 'admin-listings', 'admin/listings'])
   const ActivePage = pages[route] || LandingPage
 
   return (
@@ -96,7 +98,7 @@ function SessionView() {
   const [onboardingQuizFor, setOnboardingQuizFor] = useState(null)
 
   // Public invite-only landlord/broker submission route (no SRM login required).
-  if (route === 'submit') {
+  if (route === 'submit' || route === 'list-property') {
     return (
       <>
         <LoginHeader />

@@ -22,6 +22,32 @@ export function isValidPhoneNumber(cleaned) {
   return !cleaned || PHONE_PATTERN.test(cleaned)
 }
 
+/**
+ * Normalizes a 10-digit Indian phone number (with optional +91 / 91 / 0 prefix)
+ * to "+91XXXXXXXXXX". Returns null when invalid, or '' when blank.
+ */
+export function normalizeIndianPhone(raw) {
+  const str = String(raw || '').trim()
+  if (!str) return ''
+  let digits = str.replace(/\D/g, '')
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2)
+  else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1)
+  if (!/^[6-9]\d{9}$/.test(digits)) return null
+  return `+91${digits}`
+}
+
+/**
+ * Checks whether an invite code is currently live (unused and not expired).
+ */
+export async function checkInviteCode(code) {
+  if (!supabase || !code || !/^[A-Za-z0-9_-]{24,64}$/.test(code)) {
+    return { valid: false, error: null }
+  }
+  const { data, error } = await supabase.rpc('is_valid_submission_invite', { p_code: code })
+  if (error) return { valid: false, error }
+  return { valid: Boolean(data), error: null }
+}
+
 export function getFriendlyListingError(error) {
   const msg = (error?.message || '').toLowerCase()
   if (msg.includes('row-level security') || msg.includes('42501') || msg.includes('permission denied')) {
@@ -132,7 +158,7 @@ export async function fetchContact(listingId) {
   if (!supabase) return { data: null, error: new Error(supabaseConfigError) }
   return supabase
     .from('listing_contacts')
-    .select('listing_id, phone, whatsapp, updated_at')
+    .select('listing_id, phone, whatsapp, email, updated_at')
     .eq('listing_id', listingId)
     .maybeSingle()
 }
@@ -188,11 +214,17 @@ export async function updateListing(listingId, payload) {
     .single()
 }
 
-export async function setListingStatus(listingId, status) {
+export async function setListingStatus(listingId, status, rejectionReason = undefined) {
   if (!supabase) return { data: null, error: new Error(supabaseConfigError) }
+  const patch = { status }
+  if (rejectionReason !== undefined) {
+    patch.rejection_reason = rejectionReason?.trim() || null
+  } else if (status === 'active') {
+    patch.rejection_reason = null
+  }
   return supabase
     .from('listings')
-    .update({ status })
+    .update(patch)
     .eq('id', listingId)
     .select('*')
     .single()
@@ -239,12 +271,12 @@ export async function uploadListingPhoto({ file, userId, inviteCode }) {
  */
 export async function submitProperty(payload) {
   if (!supabase) return { data: null, error: new Error(supabaseConfigError) }
-  const cleanedPhone = cleanPhoneNumber(payload.phone)
-  const cleanedWhatsapp = cleanPhoneNumber(payload.whatsapp)
-  if (!isValidPhoneNumber(cleanedPhone) || !isValidPhoneNumber(cleanedWhatsapp)) {
-    return { data: null, error: new Error('Enter a valid phone or WhatsApp number (10–13 digits, optional leading +).') }
+  const normalizedPhone = normalizeIndianPhone(payload.phone)
+  const normalizedWhatsapp = normalizeIndianPhone(payload.whatsapp)
+  if (normalizedPhone === null || normalizedWhatsapp === null) {
+    return { data: null, error: new Error('Enter valid 10-digit Indian phone numbers.') }
   }
-  if (!cleanedPhone && !cleanedWhatsapp) {
+  if (!normalizedPhone && !normalizedWhatsapp) {
     return { data: null, error: new Error('Enter at least one phone or WhatsApp number.') }
   }
   return supabase.rpc('submit_property', {
@@ -253,8 +285,9 @@ export async function submitProperty(payload) {
     p_locality: payload.locality,
     p_provider_name: payload.providerName,
     p_provider_type: payload.providerType,
-    p_phone: cleanedPhone || cleanedWhatsapp,
-    p_whatsapp: cleanedWhatsapp || cleanedPhone,
+    p_phone: normalizedPhone || normalizedWhatsapp,
+    p_whatsapp: normalizedWhatsapp || normalizedPhone,
+    p_email: payload.email?.trim() || null,
     p_rent_type: payload.rentType || 'contact',
     p_monthly_rent: payload.monthlyRent != null && payload.monthlyRent !== '' ? Number(payload.monthlyRent) : null,
     p_total_rent: payload.totalRent != null && payload.totalRent !== '' ? Number(payload.totalRent) : null,
@@ -265,6 +298,7 @@ export async function submitProperty(payload) {
     p_gender_policy: payload.genderPolicy || null,
     p_move_in_available: payload.moveInAvailable || null,
     p_public_landmark: payload.publicLandmark || null,
+    p_address: payload.address?.trim() || null,
     p_description: payload.description || null,
     p_amenities: Array.isArray(payload.amenities) ? payload.amenities : [],
     p_image_paths: Array.isArray(payload.imagePaths) ? payload.imagePaths : [],

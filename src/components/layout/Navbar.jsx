@@ -111,7 +111,7 @@ export function Navbar() {
             <strong>{user ? displayName : tr('Guest')}</strong>
             {menu.map(([id,name,Icon])=><button key={id} onClick={()=>go(id)}><Icon size={17}/>{tr(name)}</button>)}
             {user && isAdmin && (
-              <button onClick={()=>go('admin-listings')}><ShieldCheck size={17}/>{tr('Admin')}</button>
+              <button onClick={()=>go('admin/listings')}><ShieldCheck size={17}/>{tr('Admin')}</button>
             )}
             <div className="my-2 pt-2 border-t flex items-center justify-between gap-2 px-3" style={{ borderColor: 'var(--line)' }}>
               <button

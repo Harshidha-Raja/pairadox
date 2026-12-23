@@ -93,6 +93,7 @@ export function normalizeListingRow(row) {
     imageSlots,
     providerName: row.provider_name || row.providerName || '',
     providerType: row.provider_type || row.providerType || '',
+    rejectionReason: row.rejection_reason || row.rejectionReason || '',
     createdAt: row.created_at || row.postedAt || '',
     updatedAt: row.updated_at || '',
   }
