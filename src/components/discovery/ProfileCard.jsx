@@ -23,6 +23,11 @@ export function ProfileCard({
   compatibility,
   view = 'grid',
   onViewProfile,
+  viewerOverride = null,
+  connectionOverride = undefined,
+  onConnectOverride = null,
+  showCompare = true,
+  sending = false,
 }) {
   const { tr } = useLanguage()
   const {
@@ -36,22 +41,47 @@ export function ProfileCard({
     navigate,
   } = useApp()
 
+  const viewer = viewerOverride || currentUser
   const isSaved = savedProfileIds.includes(profile.id)
   const isCompared = compareIds.includes(profile.id)
-  const req = getRequestWithUser(profile.id)
+  const req = connectionOverride !== undefined ? connectionOverride : getRequestWithUser(profile.id)
+  const isIncomingPending = Boolean(
+    req?.status === 'pending' &&
+    ((viewer?.id && req.receiver === viewer.id) || (req.fromId && req.fromId === profile.id))
+  )
   const score = compatibility?.percentage ?? 0
   const hasMustHaveConflict = (compatibility?.mustHaveConflicts?.length || 0) > 0
+  const hasBudget = Number.isFinite(profile.budgetMax) && profile.budgetMax > 0
+  const hasCommute = Number.isFinite(profile.commuteMins)
   // Deterministic tilt from profile ID so badges never jitter across renders
   const idHash = String(profile.id || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
   const badgeTilt = `${(idHash % 5) - 2}deg`
 
-  const requestButtonLabel = req
-    ? req.status === 'accepted'
-      ? 'Connected'
-      : req.status === 'pending'
-        ? 'Pending'
-        : 'Declined'
-    : 'Send Request'
+  const requestButtonLabel = sending
+    ? 'Sending…'
+    : req
+      ? req.status === 'accepted'
+        ? 'Connected'
+        : isIncomingPending
+          ? 'Review Request'
+          : req.status === 'pending'
+            ? 'Pending'
+            : 'Declined'
+      : 'Send Request'
+
+  const handleConnectClick = () => {
+    if (req?.status === 'accepted') {
+      navigate('messages', { thread: req.id || profile.id })
+    } else if (isIncomingPending) {
+      navigate('requests')
+    } else if (req?.status === 'pending') {
+      return
+    } else if (onConnectOverride) {
+      onConnectOverride(profile.id, profile.name)
+    } else {
+      sendMatchRequest(profile.id)
+    }
+  }
 
   // Build actual sticker image items from lifestyle answers, marking shared ones.
   const stickerItems = Object.entries(profile.lifestyle || {})
@@ -60,8 +90,13 @@ export function ProfileCard({
       questionId,
       value,
       label: tr(getOptionLabel(questionId, value)),
-      shared: Boolean(currentUser?.lifestyle?.[questionId] && currentUser.lifestyle[questionId] === value),
+      shared: Boolean(viewer?.lifestyle?.[questionId] && viewer.lifestyle[questionId] === value),
     }))
+
+  const subtitleLine = profile.isLiveProfile
+    ? [profile.course || 'SRM KTR', profile.locality ? tr(profile.locality) : null].filter(Boolean).join(' · ')
+    : [profile.college, profile.course].filter(Boolean).join(' · ')
+  const liveLangs = profile.languages?.length ? profile.languages.slice(0, 3).join(', ') : ''
 
   if (view === 'list') {
     return (
@@ -96,20 +131,37 @@ export function ProfileCard({
               )}
             </div>
             <p className="text-xs truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              {profile.college} · {profile.course}
+              {subtitleLine}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} />
-                {tr(profile.locality)}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" />
-                ~{profile.commuteMins} {tr("min")}
-              </span>
-              <span className="font-bold" style={{ color: 'var(--text)' }}>
-                {formatINR(profile.budgetMin)}–{formatINR(profile.budgetMax)}{tr("/mo")}
-              </span>
+              {profile.isLiveProfile ? (
+                <>
+                  {liveLangs && (
+                    <span className="truncate">{liveLangs}</span>
+                  )}
+                  <span className="font-bold" style={{ color: 'var(--text)' }}>
+                    {profile.stickerCount ?? stickerItems.length} {tr('stickers')}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} />
+                    {tr(profile.locality)}
+                  </span>
+                  {hasCommute && (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      ~{profile.commuteMins} {tr("min")}
+                    </span>
+                  )}
+                  {hasBudget && (
+                    <span className="font-bold" style={{ color: 'var(--text)' }}>
+                      {formatINR(profile.budgetMin)}–{formatINR(profile.budgetMax)}{tr("/mo")}
+                    </span>
+                  )}
+                </>
+              )}
             </div>
             <div className="mt-2">
               <StickerStrip items={stickerItems} max={5} />
@@ -129,15 +181,17 @@ export function ProfileCard({
             >
               <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
             </button>
-            <button
-              type="button"
-              onClick={() => toggleCompareProfile(profile.id)}
-              className={`p-2.5 rounded-full border-2 cursor-pointer ${isCompared ? '' : 'btn-outline'}`}
-              style={isCompared ? { background: 'var(--yellow-soft)', borderColor: 'var(--yellow)', color: 'var(--text)' } : undefined}
-              aria-label={tr(isCompared ? 'Remove from compare' : 'Add to compare')}
-            >
-              <GitCompareArrows className="w-4 h-4" />
-            </button>
+            {showCompare && (
+              <button
+                type="button"
+                onClick={() => toggleCompareProfile(profile.id)}
+                className={`p-2.5 rounded-full border-2 cursor-pointer ${isCompared ? '' : 'btn-outline'}`}
+                style={isCompared ? { background: 'var(--yellow-soft)', borderColor: 'var(--yellow)', color: 'var(--text)' } : undefined}
+                aria-label={tr(isCompared ? 'Remove from compare' : 'Add to compare')}
+              >
+                <GitCompareArrows className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onViewProfile?.(profile)}
@@ -147,8 +201,8 @@ export function ProfileCard({
             </button>
             <button
               type="button"
-              onClick={() => (req?.status === 'accepted' ? navigate('messages') : sendMatchRequest(profile.id))}
-              disabled={req?.status === 'pending' || req?.status === 'declined'}
+              onClick={handleConnectClick}
+              disabled={sending || (req?.status === 'pending' && !isIncomingPending) || req?.status === 'declined'}
               className="btn-seal px-3.5 py-2 text-xs cursor-pointer"
             >
               {tr(requestButtonLabel)}
@@ -175,10 +229,10 @@ export function ProfileCard({
               {profile.name}
             </h3>
             <p className="text-xs truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              {profile.college}
+              {profile.isLiveProfile ? (profile.course || tr('SRM KTR')) : profile.college}
             </p>
             <p className="text-[11px] font-medium truncate" style={{ color: 'var(--text-muted)' }}>
-              {profile.course}
+              {profile.isLiveProfile ? (profile.locality ? tr(profile.locality) : liveLangs) : profile.course}
             </p>
           </div>
         </div>
@@ -215,23 +269,39 @@ export function ProfileCard({
         </div>
       )}
 
-      {/* Locality & Budget */}
+      {/* Meta strip: real sticker count + languages for live students, locality + budget for legacy */}
       <div
         className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl text-xs border"
         style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}
       >
-        <span className="inline-flex items-center gap-1.5 font-semibold truncate" style={{ color: 'var(--text)' }}>
-          <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--pink)' }} />
-          {tr(profile.locality)} · {profile.commuteMins}{tr("m")}
-        </span>
-        <span className="font-bold shrink-0" style={{ color: 'var(--text)' }}>
-          {formatINR(profile.budgetMax)}{tr("/mo")}
-        </span>
+        {profile.isLiveProfile ? (
+          <>
+            <span className="inline-flex items-center gap-1.5 font-semibold truncate" style={{ color: 'var(--text)' }}>
+              <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--pink)' }} />
+              {liveLangs || tr('SRM KTR')}
+            </span>
+            <span className="font-bold shrink-0" style={{ color: 'var(--text)' }}>
+              {profile.stickerCount ?? stickerItems.length} {tr('stickers')}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="inline-flex items-center gap-1.5 font-semibold truncate" style={{ color: 'var(--text)' }}>
+              <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--pink)' }} />
+              {tr(profile.locality)}{hasCommute ? ` · ${profile.commuteMins}${tr("m")}` : ''}
+            </span>
+            {hasBudget && (
+              <span className="font-bold shrink-0" style={{ color: 'var(--text)' }}>
+                {formatINR(profile.budgetMax)}{tr("/mo")}
+              </span>
+            )}
+          </>
+        )}
       </div>
 
       {/* Bio */}
       <p className="text-xs leading-relaxed line-clamp-2" style={{ color: 'var(--text-muted)' }}>
-        {profileBio(profile, tr) || tr('Completing profile introduction.')}
+        {profileBio(profile, tr) || tr('No fridge note yet.')}
       </p>
 
       {/* Lifestyle stickers */}
@@ -249,16 +319,18 @@ export function ProfileCard({
           <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
         </button>
 
-        <button
-          type="button"
-          onClick={() => toggleCompareProfile(profile.id)}
-          className={`p-2 rounded-full border-2 cursor-pointer ${isCompared ? '' : 'btn-outline'}`}
-          style={isCompared ? { background: 'var(--yellow-soft)', borderColor: 'var(--yellow)', color: 'var(--text)' } : undefined}
-          aria-label={tr(isCompared ? 'Remove from compare' : 'Compare profile')}
-          title={tr("Add to side-by-side compare")}
-        >
-          {isCompared ? <Check className="w-4 h-4" /> : <GitCompareArrows className="w-4 h-4" />}
-        </button>
+        {showCompare && (
+          <button
+            type="button"
+            onClick={() => toggleCompareProfile(profile.id)}
+            className={`p-2 rounded-full border-2 cursor-pointer ${isCompared ? '' : 'btn-outline'}`}
+            style={isCompared ? { background: 'var(--yellow-soft)', borderColor: 'var(--yellow)', color: 'var(--text)' } : undefined}
+            aria-label={tr(isCompared ? 'Remove from compare' : 'Compare profile')}
+            title={tr("Add to side-by-side compare")}
+          >
+            {isCompared ? <Check className="w-4 h-4" /> : <GitCompareArrows className="w-4 h-4" />}
+          </button>
+        )}
 
         <button
           type="button"
@@ -271,8 +343,8 @@ export function ProfileCard({
 
         <button
           type="button"
-          onClick={() => (req?.status === 'accepted' ? navigate('messages') : sendMatchRequest(profile.id))}
-          disabled={req?.status === 'pending' || req?.status === 'declined'}
+          onClick={handleConnectClick}
+          disabled={sending || (req?.status === 'pending' && !isIncomingPending) || req?.status === 'declined'}
           className="btn-seal flex-1 py-2 text-xs cursor-pointer"
         >
           <Send className="w-3.5 h-3.5" />

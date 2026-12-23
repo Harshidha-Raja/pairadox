@@ -135,8 +135,18 @@ export function StickerForgePeel({
         instanceRef.current = instance
         setReady(true)
 
+        // Android Chrome / mobile Safari can drop WebGL contexts after several questions;
+        // fall back immediately to the crisp static sticker image instead of showing blank space.
+        const glCanvas = host.querySelector('canvas')
+        const onContextLost = (e) => {
+          e.preventDefault()
+          if (!disposed) setReady(false)
+        }
+        glCanvas?.addEventListener('webglcontextlost', onContextLost, false)
+
         let downPoint = null
         let lastPoint = null
+        let activePointerId = null
         let peeled = false
         let detached = false
         let lastDirection = { x: 1, y: 0 }
@@ -157,12 +167,14 @@ export function StickerForgePeel({
             clientY,
             direction: lastDirection,
             fromAutoComplete,
+            pointerId: activePointerId,
           })
         }
 
         const onPointerDown = (e) => {
-          if (e.button !== 0 || e.pointerType === 'touch') return
+          if (e.pointerType !== 'touch' && e.button !== 0) return
           pauseRef.current?.()
+          activePointerId = e.pointerId
           peeled = false
           detached = false
           downPoint = { x: e.clientX, y: e.clientY, time: Date.now() }
@@ -170,23 +182,44 @@ export function StickerForgePeel({
         }
 
         const onWindowPointerMove = (e) => {
-          if (!downPoint) return
+          if (!downPoint || (activePointerId !== null && e.pointerId !== activePointerId)) return
           lastPoint = { x: e.clientX, y: e.clientY }
         }
 
-        const onWindowPointerUp = (e) => {
+        const onWindowTouchMove = (e) => {
+          if (!downPoint || !e.touches?.length) return
+          const t = e.touches[0]
+          lastPoint = { x: t.clientX, y: t.clientY }
+        }
+
+        const finishPointer = (clientX, clientY) => {
           if (!downPoint) return
-          const dist = Math.hypot(e.clientX - downPoint.x, e.clientY - downPoint.y)
+          const x = Number.isFinite(clientX) ? clientX : lastPoint?.x ?? downPoint.x
+          const y = Number.isFinite(clientY) ? clientY : lastPoint?.y ?? downPoint.y
+          const dist = Math.hypot(x - downPoint.x, y - downPoint.y)
           const elapsed = Date.now() - downPoint.time
           downPoint = null
-          // Crisp click without dragging -> fly straight onto the fridge.
-          if (!detached && !peeled && dist < 8 && elapsed < 360) {
+          activePointerId = null
+          // Crisp click or tap (mouse or touch) without dragging -> fly straight onto the fridge.
+          if (!detached && !peeled && dist < 12 && elapsed < 420) {
+            instanceRef.current?.reset?.()
             onSelectRef.current?.(getSlotRect())
           }
         }
 
+        const onWindowPointerUp = (e) => {
+          if (activePointerId !== null && e.pointerId !== activePointerId) return
+          finishPointer(e.clientX, e.clientY)
+        }
+
+        const onWindowPointerCancel = (e) => {
+          if (activePointerId !== null && e.pointerId !== activePointerId) return
+          downPoint = null
+          activePointerId = null
+          setIsPeeling(false)
+        }
+
         const onPeelStart = () => {
-          peeled = true
           setIsPeeling(true)
           pauseRef.current?.()
         }
@@ -197,9 +230,14 @@ export function StickerForgePeel({
             lastDirection = e.detail.direction
           }
           const progress = e?.detail?.progress ?? 0
+          // Only mark as peeled once the finger meaningfully drags past a tap wobble.
+          if (progress >= 0.08) {
+            peeled = true
+          }
           // Only detach once the sticker is actually peeled almost completely off (~78%)!
-          if (progress >= 0.78 && lastPoint) {
-            detachToFreeDrag(lastPoint.x, lastPoint.y, false)
+          if (progress >= 0.78 && (lastPoint || downPoint)) {
+            const pt = lastPoint || downPoint
+            detachToFreeDrag(pt.x, pt.y, false)
           }
         }
 
@@ -217,15 +255,20 @@ export function StickerForgePeel({
 
         host.addEventListener('pointerdown', onPointerDown)
         window.addEventListener('pointermove', onWindowPointerMove)
+        window.addEventListener('touchmove', onWindowTouchMove, { passive: true })
         window.addEventListener('pointerup', onWindowPointerUp)
+        window.addEventListener('pointercancel', onWindowPointerCancel)
         host.addEventListener('peelstart', onPeelStart)
         host.addEventListener('peelchange', onPeelChange)
         host.addEventListener('peelend', onPeelEnd)
 
         cleanupListeners = () => {
+          glCanvas?.removeEventListener('webglcontextlost', onContextLost, false)
           host.removeEventListener('pointerdown', onPointerDown)
           window.removeEventListener('pointermove', onWindowPointerMove)
+          window.removeEventListener('touchmove', onWindowTouchMove)
           window.removeEventListener('pointerup', onWindowPointerUp)
+          window.removeEventListener('pointercancel', onWindowPointerCancel)
           host.removeEventListener('peelstart', onPeelStart)
           host.removeEventListener('peelchange', onPeelChange)
           host.removeEventListener('peelend', onPeelEnd)

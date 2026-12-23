@@ -8,6 +8,7 @@ import { LOCALITIES } from '../data/quizQuestions'
 import { formatINR } from '../services/format'
 import {
   checkIsAdmin,
+  deleteListing,
   fetchListingById,
   fetchListings,
   fetchSavedListingIds,
@@ -251,6 +252,17 @@ export function RoomsPage() {
       return
     }
     showToast(nextStatus === 'filled' ? 'Marked as filled.' : 'Marked as active.', 'success')
+    loadData()
+  }
+
+  const handleDeleteListing = async (room) => {
+    const { error: delErr } = await deleteListing(room.id)
+    if (delErr) {
+      showToast(getFriendlyListingError(delErr), 'warning')
+      return
+    }
+    setSelectedRoomId(null)
+    showToast('Listing deleted.', 'info')
     loadData()
   }
 
@@ -518,6 +530,7 @@ export function RoomsPage() {
             setPostOpen(true)
           }}
           onToggleFilled={handleToggleFilled}
+          onDelete={handleDeleteListing}
           isSaved={selectedRoom ? savedIds.includes(selectedRoom.id) : false}
           onToggleSave={handleToggleSave}
           posterProfile={selectedRoom?.ownerId ? profilesById[selectedRoom.ownerId] || null : null}

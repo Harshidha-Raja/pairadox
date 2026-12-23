@@ -2,6 +2,7 @@ import { useLanguage } from '../i18n/useLanguage'
 import { useMemo } from 'react'
 import { AlertTriangle, CheckCircle2, Clock, Plus, Users, X } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { useLiveStudents } from '../hooks/useLiveStudents'
 import { getOptionLabel } from '../data/quizQuestions'
 import { calculateCompatibility, calculateGroupCompatibility } from '../services/compatibility'
 import { formatINR } from '../services/format'
@@ -49,7 +50,8 @@ function ScheduleTrack({ schedule = [] }) {
 
 export function ComparePage() {
   const { tr } = useLanguage()
-  const { currentUser, otherProfiles, compareIds, toggleCompareProfile } = useApp()
+  const { compareIds, toggleCompareProfile, showToast } = useApp()
+  const { viewerProfile: currentUser, studentItems: otherProfiles } = useLiveStudents({ showToast })
 
   const selectedProfiles = useMemo(() => {
     const matched = compareIds
@@ -64,9 +66,8 @@ export function ComparePage() {
   }, [currentUser, selectedProfiles])
 
   const attributes = [
-    { label: 'Monthly Budget', render: (p) => `${formatINR(p.budgetMin)} – ${formatINR(p.budgetMax)}` },
-    { label: 'Est. Rent Share (Twin)', render: (p) => `${formatINR(Math.round((p.budgetMin + p.budgetMax) / 2))}/mo` },
-    { label: 'Locality & Commute', render: (p) => `${p.locality} (~${p.commuteMins} min)` },
+    { label: 'Monthly Budget', render: (p) => Number.isFinite(p.budgetMin) && Number.isFinite(p.budgetMax) ? `${formatINR(p.budgetMin)} – ${formatINR(p.budgetMax)}` : 'Private' },
+    { label: 'Locality', render: (p) => p.locality || p.course || 'SRM KTR' },
     { label: 'Sleep Schedule', key: 'sleep', render: (p) => getOptionLabel('sleep', p.lifestyle?.sleep) },
     { label: 'Cleanliness', key: 'cleanliness', render: (p) => getOptionLabel('cleanliness', p.lifestyle?.cleanliness) },
     { label: 'Noise Tolerance', key: 'noise', render: (p) => getOptionLabel('noise', p.lifestyle?.noise) },

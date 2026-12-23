@@ -13,6 +13,7 @@ import {
   UserCog,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { useLiveStudents } from '../hooks/useLiveStudents'
 import { resolveRoomPhoto } from '../assets/rooms'
 import { calculateProfileCompletion, formatINR, formatRelativeTime } from '../services/format'
 import { CompatibilityRing } from '../components/ui/CompatibilityRing'
@@ -24,28 +25,34 @@ export function DashboardPage() {
   const { tr, locale } = useLanguage()
   const {
     currentUser,
-    otherProfiles,
     rooms,
-    requests,
     savedProfileIds,
     recentlyViewedIds,
     notifications,
     recordProfileView,
     navigate,
+    showToast,
   } = useApp()
+
+  const {
+    userId,
+    viewerProfile,
+    studentItems,
+    connections,
+    contactsByUser,
+    sendingTo,
+    loading: studentsLoading,
+    getConnectionWith,
+    handleConnect,
+  } = useLiveStudents({ showToast })
 
   const [selectedProfile, setSelectedProfile] = useState(null)
 
   const completion = calculateProfileCompletion(currentUser)
 
-  // Prioritize compatible roommates that pass hard requirements first
-  const recommendedRoommates = [...otherProfiles]
-    .sort((a, b) => {
-      if (a.compatibility.preChecks.passesHardFilters !== b.compatibility.preChecks.passesHardFilters) {
-        return a.compatibility.preChecks.passesHardFilters ? -1 : 1
-      }
-      return b.compatibility.percentage - a.compatibility.percentage
-    })
+  // Prioritize highest compatibility live students first
+  const recommendedRoommates = [...studentItems]
+    .sort((a, b) => b.compatibility.percentage - a.compatibility.percentage)
     .slice(0, 3)
 
   const recommendedRooms = rooms
@@ -53,13 +60,13 @@ export function DashboardPage() {
     .filter((r) => !currentUser?.isMinor || r.guardianApproved)
     .slice(0, 3)
 
-  const pendingRequests = requests.filter(
-    (r) => r.status === 'pending' && (r.toId === currentUser?.id || r.fromId === currentUser?.id)
+  const pendingRequests = connections.filter(
+    (c) => c.status === 'pending' && (c.receiver === userId || c.requester === userId)
   )
 
-  const savedProfiles = otherProfiles.filter((item) => savedProfileIds.includes(item.profile.id))
+  const savedProfiles = studentItems.filter((item) => savedProfileIds.includes(item.profile.id))
   const recentProfiles = recentlyViewedIds
-    .map((id) => otherProfiles.find((item) => item.profile.id === id))
+    .map((id) => studentItems.find((item) => item.profile.id === id))
     .filter(Boolean)
     .slice(0, 4)
 
@@ -89,11 +96,14 @@ export function DashboardPage() {
             )}
           </div>
           <h1 className="display-title text-4xl sm:text-5xl" style={{ color: 'var(--text)' }}>
-            {tr("Welcome back,")} <span className="hl">{currentUser?.name?.split(' ')[0]}</span>
+            {tr("Welcome back,")} <span className="hl">{currentUser?.name?.split(' ')[0] || tr('Student')}</span>
           </h1>
           <p className="text-sm max-w-xl" style={{ color: 'var(--text-muted)' }}>
-            {tr("Looking around")} <strong style={{ color: 'var(--text)' }}>{tr(currentUser?.locality)}</strong> {tr("· Budget up to")}{' '}
-            <strong style={{ color: 'var(--text)' }}>{formatINR(currentUser?.budgetMax)}{tr("/mo")}</strong> · {tr(currentUser?.roomType)}
+            {[
+              currentUser?.locality ? `${tr('Looking around')} ${tr(currentUser.locality)}` : tr('SRM KTR student dashboard'),
+              Number.isFinite(currentUser?.budgetMax) ? `${tr('Budget up to')} ${formatINR(currentUser.budgetMax)}${tr('/mo')}` : null,
+              currentUser?.roomType ? tr(currentUser.roomType) : null,
+            ].filter(Boolean).join(' · ')}
           </p>
           <div className="flex flex-wrap gap-2 pt-2">
             <button
@@ -154,21 +164,36 @@ export function DashboardPage() {
             className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold hover:underline cursor-pointer shrink-0"
             style={{ color: 'var(--pink)' }}
           >
-            {tr("Explore all")} {otherProfiles.length}
+            {tr("Explore all")} {studentItems.length}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {recommendedRoommates.map(({ profile, compatibility }) => (
-            <ProfileCard
-              key={profile.id}
-              profile={profile}
-              compatibility={compatibility}
-              onViewProfile={handleOpenProfile}
-            />
-          ))}
-        </div>
+        {studentsLoading ? (
+          <div className="paper-card p-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+            {tr("Loading real SRM students…")}
+          </div>
+        ) : recommendedRoommates.length === 0 ? (
+          <div className="paper-card p-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+            {tr("No other SRM students yet. Real classmates who sign up will appear here automatically.")}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {recommendedRoommates.map(({ profile, compatibility }) => (
+              <ProfileCard
+                key={profile.id}
+                profile={profile}
+                compatibility={compatibility}
+                onViewProfile={handleOpenProfile}
+                viewerOverride={viewerProfile}
+                connectionOverride={getConnectionWith(profile.id)}
+                onConnectOverride={handleConnect}
+                showCompare={false}
+                sending={sendingTo === profile.id}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* SECONDARY GRID — ROOMS, REQUESTS, NOTIFICATIONS */}
@@ -242,9 +267,9 @@ export function DashboardPage() {
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("No pending requests right now.")}</p>
             ) : (
               pendingRequests.slice(0, 3).map((req) => {
-                const isIncoming = req.toId === currentUser?.id
-                const other = otherProfiles.find(
-                  (p) => p.profile.id === (isIncoming ? req.fromId : req.toId)
+                const isIncoming = req.receiver === userId
+                const other = studentItems.find(
+                  (p) => p.profile.id === (isIncoming ? req.requester : req.receiver)
                 )
                 if (!other) return null
                 return (
@@ -260,7 +285,7 @@ export function DashboardPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => navigate('messages')}
+                      onClick={() => navigate('requests')}
                       className="btn-outline text-[11px] px-2.5 py-1 cursor-pointer"
                     >
                       {tr("Open")}
@@ -358,7 +383,14 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <ProfileDetailModal profile={selectedProfile} onClose={() => setSelectedProfile(null)} />
+      <ProfileDetailModal
+        profile={selectedProfile}
+        onClose={() => setSelectedProfile(null)}
+        viewerOverride={viewerProfile}
+        connectionOverride={selectedProfile ? getConnectionWith(selectedProfile.id) : null}
+        onConnectOverride={handleConnect}
+        unlockedPhone={selectedProfile ? contactsByUser[selectedProfile.id] || null : null}
+      />
     </div>
   )
 }

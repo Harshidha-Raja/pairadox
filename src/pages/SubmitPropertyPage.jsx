@@ -18,6 +18,7 @@ import '../components/rooms/rooms.css'
 
 const MAX_PHOTOS = 8
 const MAX_DESC_LEN = 1500
+const OTHER_LOCALITY = '__other__'
 const EXACT_CONSENT_TEXT =
   'I confirm that I am authorised to submit this property listing and consent to Pairadox displaying the submitted property details, photographs and contact information for accommodation discovery.'
 const EXACT_SUCCESS_TEXT =
@@ -45,11 +46,19 @@ const STEPS = [
   { id: 4, label: 'Consent' },
 ]
 
+function readInviteCodeFromUrl() {
+  if (typeof window === 'undefined') return ''
+  const fromHash = (readRoomsQueryParams().get('code') || '').trim()
+  const fromSearch = (new URLSearchParams(window.location.search).get('code') || '').trim()
+  return (fromHash || fromSearch).replace(/[.,;:!?)]+$/, '')
+}
+
 export function SubmitPropertyPage() {
   const { tr } = useLanguage()
-  const [inviteCode] = useState(() => (readRoomsQueryParams().get('code') || '').trim())
+  const [inviteCode, setInviteCode] = useState(readInviteCodeFromUrl)
   const [checkingCode, setCheckingCode] = useState(true)
   const [codeValid, setCodeValid] = useState(false)
+  const [checkError, setCheckError] = useState('')
 
   const [step, setStep] = useState(1)
   const [form, setForm] = useState({
@@ -60,6 +69,7 @@ export function SubmitPropertyPage() {
     email: '',
     title: '',
     locality: LOCALITIES[0],
+    customLocality: '',
     address: '',
     configuration: FLAT_BHK_OPTIONS[1],
     rentType: 'fixed',
@@ -82,10 +92,22 @@ export function SubmitPropertyPage() {
   const uploading = Boolean(uploadProgress)
 
   useEffect(() => {
+    const syncCode = () => setInviteCode(readInviteCodeFromUrl())
+    window.addEventListener('hashchange', syncCode)
+    return () => window.removeEventListener('hashchange', syncCode)
+  }, [])
+
+  useEffect(() => {
     let active = true
-    checkInviteCode(inviteCode).then(({ valid }) => {
+    checkInviteCode(inviteCode).then(({ valid, error: rpcErr }) => {
       if (!active) return
-      setCodeValid(Boolean(valid))
+      if (rpcErr) {
+        setCheckError(getFriendlyListingError(rpcErr))
+        setCodeValid(false)
+      } else {
+        setCheckError('')
+        setCodeValid(Boolean(valid))
+      }
       setCheckingCode(false)
     })
     return () => { active = false }
@@ -146,6 +168,9 @@ export function SubmitPropertyPage() {
     }
     if (target === 2) {
       if (form.title.trim().length < 2) return tr('Enter a property title.')
+      if (form.locality === OTHER_LOCALITY && form.customLocality.trim().length < 2) {
+        return tr('Enter your area / location name (at least 2 characters).')
+      }
       if (form.rentType === 'fixed' && (!form.monthlyRent || Number(form.monthlyRent) <= 0)) {
         return tr('Enter the monthly rent, or select Negotiable / Contact for price.')
       }
@@ -170,7 +195,7 @@ export function SubmitPropertyPage() {
   }
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+    e?.preventDefault?.()
     if (submitting || uploading) return
     if (step < 4) {
       goNext()
@@ -187,13 +212,14 @@ export function SubmitPropertyPage() {
 
     const normPhone = normalizeIndianPhone(form.phone)
     const normWhatsapp = normalizeIndianPhone(form.whatsapp) || normPhone
+    const resolvedLocality = form.locality === OTHER_LOCALITY ? form.customLocality.trim() : form.locality
 
     setSubmitting(true)
     setError('')
     const { data, error: rpcErr } = await submitProperty({
       inviteCode,
       title: form.title.trim(),
-      locality: form.locality,
+      locality: resolvedLocality,
       address: form.address.trim() || null,
       providerName: form.providerName.trim(),
       providerType: form.providerType,
@@ -254,10 +280,10 @@ export function SubmitPropertyPage() {
       <div className="max-w-xl mx-auto px-4 py-14">
         <div className="paper-card p-8 text-center space-y-3" role="alert">
           <h1 className="display-title text-3xl" style={{ color: 'var(--text)' }}>
-            {tr('This link is invalid or has expired.')}
+            {tr(checkError ? 'Could not verify link' : 'This link is invalid or has expired.')}
           </h1>
           <p className="text-[14px]" style={{ color: 'var(--text-muted)' }}>
-            {tr('Please request a fresh one-time submission link from the Pairadox team.')}
+            {tr(checkError || 'Please request a fresh one-time submission link from the Pairadox team.')}
           </p>
         </div>
       </div>
@@ -425,8 +451,23 @@ export function SubmitPropertyPage() {
                   className="room-input w-full"
                 >
                   {LOCALITIES.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
+                  <option value={OTHER_LOCALITY}>{tr('Other (type location)')}</option>
                 </select>
               </div>
+
+              {form.locality === OTHER_LOCALITY && (
+                <div className="sm:col-span-2">
+                  <label htmlFor="lp-custom-locality" className="block text-[13px] font-bold mb-1">{tr('Enter area / location')} *</label>
+                  <input
+                    id="lp-custom-locality"
+                    maxLength={80}
+                    value={form.customLocality}
+                    onChange={(e) => setForm({ ...form, customLocality: e.target.value })}
+                    placeholder={tr('e.g. Maraimalai Nagar, Tambaram, Singaperumal Koil')}
+                    className="room-input w-full"
+                  />
+                </div>
+              )}
 
               <div>
                 <label htmlFor="lp-bhk" className="block text-[13px] font-bold mb-1">{tr('BHK')}</label>
@@ -637,7 +678,7 @@ export function SubmitPropertyPage() {
                 {form.title || tr('Untitled flat')}
               </p>
               <p style={{ color: 'var(--text-muted)' }}>
-                {tr(form.locality)} · {form.configuration} · {form.rentType === 'fixed' ? `₹${form.monthlyRent}/mo` : tr(form.rentType)} · {photos.length} {tr(photos.length === 1 ? 'photo' : 'photos')}
+                {tr(form.locality === OTHER_LOCALITY ? form.customLocality.trim() : form.locality)} · {form.configuration} · {form.rentType === 'fixed' ? `₹${form.monthlyRent}/mo` : tr(form.rentType)} · {photos.length} {tr(photos.length === 1 ? 'photo' : 'photos')}
               </p>
               <p style={{ color: 'var(--text-muted)' }}>
                 {form.providerName} ({tr(form.providerType)}) · {normalizeIndianPhone(form.phone) || form.phone}
@@ -678,6 +719,7 @@ export function SubmitPropertyPage() {
 
           {step < 4 ? (
             <button
+              key="lp-next"
               type="button"
               disabled={submitting || uploading}
               onClick={goNext}
@@ -688,7 +730,9 @@ export function SubmitPropertyPage() {
             </button>
           ) : (
             <button
-              type="submit"
+              key="lp-submit"
+              type="button"
+              onClick={handleSubmit}
               disabled={submitting || uploading || !form.consent}
               className="btn-seal min-h-[44px] px-6 text-[14px] cursor-pointer"
             >

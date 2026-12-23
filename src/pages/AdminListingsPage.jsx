@@ -115,8 +115,13 @@ export function AdminListingsPage() {
     return () => { active = false }
   }, [previewRoom])
 
-  const buildInviteUrl = (code) =>
-    `${window.location.origin}${window.location.pathname}#/list-property?code=${code}`
+  const buildInviteUrl = (code) => {
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    const base = isLocal
+      ? 'https://pairadox-lake.vercel.app/'
+      : `${window.location.origin}${window.location.pathname}`
+    return `${base}#/list-property?code=${code}`
+  }
 
   const buildWhatsAppInviteText = (code, label) => {
     const link = buildInviteUrl(code)

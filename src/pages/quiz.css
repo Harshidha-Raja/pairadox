@@ -85,6 +85,11 @@
   box-shadow:0 5px 0 var(--shadow);
   padding:clamp(18px,2.4vw,36px);
   container-type:size;
+  position:relative;
+}
+.sticker-book:has(.is-peeling) {
+  overflow:visible;
+  z-index:20;
 }
 .dark .sticker-book {background:#1c171a}
 .book-title,.sticker-heading,.book-end {justify-content:space-between}
@@ -340,37 +345,84 @@
   .sticker-meter {max-width:38%}
 }
 @media(max-width:790px) {
-  .quiz-wall {padding:0 3% 72px}
-  .quiz-studio {max-width:520px;--door-height:max(451px,calc(100svh - 197px))}
-  .quiz-strip {height:55px;gap:7px;font-size:16px;justify-content:space-between}
+  body:has(.quiz-wall) footer {display:none}
+  .quiz-wall {
+    height:calc(100dvh - 128px);
+    max-height:calc(100dvh - 128px);
+    padding:0 3% 6px;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .quiz-studio {
+    width:100%;
+    max-width:520px;
+    height:100%;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    --door-height:100%;
+  }
+  .quiz-strip {height:44px;flex:none;gap:7px;font-size:15px;justify-content:space-between}
   .quiz-strip>button {width:33px;height:33px}
-  .quiz-strip strong {font-size:12px;margin-left:auto}
+  .quiz-strip strong {font-size:11.5px;margin-left:auto}
   .sticker-meter {display:none}
-  .quiz-workspace {display:flex;flex-direction:column-reverse;gap:10px}
-  .sticker-book {flex:1;min-height:0;border-radius:18px;padding:16px}
+  .quiz-workspace {
+    flex:1;
+    min-height:0;
+    height:auto;
+    display:flex;
+    flex-direction:column-reverse;
+    gap:8px;
+  }
+  .sticker-book {
+    flex:0 0 auto;
+    min-height:0;
+    max-height:57%;
+    border-radius:18px;
+    padding:10px 12px 9px;
+    justify-content:space-between;
+    overflow:visible;
+  }
   .book-title {display:none}
+  .quiz-position {font-size:11px;flex:none}
+  .quiz-position button {padding:2px 0;font-size:11px}
+  .question-stage {flex:0 1 auto;min-height:0;align-items:center}
+  .sticker-row {padding:2px 0}
+  .sticker-heading {gap:6px}
   .sticker-heading label {font-size:11px}
-  .sticker-heading h2 {gap:6px}
-  .sticker-art {width:24cqw}
-  .sticker-art b {width:21px;height:21px}
-  .sticker-options {padding-top:16px}
-  .sticker-options small {font-size:11px}
+  .sticker-heading h2 {gap:6px;font-size:16px}
+  .sticker-heading select {padding:4px 22px 4px 10px;font-size:11px}
+  .importance-tip {font-size:10.5px;line-height:1.25;margin:3px 0 2px;padding:2px 6px}
+  .question-copy {font-size:12px;line-height:1.25;margin:2px 0}
+  .sticker-options {padding-top:6px;gap:6px}
+  .sticker-book .sticker-art {width:min(20vw,74px);margin-bottom:3px}
+  .sticker-art b {width:20px;height:20px}
+  .sticker-option-card strong {font-size:clamp(11.5px,3.2vw,13.5px);line-height:1.1;text-align:center}
+  .sticker-option-card small {font-size:10px;line-height:1.18;margin-top:2px;text-align:center}
+  .sticker-book .book-end {padding:7px 0 0;gap:10px;flex:none}
+  .book-end button {min-height:38px;font-size:12.5px}
+  .book-end button:last-child {padding:0 14px}
   .open-fridge {display:grid;place-items:center;position:absolute;right:5%;top:4%;background:#fff9e6;border:1.5px solid #291423}
   .fridge-open .cherry-magnet {display:none}
   .fridge-open .sticker-book {display:none}
-  .fridge-open .fridge-shell {height:100%}
-  .fridge-open .icebox {width:min(92%,calc(var(--door-height) * .765))}
-  /* Keep a complete two-door fridge above the question, with controls beside it. */
+  .fridge-open .fridge-shell {height:100%;max-height:none;flex:1;padding-right:0}
+  .fridge-open .icebox {width:min(92%,calc(100dvh * .52));height:auto;max-height:100%}
+  /* Give the reclaimed scroll space to a bigger, more zoomed fridge above the question. */
   .quiz-studio:not(.fridge-open) .fridge-shell {
-    --mini:clamp(164px,calc(var(--door-height) - 350px),310px);
-    flex:none;
-    height:var(--mini);
-    padding-right:26%;
-    margin-bottom:6px;
+    flex:1 1 42%;
+    min-height:190px;
+    max-height:340px;
+    height:auto;
+    padding-right:27%;
+    margin-bottom:0;
   }
   .quiz-studio:not(.fridge-open) .icebox {
-    width:min(calc(var(--mini) * .72),54vw);
-    aspect-ratio:.72;
+    height:100%;
+    max-height:320px;
+    width:auto;
+    max-width:58vw;
+    aspect-ratio:.73;
     box-shadow:inset 2px 3px 3px #fff4b3,inset -4px -5px 5px #cb73004d,2px 0 #b97509,8px 2px #eaa008,9px 3px #bd7105,6px 10px 13px #40160140;
   }
   .quiz-studio:not(.fridge-open) .freezer {height:21%;border-bottom-width:2px}
@@ -388,11 +440,11 @@
   .quiz-studio:not(.fridge-open) .top-hinge {top:6%;height:10%}
   .quiz-studio:not(.fridge-open) :is(.fridge-note,.glint,.magnet-print b,.magnet-space svg) {display:none}
   .quiz-studio:not(.fridge-open) .magnet-board {inset:23% 5% 3% 14%}
-  .quiz-studio:not(.fridge-open) .magnet-print {width:21cqw;height:20cqw}
+  .quiz-studio:not(.fridge-open) .magnet-print {width:22cqw;height:20cqw}
   .quiz-studio:not(.fridge-open) .magnet-space {width:16cqw;height:16cqw;font-size:clamp(10px,6cqw,13px);border-width:1.5px}
   .quiz-studio:not(.fridge-open) :is(.open-fridge,.fridge-actions) {
-    left:calc(100% + clamp(18px,6vw,30px));right:auto;
-    width:clamp(88px,24vw,110px);bottom:auto;
+    left:calc(100% + clamp(16px,5vw,26px));right:auto;
+    width:clamp(88px,24vw,112px);bottom:auto;
   }
   .quiz-studio:not(.fridge-open) .open-fridge {top:calc(50% - 72px);height:40px;border-radius:24px;box-shadow:0 2px #241318}
   .quiz-studio:not(.fridge-open) .fridge-actions {top:calc(50% - 21px);flex-direction:column;gap:10px}
@@ -517,6 +569,7 @@
   position: fixed;
   z-index: 9999;
   pointer-events: none;
+  touch-action: none;
   filter: drop-shadow(6px 18px 16px rgba(18, 6, 12, 0.42));
   transition: transform 0.05s linear, filter 0.16s ease;
   will-change: left, top, transform;
@@ -560,6 +613,10 @@
   position: relative;
   border-radius: 12px;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   animation: sticker-entry .34s cubic-bezier(.25,1.45,.5,1) backwards;
 }
 .sticker-option-card:nth-child(2) { animation-delay: .045s; }
@@ -635,7 +692,7 @@
   filter: invert(0.35);
 }
 .dark .sticker-sheet-recess img {
-  opacity: 0.075;
+  opacity: 0.22;
   filter: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -666,9 +723,9 @@
   color: var(--pink-deep);
 }
 
-/* Desktop-only hand-drawn peel hint doodle (hidden on touch/mobile) */
+/* Hand-drawn peel hint doodle (shown on both desktop and mobile) */
 .peel-doodle {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--tone);
@@ -680,8 +737,17 @@
   transform: rotate(-3deg);
   display: inline-block;
 }
-@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+@media (max-width: 790px) {
   .peel-doodle {
-    display: inline-flex;
+    margin: 0;
+    gap: 4px;
+  }
+  .peel-doodle .hand-note {
+    font-size: 13.5px;
+    line-height: 1.05;
+  }
+  .peel-doodle svg {
+    width: 22px;
+    height: 13px;
   }
 }

@@ -162,14 +162,21 @@ export function ProfileDetailModal({
     { label: 'Move-in', ok: comp.preChecks.moveInCompatible },
   ]
 
+  const isIncomingPending = Boolean(
+    req?.status === 'pending' &&
+    ((viewer?.id && req.receiver === viewer.id) || (req.fromId && req.fromId === profile.id))
+  )
+
   const primaryActionLabel =
     req?.status === 'accepted'
       ? 'Open Chat'
-      : req?.status === 'pending'
-        ? 'Request Pending'
-        : req?.status === 'declined'
-          ? 'Declined'
-          : 'Request to connect'
+      : isIncomingPending
+        ? 'Review request'
+        : req?.status === 'pending'
+          ? 'Request Pending'
+          : req?.status === 'declined'
+            ? 'Declined'
+            : 'Request to connect'
 
   const footerActions = (
     <div className="flex items-center gap-2.5">
@@ -179,13 +186,16 @@ export function ProfileDetailModal({
           if (req?.status === 'accepted') {
             onClose?.()
             navigate('messages', req.id ? { thread: req.id } : undefined)
+          } else if (isIncomingPending) {
+            onClose?.()
+            navigate('requests')
           } else if (onConnectOverride) {
             onConnectOverride(profile.id, profile.name)
           } else {
             sendMatchRequest(profile.id)
           }
         }}
-        disabled={req?.status === 'pending' || req?.status === 'declined'}
+        disabled={(req?.status === 'pending' && !isIncomingPending) || req?.status === 'declined'}
         className="btn-seal flex-1 py-2.5 text-sm cursor-pointer"
       >
         <Send className="w-4 h-4" />
@@ -228,21 +238,23 @@ export function ProfileDetailModal({
               boxShadow: '0 6px 0 rgba(0, 0, 0, 0.45)',
             }}
           >
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setMenuOpen(false)
-                toggleCompareProfile(profile.id)
-                onClose?.()
-                navigate('compare')
-              }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-left cursor-pointer hover:opacity-85"
-              style={{ color: 'var(--text)' }}
-            >
-              <GitCompareArrows className="w-4 h-4" style={{ color: 'var(--pink)' }} />
-              {tr(isCompared ? 'View Compare' : 'Compare')}
-            </button>
+            {!profile.isLiveProfile && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  toggleCompareProfile(profile.id)
+                  onClose?.()
+                  navigate('compare')
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-left cursor-pointer hover:opacity-85"
+                style={{ color: 'var(--text)' }}
+              >
+                <GitCompareArrows className="w-4 h-4" style={{ color: 'var(--pink)' }} />
+                {tr(isCompared ? 'View Compare' : 'Compare')}
+              </button>
+            )}
             <button
               type="button"
               role="menuitem"
@@ -349,7 +361,7 @@ export function ProfileDetailModal({
 
         {/* (c) Bio capped to two lines */}
         <p className="text-sm leading-snug line-clamp-2" style={{ color: 'var(--text)' }}>
-          {profileBio(profile, tr)}
+          {profileBio(profile, tr) || tr('No fridge note yet.')}
         </p>
 
         {/* Verdict Bar (agreement across all 15 questions; must-have warning first) */}

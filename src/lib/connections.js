@@ -1,5 +1,43 @@
 import { queryWithOptionalFields } from './profileDetails'
+import { stickersToQuizState } from './stickerSync'
 import { supabase, supabaseConfigError } from './supabase'
+
+/**
+ * Converts a live public.profiles row into the shared student profile shape used by Discover & modals.
+ * Never fabricates private fields (age, budget, room type, or locality).
+ */
+export function toPublicStudentProfile(row) {
+  if (!row) return null
+  const quiz = stickersToQuizState(row.stickers)
+  const name = row.display_name || 'Student'
+  const photos = Array.isArray(row.photos) && row.photos.length
+    ? row.photos
+    : row.avatar_url ? [row.avatar_url] : []
+  const languages = Array.isArray(row.languages) ? row.languages : []
+  const genderLabel = row.gender === 'male'
+    ? 'Male student'
+    : row.gender === 'female'
+      ? 'Female student'
+      : ''
+  return {
+    id: row.id,
+    name,
+    photoUrl: row.avatar_url || '',
+    photos,
+    bio: row.note || '',
+    gender: row.gender || '',
+    languages,
+    interests: languages,
+    course: 'SRM KTR',
+    locality: genderLabel,
+    createdAt: row.created_at || new Date().toISOString(),
+    stickerCount: Object.values(quiz.lifestyle).filter(Boolean).length,
+    lifestyle: quiz.lifestyle,
+    importance: quiz.importance,
+    isLiveProfile: true,
+    avatar: { bg: '#FFE0EB', ring: '#ff3b6b', skin: '#D49A6A', hair: '#1E293B', shirt: '#ff3b6b' },
+  }
+}
 
 export function getFriendlyConnectionError(error) {
   const msg = (error?.message || '').toLowerCase()
@@ -42,9 +80,26 @@ export async function fetchMyConnections(myUserId) {
 
 /**
  * Sends a pending connect request from requesterId to receiverId.
+ * Always checks for an existing connection in EITHER direction first so reverse duplicates
+ * (e.g., B requesting A when A->B is already accepted or pending) are never created.
  */
 export async function sendConnectionRequest({ requesterId, receiverId }) {
   if (!supabase) return { data: null, error: new Error(supabaseConfigError) }
+
+  const existingRes = await supabase
+    .from('connections')
+    .select('id, requester, receiver, status, created_at')
+    .or(
+      `and(requester.eq.${requesterId},receiver.eq.${receiverId}),and(requester.eq.${receiverId},receiver.eq.${requesterId})`
+    )
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (!existingRes.error && existingRes.data) {
+    return { data: existingRes.data, error: null, alreadyExists: true }
+  }
+
   return supabase
     .from('connections')
     .insert({
