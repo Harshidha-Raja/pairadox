@@ -15,7 +15,7 @@ export const INTEGRATION_STATUS = {
   mode: API_BASE_URL ? 'live-api' : 'demo-localstorage',
   capabilities: [
     { feature: 'Authentication & College Email Verification', source: API_BASE_URL ? 'REST API' : 'Demo (localStorage · unverified badge)' },
-    { feature: 'Profiles & 13-Step Lifestyle Quiz', source: 'Demo (localStorage)' },
+    { feature: 'Profiles & 15-Step Lifestyle Quiz', source: 'Demo (localStorage)' },
     { feature: '5-Core Compatibility Engine (20 pts each)', source: 'Client-side deterministic engine' },
     { feature: 'Room & PG Listings / Vacancy Tracking', source: 'Demo (localStorage)' },
     { feature: 'Natural Language Smart Search', source: 'Client-side rule-based parser' },

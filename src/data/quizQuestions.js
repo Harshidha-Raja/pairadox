@@ -176,6 +176,32 @@ export const QUIZ_QUESTIONS = [
       { value: 'maid', label: 'Hire Help / Split', sub: 'Pool budget for maid or cook', vibe: 'fire', emoji: '🧑‍🍳' },
     ],
   },
+  {
+    id: 'smokeFree',
+    isCore: false,
+    category: 'Cigarette smoke',
+    prompt: 'What smoke-free rule would you like at home?',
+    helper: 'Agree on clean air in shared spaces',
+    element: 'water',
+    options: [
+      { value: 'home', label: 'Smoke-free', sub: 'No cigarettes indoors', vibe: 'water', emoji: '🚭' },
+      { value: 'balcony', label: 'Clean air', sub: 'Include balconies too', vibe: 'water', emoji: '🍃' },
+      { value: 'discuss', label: 'Let’s talk', sub: 'Agree on a rule', vibe: 'blend', emoji: '💬' },
+    ],
+  },
+  {
+    id: 'alcoholFree',
+    isCore: false,
+    category: 'Alcohol at home',
+    prompt: 'What alcohol-free rule would you like at home?',
+    helper: 'Set expectations for shared spaces and gatherings',
+    element: 'water',
+    options: [
+      { value: 'home', label: 'Alcohol-free', sub: 'No alcohol at home', vibe: 'water', emoji: '🏠' },
+      { value: 'events', label: 'Dry events', sub: 'Alcohol-free gatherings', vibe: 'water', emoji: '🍋' },
+      { value: 'discuss', label: 'Let’s talk', sub: 'Agree on a rule', vibe: 'blend', emoji: '🤝' },
+    ],
+  },
 ]
 
 export const QUIZ_MAP = Object.fromEntries(QUIZ_QUESTIONS.map((q) => [q.id, q]))

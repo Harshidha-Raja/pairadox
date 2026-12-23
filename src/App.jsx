@@ -1,3 +1,4 @@
+import { getDetails, profileIssue } from './lib/profileDetails'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { AppProvider, useApp } from './context/AppContext'
 import { useLanguage } from './i18n/useLanguage'
@@ -82,15 +83,26 @@ function PageRouter() {
 }
 
 function SessionView() {
-  const { user, authLoading } = useAuth()
+  const { user, authLoading, profileLoading, reviewRequired, finishReview } = useAuth()
+  const { navigate } = useApp()
   const { tr } = useLanguage()
-  if (authLoading) return <p role="status" className="p-8 text-center">{tr('Checking your login session…')}</p>
+  if (authLoading || profileLoading) return <p role="status" className="p-8 text-center">{tr('Checking your login session…')}</p>
   if (!user) {
     return (
       <>
         <LoginHeader />
         {!isSupabaseConfigured && <p role="alert" className="px-5 py-2 text-center text-sm text-sunset">{tr(supabaseConfigError)}</p>}
         <main className="flex-1"><AuthPage /></main>
+      </>
+    )
+  }
+  if (reviewRequired || profileIssue(getDetails(user))) {
+    return (
+      <>
+        <LoginHeader />
+        <main className="flex-1">
+          <ProfilePage key={user.id} onComplete={() => { navigate('landing'); finishReview() }} />
+        </main>
       </>
     )
   }

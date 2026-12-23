@@ -1,3 +1,6 @@
+import { useAuth } from './AuthContext'
+import { getDetails, profileIssue } from '../lib/profileDetails'
+import { stickersToQuizState } from '../lib/stickerSync'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { INITIAL_PROFILES } from '../data/mockProfiles'
 import { INITIAL_ROOMS } from '../data/mockRooms'
@@ -174,10 +177,22 @@ export function AppProvider({ children }) {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
   }, [])
 
-  const currentUser = useMemo(
-    () => state.profiles.find((p) => p.id === state.activeUserId) || state.profiles[0],
-    [state.profiles, state.activeUserId]
-  )
+  const { user, profile } = useAuth()
+  const currentUser = useMemo(() => {
+    const base = state.profiles.find(p => p.id === state.activeUserId) || state.profiles[0]
+    const saved = getDetails(user)
+    if (profileIssue(saved)) return base
+    const isMinor = saved.age < 18
+    const color = saved.avatarColor
+    return {
+      ...base, ...saved, isMinor, guardianManaged: isMinor,
+      gender: saved.gender === 'private' ? null : saved.gender,
+      avatar: color ? { ...base.avatar, ring: color, shirt: color } : base.avatar,
+      photos: profile?.photos || [], photoUrl: profile?.avatar_url || '',
+      lookingFor: base.searchIntent || saved.lookingFor,
+      ...stickersToQuizState(profile?.stickers),
+    }
+  }, [state.profiles, state.activeUserId, user, profile])
 
   const otherProfiles = useMemo(
     () =>

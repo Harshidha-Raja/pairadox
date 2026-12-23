@@ -1,3 +1,4 @@
+import { queryWithOptionalFields } from './profileDetails'
 import { supabase, supabaseConfigError } from './supabase'
 
 export function getFriendlyConnectionError(error) {
@@ -19,22 +20,12 @@ export function getFriendlyConnectionError(error) {
  */
 export async function fetchOtherProfiles(myUserId) {
   if (!supabase) return { data: [], error: new Error(supabaseConfigError) }
-  const fields = 'id, display_name, stickers, note, paused, created_at'
-  const query = columns => supabase
+  return queryWithOptionalFields(columns => supabase
     .from('profiles')
     .select(columns)
     .neq('id', myUserId)
     .eq('paused', false)
-    .order('created_at', { ascending: false })
-
-  // Support both migrations independently while preserving profile photos.
-  let result = await query(fields + ', avatar_url, photos, gender')
-  const missing = name => ['42703', 'PGRST204'].includes(result.error?.code)
-    && name.test(result.error.message || '')
-  if (missing(/gender/i)) result = await query(fields + ', avatar_url, photos')
-  else if (missing(/avatar_url|photos/i)) result = await query(fields + ', gender')
-  if (missing(/gender|avatar_url|photos/i)) result = await query(fields)
-  return result
+    .order('created_at', { ascending: false }))
 }
 
 /**

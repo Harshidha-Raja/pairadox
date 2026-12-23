@@ -270,3 +270,27 @@
   .gender-filter span {font-size:11px;padding-inline:6px}
   .discover-page .discovery-filters {margin-bottom:8px}
 }
+
+/* Profile setup and spoken language badges on matches */
+.profile-form h1 {overflow-wrap:anywhere}
+.profile-form :is(input, select, #languages, #locality) {scroll-margin-top:90px}
+.profile-form :disabled {cursor:default}
+.profile-form :is(input, select, textarea):focus-visible {outline:2px solid var(--tone);outline-offset:2px}
+.profile-error,.spoken [role=alert] {background:var(--wash);color:var(--tone);padding:12px;border-radius:12px;font-weight:700;font-size:14px}
+.spoken {min-width:0}
+.spoken legend,.language-choices button,.language-choices span,.language-add button {display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:750}
+.spoken legend svg {color:var(--tone)}
+.spoken p {margin:5px 0 12px;font-size:13px;color:var(--sub)}
+.language-choices,.language-add {display:flex;flex-wrap:wrap;gap:8px}
+.language-choices :is(button,span) {border:1px solid var(--line);padding:8px 13px;border-radius:24px;overflow-wrap:anywhere;max-width:100%;background:var(--surface)}
+.language-choices span {font-size:12px;padding:4px 10px;background:var(--quiet)}
+.language-choices button:is(:hover,[aria-pressed=true]) {background:var(--wash);color:var(--tone);border-color:var(--tone)}
+.language-add {margin-top:12px;flex-wrap:nowrap;max-width:410px}
+.language-add input {flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.language-add button {background:var(--wash);color:var(--tone);border-radius:12px;padding:10px 14px}
+.language-add button:disabled {opacity:.55}
+
+.photo-settings summary {cursor:pointer;font-size:14px;font-weight:750;color:var(--tone);padding:9px 0}
+.photo-settings[open] summary {margin-bottom:12px}
+.profile-form [aria-invalid=true] {outline:2px solid var(--tone);outline-offset:3px;border-radius:12px}
+.profile-form .profile-error {margin-block:7px;color:var(--tone)}
