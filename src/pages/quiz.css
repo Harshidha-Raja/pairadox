@@ -508,6 +508,138 @@
   .sticker-options {padding-top:8px}
   .book-end button {min-height:36px}
 }
-@media(prefers-reduced-motion:reduce){
-  .sticker-row,.sticker-options button {animation:none}
+/* Clean sticker-peel interaction: no dots, no clipping, full-viewport drag handoff */
+.flying-return {
+  z-index: 9;
+  filter: drop-shadow(5px 12px 9px #210a1550);
+}
+.free-drag-wrap {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  filter: drop-shadow(6px 18px 16px rgba(18, 6, 12, 0.42));
+  transition: transform 0.05s linear, filter 0.16s ease;
+  will-change: left, top, transform;
+}
+.free-drag-wrap.is-over-fridge {
+  filter: drop-shadow(3px 8px 10px rgba(18, 6, 12, 0.34)) brightness(1.05);
+}
+.free-drag-unfold {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: sticker-unfold-front 0.34s cubic-bezier(.22, 1.32, .36, 1) forwards;
+}
+@keyframes sticker-unfold-front {
+  0% {
+    transform: perspective(600px) rotateY(155deg) rotate(var(--spin-start, -22deg)) scale(0.92);
+  }
+  55% {
+    transform: perspective(600px) rotateY(-12deg) rotate(6deg) scale(1.16);
+  }
+  100% {
+    transform: perspective(600px) rotateY(0deg) rotate(0deg) scale(1.08);
+  }
+}
+.icebox.drop-active {
+  box-shadow:
+    inset 3px 3px 5px #fff6ac,
+    inset 10px 9px 14px #fff7aa99,
+    inset -7px -5px 6px #b35a0070,
+    inset -14px -12px 13px #ffd45a99,
+    3px 0 0 #ae6100, 14px 4px 0 #ef9a08, 17px 6px 0 #b56c00,
+    13px 15px 28px #1a080f55,
+    0 0 0 4px rgba(255, 250, 210, 0.55),
+    0 0 76px #ffb40045;
+  transition: box-shadow 0.18s ease;
+}
+.sticker-option-card {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  position: relative;
+  border-radius: 12px;
+  cursor: pointer;
+  animation: sticker-entry .34s cubic-bezier(.25,1.45,.5,1) backwards;
+}
+.sticker-option-card:nth-child(2) { animation-delay: .045s; }
+.sticker-option-card:nth-child(3) { animation-delay: .09s; }
+.sticker-option-card strong {
+  font: 800 clamp(15px,3.6cqw,20px)/1.12 var(--display);
+  letter-spacing: .012em;
+  text-transform: uppercase;
+  position: relative;
+  z-index: 4;
+}
+.sticker-option-card small {
+  font-size: clamp(11px,2.25cqw,13px);
+  color: var(--sub);
+  line-height: 1.36;
+  margin-top: 5px;
+  position: relative;
+  z-index: 4;
+}
+.sticker-option-card[aria-pressed=true] strong { color: var(--tone); }
+.sticker-option-card:focus-visible { outline: 2px solid var(--pink); outline-offset: 6px; }
+@media (hover: hover) {
+  .sticker-option-card:hover { z-index: 10; }
+  .sticker-option-card:hover strong { color: var(--tone); }
+  .sticker-option-card:not(.slot-peeled) { cursor: grab; }
+  .sticker-option-card:not(.slot-peeled):active { cursor: grabbing; }
+}
+.sf-peel-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sf-peel-wrap.is-peeling { z-index: 40; }
+.sf-peel-wrap.is-hidden-drag { opacity: 0; pointer-events: none; }
+.sticker-option-card:has(.is-peeling) { z-index: 40; }
+.sf-fallback-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+/*
+ * sticker-forge fits artwork to 58% of its canvas height (plus transparent image padding).
+ * 196% (inset -48%) gives chunky original sticker sizing with generous peel curl margin.
+ */
+.sf-peel-host {
+  position: absolute;
+  inset: -48%;
+  width: 196%;
+  height: 196%;
+  z-index: 3;
+}
+.sf-peel-host canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+/* Clean, subtle empty die-cut recess left behind on the sheet (no dots, no dark blob) */
+.sticker-sheet-recess {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+.sticker-sheet-recess img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.08;
+  filter: invert(0.35);
+}
+.dark .sticker-sheet-recess img {
+  opacity: 0.075;
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticker-row,.sticker-options button,.sticker-option-card { animation: none; }
+  .free-drag-wrap { transition: none; }
+  .free-drag-unfold { animation: none; }
 }

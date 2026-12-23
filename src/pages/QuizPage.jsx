@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { IMPORTANCE_LEVELS, QUIZ_MAP } from '../data/quizQuestions'
 import { MAX_NOTE_LENGTH, stickersToQuizState, validateFridgeNote } from '../lib/stickerSync'
+import { StickerContourGhost, StickerForgePeel } from '../components/quiz/StickerForgePeel'
 import './quiz.css'
 
 // The order here also determines where each magnet sits on the door.
@@ -43,23 +44,7 @@ function Sticker({ art }) {
   return <img alt="" draggable="false" src={'/stickers/' + art + '.webp'} />
 }
 
-function popSound(delay = 0) {
-  if (!window.AudioContext) return
-  const context = new AudioContext()
-  const tone = context.createOscillator()
-  const gain = context.createGain()
-  const at = context.currentTime + delay
-  tone.frequency.setValueAtTime(370, at)
-  tone.frequency.exponentialRampToValueAtTime(820, at + .075)
-  gain.gain.setValueAtTime(.07, at)
-  gain.gain.exponentialRampToValueAtTime(.001, at + .13)
-  tone.connect(gain).connect(context.destination)
-  tone.onended = () => context.close()
-  tone.start(at)
-  tone.stop(at + .14)
-}
-
-function StickerRow({ question, number, answer, importance, onPick, onPriority, pause }) {
+function StickerRow({ question, number, answer, importance, onPriority, pause, sound, onPick, onFreeDragStart, freeDrag }) {
   const { tr } = useLanguage()
   const { id, title, prompt, options } = question
   return <section className="sticker-row" id={'row-' + id} aria-labelledby={'heading-' + id}>
@@ -77,24 +62,46 @@ function StickerRow({ question, number, answer, importance, onPick, onPriority, 
     <div role="group" aria-label={tr(prompt)} className="sticker-options">
       {options.map(option => {
         const picked = answer?.value === option.value
-        return <button key={option.value} aria-pressed={picked}
-          onClick={e => onPick(id, option, e.currentTarget.querySelector('img'))}>
+        const isFreeDragging = freeDrag?.id === id && freeDrag?.value === option.value
+        return <div
+          key={option.value}
+          data-option-id={id + '__' + option.value}
+          role="button"
+          tabIndex={0}
+          aria-pressed={picked}
+          className={'sticker-option-card' + (picked || isFreeDragging ? ' slot-peeled' : '')}
+          onKeyDown={e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              onPick(id, option, e.currentTarget.querySelector('.sticker-art'))
+            }
+          }}
+        >
           <span className="sticker-art">
-            <Sticker art={option.art} />
+            <StickerContourGhost art={option.art} active={picked || isFreeDragging} />
+            <StickerForgePeel
+              art={option.art}
+              picked={picked}
+              sound={sound}
+              pause={pause}
+              isFreeDragging={isFreeDragging}
+              onSelect={rect => onPick(id, option, rect)}
+              onFreeDragStart={info => onFreeDragStart({ id, option, ...info })}
+            />
             {picked && <b><Check size={15} strokeWidth={3} /></b>}
           </span>
           <strong>{tr(option.label)}</strong>
           <small>{tr(option.sub)}</small>
-        </button>
+        </div>
       })}
     </div>
   </section>
 }
 
-function Fridge({ current, door, answers, jump, note, noteError, setNote, expanded, setExpanded, undo, done }) {
+function Fridge({ current, door, answers, jump, note, noteError, setNote, expanded, setExpanded, undo, done, dropActive }) {
   const { tr } = useLanguage()
   return <aside className="fridge-shell" aria-label={tr("Your sticker fridge")}>
-    <div ref={door} className="icebox">
+    <div ref={door} className={'icebox' + (dropActive ? ' drop-active' : '')}>
       <div className="door-grip" /><div className="freezer" aria-hidden="true"><span>pairadox.</span></div>
       <span className="hinge top-hinge" /><span className="hinge bottom-hinge" />
       <div className="fridge-note">
@@ -161,9 +168,12 @@ function QuizBoard({ initialProfile }) {
   const noteError = validateFridgeNote(note)
   const [history, setHistory] = useState([])
   const [expanded, setExpanded] = useState(false)
-  const [sound, setSound] = useState(false)
+  const [sound, setSound] = useState(true)
+  const [freeDrag, setFreeDrag] = useState(null) // unclipped viewport drag state
+  const freeDragRef = useRef(null)
   const door = useRef(null)
   const flyer = useRef(null)
+  const returnFlyer = useRef(null)
   const flight = useRef(null)
   const dirtyRef = useRef(false)
   const saveTimerRef = useRef(null)
@@ -239,63 +249,273 @@ function QuizBoard({ initialProfile }) {
     })
   }
 
-  function pick(id, option, image) {
-    pause()
-    if (lifestyle[id] !== option.value) remember()
-    flight.current = { id, from: image.getBoundingClientRect() }
-    dirtyRef.current = true
-    setLifestyle(prev => ({ ...prev, [id]: option.value }))
-    setImportance(prev => ({ ...prev, [id]: prev[id] || 'flexible' }))
-    if (!last) {
-      setAdvancing(true)
-      advanceTimer.current = setTimeout(() => move(index + 1), reduced ? 320 : 580)
-    }
-    if (sound) popSound(reduced ? 0 : .32)
+  function getMagnetRect(id) {
+    const magnet = document.getElementById('magnet-' + id)
+    if (!magnet) return null
+    const target = magnet.firstElementChild || magnet
+    return target.getBoundingClientRect()
   }
 
-  // Animate across both panels without clipping the flying sticker.
-  useLayoutEffect(() => {
-    if (!flight.current) return
-    const { id, from } = flight.current
-    flight.current = null
-    const magnet = document.getElementById('magnet-' + id)
-    if (!magnet) return
-    if (reduced) return
-    const print = magnet.firstElementChild
-    const sticker = flyer.current
-    if (!print || !sticker || !door.current || !sticker.offsetParent) return
-    for (const node of [door.current, print, sticker]) node.getAnimations().forEach(a => a.cancel())
-    const to = print.getBoundingClientRect()
-    const origin = sticker.offsetParent.getBoundingClientRect()
-    sticker.src = print.querySelector('img').src
-    Object.assign(sticker.style, {
-      top: to.top - origin.top + 'px', left: to.left - origin.left + 'px',
-      width: to.width + 'px', height: to.height + 'px',
+  function getOptionArt(id, value) {
+    const question = questions.find(item => item.id === id)
+    return question?.options.find(opt => opt.value === value)?.art || null
+  }
+
+  function animateFlyer({ el, src, from, to, isPeelReturn = false, delay = 0 }) {
+    if (!el || !el.offsetParent || !from || !to) return
+    el.getAnimations().forEach(a => a.cancel())
+    const origin = el.offsetParent.getBoundingClientRect()
+    el.src = src
+    Object.assign(el.style, {
+      top: to.top - origin.top + 'px',
+      left: to.left - origin.left + 'px',
+      width: to.width + 'px',
+      height: to.height + 'px',
     })
     const dx = from.left + from.width / 2 - to.left - to.width / 2
     const dy = from.top + from.height / 2 - to.top - to.height / 2
-    const transform = (x, y, scale, angle) => 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ') rotate(' + angle + 'deg)'
-    sticker.animate([
-      { opacity: 1, transform: transform(dx, dy, from.width / to.width, -10) },
-      { opacity: 1, transform: transform(dx * .47, dy * .5 - 46, 1.35, 15) },
-      { opacity: 1, transform: 'scale(.86)' },
-    ], { duration: 300, easing: 'ease-in-out' })
-    print.animate([
-      { opacity: 0, transform: 'scale(.84)' },
-      { opacity: 1, transform: 'scale(1.14)', offset: .42 },
-      { opacity: 1, transform: 'scale(1)' },
-    ], { duration: 190, delay: 270, fill: 'backwards' })
-    door.current.animate([0, -5, 5, -3, 2, 0].map(x => ({
-      transform: 'translateX(' + x + 'px) rotate(' + x * .14 + 'deg)',
-    })), { duration: 330, delay: 250 })
-  }, [lifestyle, reduced])
+    const startScale = Math.max(0.4, (from.width || to.width) / (to.width || 1))
+    const transform = (x, y, scale, angle) =>
+      `translate(${x}px, ${y}px) scale(${scale}) rotate(${angle}deg)`
+
+    if (isPeelReturn) {
+      // Lift cleanly off the fridge, arc back front-facing, and settle into the slot.
+      el.animate([
+        { opacity: 1, transform: transform(dx, dy, startScale, 6) },
+        { opacity: 1, transform: transform(dx * 0.56, dy * 0.52 - 52, Math.max(1.18, startScale * 1.12), -10), offset: 0.48 },
+        { opacity: 1, transform: transform(0, -4, 1.06, 2), offset: 0.86 },
+        { opacity: 1, transform: transform(0, 0, 1, 0) },
+      ], { duration: 400, delay, easing: 'cubic-bezier(.22,.8,.28,1)' })
+    } else {
+      // Lift front-facing off the board, arc smoothly, and settle onto the fridge.
+      el.animate([
+        { opacity: 1, transform: transform(dx, dy, startScale, -8) },
+        { opacity: 1, transform: transform(dx * 0.46, dy * 0.5 - 48, 1.24, 10), offset: 0.5 },
+        { opacity: 1, transform: transform(0, 0, 0.9, -3) },
+      ], { duration: 320, delay, easing: 'cubic-bezier(.2,.82,.3,1)' })
+    }
+  }
+
+  function pick(id, option, sourceElOrRect, opts = {}) {
+    pause()
+    const prevValue = lifestyle[id]
+    const isSame = prevValue === option.value
+    const fromRect = sourceElOrRect?.getBoundingClientRect
+      ? sourceElOrRect.getBoundingClientRect()
+      : sourceElOrRect
+    if (!isSame) remember()
+
+    // If replacing an existing sticker on the fridge, peel the OLD one back to the board simultaneously!
+    let returning = null
+    if (prevValue && !isSame) {
+      const oldMagnetRect = getMagnetRect(id)
+      const oldArt = getOptionArt(id, prevValue)
+      if (oldMagnetRect && oldArt) {
+        returning = { id, value: prevValue, art: oldArt, from: oldMagnetRect }
+      }
+    }
+
+    flight.current = {
+      incoming: { id, value: option.value, art: option.art, from: fromRect },
+      returning,
+      isUndo: false,
+    }
+    dirtyRef.current = true
+    setLifestyle(prev => ({ ...prev, [id]: option.value }))
+    setImportance(prev => ({ ...prev, [id]: prev[id] || 'flexible' }))
+
+    // Audio plays only live while interactively peeling via sticker-forge (stops immediately when you pause).
+
+    const shouldAdvance = !opts.skipAdvance && !last && !returning
+    if (shouldAdvance) {
+      setAdvancing(true)
+      advanceTimer.current = setTimeout(() => move(index + 1), reduced ? 320 : 620)
+    } else if (!opts.skipAdvance && !last && returning) {
+      // Wait slightly longer when both stickers are animating so the user enjoys the dual peel!
+      setAdvancing(true)
+      advanceTimer.current = setTimeout(() => {
+        move(index + 1)
+      }, reduced ? 360 : 880)
+    }
+  }
+
+  // Full-viewport unclipped drag handoff after a full peel-off (~78%):
+  // Unfolds smoothly from curled side -> front-facing with a gentle spin settle (just like dovvstudio.com).
+  function startFreeDrag({ id, option, art, rect, clientX, clientY, direction }) {
+    pause()
+    let lastX = clientX
+    const spinStart = (direction?.x ?? 1) >= 0 ? -24 : 24
+    const dragInfo = {
+      id,
+      value: option.value,
+      art,
+      option,
+      width: rect.width,
+      height: rect.height,
+      x: clientX,
+      y: clientY,
+      tilt: 0,
+      spinStart,
+      overFridge: false,
+      unfoldKey: Date.now(),
+    }
+    freeDragRef.current = dragInfo
+    setFreeDrag(dragInfo)
+
+    const onMove = (e) => {
+      const current = freeDragRef.current
+      if (!current) return
+      const vx = e.clientX - lastX
+      lastX = e.clientX
+      const doorRect = door.current?.getBoundingClientRect()
+      const overFridge = Boolean(
+        doorRect &&
+        e.clientX >= doorRect.left - 36 &&
+        e.clientX <= doorRect.right + 36 &&
+        e.clientY >= doorRect.top - 36 &&
+        e.clientY <= doorRect.bottom + 36
+      )
+      const next = {
+        ...current,
+        x: e.clientX,
+        y: e.clientY,
+        tilt: Math.max(-16, Math.min(16, vx * 1.15)),
+        overFridge,
+      }
+      freeDragRef.current = next
+      setFreeDrag(next)
+    }
+
+    const onUp = (e) => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      const current = freeDragRef.current
+      freeDragRef.current = null
+      setFreeDrag(null)
+      if (!current) return
+
+      const doorRect = door.current?.getBoundingClientRect()
+      const droppedOnFridge = Boolean(
+        doorRect &&
+        e.clientX >= doorRect.left - 48 &&
+        e.clientX <= doorRect.right + 48 &&
+        e.clientY >= doorRect.top - 48 &&
+        e.clientY <= doorRect.bottom + 48
+      )
+      // Once fully peeled off, dropping on/near the fridge OR right of the slot sticks it!
+      if (droppedOnFridge || e.clientX > rect.right + 40) {
+        const dropRect = {
+          left: e.clientX - current.width / 2,
+          top: e.clientY - current.height / 2,
+          width: current.width,
+          height: current.height,
+        }
+        pick(current.id, current.option, dropRect)
+      }
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+  }
+
+  // Run incoming (board → fridge) and/or returning (fridge → board) peel flights!
+  useLayoutEffect(() => {
+    if (!flight.current) return
+    const { incoming, returning } = flight.current
+    flight.current = null
+
+    if (incoming) {
+      const magnet = document.getElementById('magnet-' + incoming.id)
+      if (magnet) {
+        const board = magnet.parentElement
+        if (board && getComputedStyle(board).overflowX === 'auto') {
+          board.scrollLeft = magnet.offsetLeft - (board.clientWidth - magnet.offsetWidth) / 2
+        }
+        if (!reduced) {
+          const print = magnet.firstElementChild
+          if (print && door.current) {
+            for (const node of [door.current, print]) node.getAnimations().forEach(a => a.cancel())
+            const to = print.getBoundingClientRect()
+            animateFlyer({
+              el: flyer.current,
+              src: '/stickers/' + incoming.art + '.webp',
+              from: incoming.from,
+              to,
+              isPeelReturn: false,
+            })
+            print.animate([
+              { opacity: 0, transform: 'scale(.84)' },
+              { opacity: 1, transform: 'scale(1.14)', offset: .42 },
+              { opacity: 1, transform: 'scale(1)' },
+            ], { duration: 190, delay: 290, fill: 'backwards' })
+            door.current.animate([0, -5, 5, -3, 2, 0].map(x => ({
+              transform: 'translateX(' + x + 'px) rotate(' + x * .14 + 'deg)',
+            })), { duration: 330, delay: 270 })
+          }
+        }
+      }
+    }
+
+    if (returning && !reduced) {
+      const slotBtn = document.querySelector(`[data-option-id="${returning.id}__${returning.value}"] .sticker-art`)
+      const to = slotBtn?.getBoundingClientRect()
+      if (to && door.current) {
+        door.current.animate([0, 4, -3, 2, 0].map(x => ({
+          transform: 'translateX(' + x + 'px) rotate(' + x * .1 + 'deg)',
+        })), { duration: 240 })
+        animateFlyer({
+          el: returnFlyer.current,
+          src: '/stickers/' + returning.art + '.webp',
+          from: returning.from,
+          to,
+          isPeelReturn: true,
+        })
+      }
+    }
+  }, [lifestyle, index, reduced])
 
   function jump(id) {
     move(questions.findIndex(item => item.id === id))
   }
 
   function undo() {
-    const { index: previous, lifestyle: prevLifestyle, importance: prevImportance } = history.at(-1)
+    const prevSnapshot = history.at(-1)
+    if (!prevSnapshot) return
+    const { index: previous, lifestyle: prevLifestyle, importance: prevImportance } = prevSnapshot
+
+    // Find which question changed so we can peel the sticker off the fridge back onto the board!
+    const changedId = questions.find(item => lifestyle[item.id] !== prevLifestyle[item.id])?.id
+    let returning = null
+    let incoming = null
+
+    if (changedId) {
+      const currentVal = lifestyle[changedId]
+      const prevVal = prevLifestyle[changedId]
+      if (currentVal) {
+        const oldMagnetRect = getMagnetRect(changedId)
+        const oldArt = getOptionArt(changedId, currentVal)
+        if (oldMagnetRect && oldArt) {
+          returning = { id: changedId, value: currentVal, art: oldArt, from: oldMagnetRect }
+        }
+      }
+      if (prevVal) {
+        const restoreBtn = document.querySelector(`[data-option-id="${changedId}__${prevVal}"] .sticker-art`)
+        const restoreArt = getOptionArt(changedId, prevVal)
+        if (restoreArt) {
+          incoming = {
+            id: changedId,
+            value: prevVal,
+            art: restoreArt,
+            from: restoreBtn?.getBoundingClientRect() || null,
+          }
+        }
+      }
+    }
+
+    flight.current = (returning || incoming) ? { incoming, returning, isUndo: true } : null
+
     move(previous)
     dirtyRef.current = true
     setLifestyle(prevLifestyle)
@@ -324,6 +544,29 @@ function QuizBoard({ initialProfile }) {
 
   return <div className="quiz-wall">
     <img ref={flyer} alt="" className="flying-sticker" />
+    <img ref={returnFlyer} alt="" className="flying-sticker flying-return" />
+    {freeDrag && (
+      <div
+        key={freeDrag.unfoldKey}
+        className={'free-drag-wrap' + (freeDrag.overFridge ? ' is-over-fridge' : '')}
+        style={{
+          left: freeDrag.x + 'px',
+          top: freeDrag.y + 'px',
+          width: freeDrag.width + 'px',
+          height: freeDrag.height + 'px',
+          transform: `translate(-50%, -50%) rotate(${freeDrag.tilt}deg)`,
+          '--spin-start': `${freeDrag.spinStart}deg`,
+        }}
+        aria-hidden="true"
+      >
+        <img
+          src={'/stickers/' + freeDrag.art + '.webp'}
+          alt=""
+          draggable="false"
+          className="free-drag-unfold"
+        />
+      </div>
+    )}
     <div className={'quiz-studio' + (expanded ? ' fridge-open' : '')}>
       <div className="quiz-strip">
         <button onClick={() => navigate('profile')} aria-label={tr("Back to profile")}><ArrowLeft size={19} /></button>
@@ -336,7 +579,7 @@ function QuizBoard({ initialProfile }) {
           {count} {tr("of")} {questions.length} {tr("stickers")}{saveLabel && ' · ' + tr(saveLabel)}
         </strong>
         <button aria-label={tr("Sticker sound")} title={tr("Sticker sound")} aria-pressed={sound}
-          onClick={() => { if (!sound) popSound(); setSound(!sound) }}>
+          onClick={() => setSound(!sound)}>
           {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
         </button>
       </div>
@@ -355,7 +598,9 @@ function QuizBoard({ initialProfile }) {
           </div>
           <div className={'question-stage' + (backwards ? ' reverse' : '') + (advancing ? ' advancing' : '')}>
             <StickerRow key={q.id} question={q} number={index + 1} pause={pause}
-              answer={answers[q.id]} importance={importance[q.id]} onPick={pick}
+              answer={answers[q.id]} importance={importance[q.id]}
+              sound={sound} onPick={pick}
+              freeDrag={freeDrag} onFreeDragStart={startFreeDrag}
               onPriority={(id, value) => { remember(); dirtyRef.current = true; setImportance(prev => ({ ...prev, [id]: value })) }} />
           </div>
           <div className="book-end">
@@ -372,7 +617,8 @@ function QuizBoard({ initialProfile }) {
         </div>
         <Fridge current={q.id} door={door} answers={answers} jump={jump} note={note} noteError={noteError}
           setNote={(nextNote) => { dirtyRef.current = true; setNote(nextNote) }} expanded={expanded}
-          setExpanded={open => { pause(); setExpanded(open) }} undo={history.length ? undo : undefined} done={done} />
+          setExpanded={open => { pause(); setExpanded(open) }} undo={history.length ? undo : undefined} done={done}
+          dropActive={Boolean(freeDrag?.overFridge)} />
       </div>
     </div>
   </div>
