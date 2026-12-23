@@ -7,6 +7,7 @@ import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { getFriendlyAuthError } from '../../lib/authHelpers'
 import { Avatar } from '../ui/Avatar'
+import { MusicButton } from './BackgroundMusic'
 import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
 
 const links = [['landing','Home'],['explore','Discover'],['rooms','Rooms'],['saved','Saved'],['messages','Chat']]
@@ -55,6 +56,7 @@ export function Navbar() {
           <motion.span key={theme} initial={{rotate:-75,scale:.6}} animate={{rotate:0,scale:1}}>{theme==='dark'?<Sun size={20}/>:<Moon size={20}/>}</motion.span>
         </button>
         <button className="round-tool" aria-label={tr('Notifications, '+unreadNotificationsCount+' unread')} onClick={()=>setNotifOpen(true)}><Bell size={19}/>{unreadNotificationsCount>0 && <i/>}</button>
+        <MusicButton />
         <div ref={wrap} className="relative">
           <button className="account-btn" aria-expanded={open} aria-label={tr("Account menu")} ref={trigger} onClick={()=>setOpen(!open)}>
             {user

@@ -1,3 +1,6 @@
+/* The listing search and filters scroll away with the results on every screen. */
+main .room-filter-bar {position:static}
+
 .room-details {
   --sheet: white;
   --edge: 1px solid var(--line);
