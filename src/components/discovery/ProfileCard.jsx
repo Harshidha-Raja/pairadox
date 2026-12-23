@@ -16,7 +16,7 @@ import { useApp } from '../../context/AppContext'
 import { getOptionLabel } from '../../data/quizQuestions'
 import { formatINR } from '../../services/format'
 import { Avatar } from '../ui/Avatar'
-import { CompatibilityRing } from '../ui/CompatibilityRing'
+import { StickerStrip } from '../ui/StickerStrip'
 
 export function ProfileCard({
   profile,
@@ -26,6 +26,7 @@ export function ProfileCard({
 }) {
   const { tr } = useLanguage()
   const {
+    currentUser,
     savedProfileIds,
     toggleSaveProfile,
     compareIds,
@@ -40,6 +41,9 @@ export function ProfileCard({
   const req = getRequestWithUser(profile.id)
   const score = compatibility?.percentage ?? 0
   const hasMustHaveConflict = (compatibility?.mustHaveConflicts?.length || 0) > 0
+  // Deterministic tilt from profile ID so badges never jitter across renders
+  const idHash = String(profile.id || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+  const badgeTilt = `${(idHash % 5) - 2}deg`
 
   const requestButtonLabel = req
     ? req.status === 'accepted'
@@ -49,12 +53,15 @@ export function ProfileCard({
         : 'Declined'
     : 'Send Request'
 
-  const tags = [
-    getOptionLabel('sleep', profile.lifestyle?.sleep),
-    getOptionLabel('cleanliness', profile.lifestyle?.cleanliness),
-    getOptionLabel('noise', profile.lifestyle?.noise),
-    getOptionLabel('food', profile.lifestyle?.food),
-  ]
+  // Build actual sticker image items from lifestyle answers, marking shared ones.
+  const stickerItems = Object.entries(profile.lifestyle || {})
+    .filter(([, val]) => Boolean(val))
+    .map(([questionId, value]) => ({
+      questionId,
+      value,
+      label: tr(getOptionLabel(questionId, value)),
+      shared: Boolean(currentUser?.lifestyle?.[questionId] && currentUser.lifestyle[questionId] === value),
+    }))
 
   if (view === 'list') {
     return (
@@ -62,66 +69,62 @@ export function ProfileCard({
         layout
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="surface-card rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-4 hover:border-ocean/35 transition-colors"
+        className="paper-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center gap-4"
       >
         <div className="flex items-center gap-4 flex-1 min-w-0">
           <Avatar profile={profile} size={58} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white truncate">
+              <h3 className="font-display font-extrabold text-lg truncate" style={{ color: 'var(--text)' }}>
                 {profile.name}
               </h3>
               {profile.tieTag && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold/20 text-amber-800 dark:text-gold">
+                <span
+                  className="sticker-badge text-[10px]"
+                  style={{ '--tilt': badgeTilt, background: 'var(--yellow)', color: 'var(--ink)' }}
+                >
                   {tr(profile.tieTag)}
                 </span>
               )}
               {profile.isMinor && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-lavender/20 text-lavender">
-                  <ShieldAlert className="w-3 h-3" /> {tr("Guardian-Managed")}
+                <span
+                  className="sticker-badge text-[10px]"
+                  style={{ '--tilt': '-1.5deg', background: 'var(--pink-soft)', color: 'var(--text)' }}
+                >
+                  <ShieldAlert className="w-3 h-3" style={{ color: 'var(--pink)' }} /> {tr("Guardian-Managed")}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            <p className="text-xs truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
               {profile.college} · {profile.course}
             </p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 mt-1.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
               <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-ocean dark:text-cyan" />
+                <MapPin className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} />
                 {tr(profile.locality)}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                <Clock className="w-3.5 h-3.5" />
                 ~{profile.commuteMins} {tr("min")}
               </span>
-              <span className="font-bold text-slate-900 dark:text-white">
+              <span className="font-bold" style={{ color: 'var(--text)' }}>
                 {formatINR(profile.budgetMin)}–{formatINR(profile.budgetMax)}{tr("/mo")}
               </span>
             </div>
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {tags.slice(0, 3).map((tag) => (
-                <span
-                  key={tag}
-                  className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                >
-                  {tr(tag)}
-                </span>
-              ))}
+            <div className="mt-2">
+              <StickerStrip items={stickerItems} max={5} />
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between md:justify-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800 shrink-0">
-          <CompatibilityRing percentage={score} size={56} strokeWidth={5} />
+        <div className="flex items-center justify-between md:justify-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 shrink-0" style={{ borderColor: 'var(--line)' }}>
+          <span className="score-badge shrink-0" style={{ '--tilt': '-4deg' }}>{score}%</span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => toggleSaveProfile(profile.id)}
-              className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
-                isSaved
-                  ? 'bg-fire/10 border-fire/30 text-fire'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-fire'
-              }`}
+              className={`p-2.5 rounded-full border-2 cursor-pointer ${isSaved ? '' : 'btn-outline'}`}
+              style={isSaved ? { background: 'var(--pink-soft)', borderColor: 'var(--pink)', color: 'var(--pink)' } : undefined}
               aria-label={tr(isSaved ? 'Unsave profile' : 'Save profile')}
             >
               <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
@@ -129,11 +132,8 @@ export function ProfileCard({
             <button
               type="button"
               onClick={() => toggleCompareProfile(profile.id)}
-              className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
-                isCompared
-                  ? 'bg-ocean/10 border-ocean/40 text-ocean dark:text-cyan'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-ocean'
-              }`}
+              className={`p-2.5 rounded-full border-2 cursor-pointer ${isCompared ? '' : 'btn-outline'}`}
+              style={isCompared ? { background: 'var(--yellow-soft)', borderColor: 'var(--yellow)', color: 'var(--text)' } : undefined}
               aria-label={tr(isCompared ? 'Remove from compare' : 'Add to compare')}
             >
               <GitCompareArrows className="w-4 h-4" />
@@ -141,7 +141,7 @@ export function ProfileCard({
             <button
               type="button"
               onClick={() => onViewProfile?.(profile)}
-              className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+              className="btn-outline px-3.5 py-2 text-xs cursor-pointer"
             >
               {tr("View Profile")}
             </button>
@@ -149,9 +149,7 @@ export function ProfileCard({
               type="button"
               onClick={() => (req?.status === 'accepted' ? navigate('messages') : sendMatchRequest(profile.id))}
               disabled={req?.status === 'pending' || req?.status === 'declined'}
-              className={`px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-60 ${
-                req?.status === 'accepted' ? 'btn-water' : 'btn-fire'
-              }`}
+              className="btn-seal px-3.5 py-2 text-xs cursor-pointer"
             >
               {tr(requestButtonLabel)}
             </button>
@@ -166,44 +164,51 @@ export function ProfileCard({
       layout
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.25 }}
-      className="surface-card rounded-3xl p-5 flex flex-col gap-4 h-full"
+      className="paper-card p-5 flex flex-col gap-4 h-full"
     >
-      {/* Top Row: Avatar + Meta + Compatibility Ring */}
+      {/* Top Row: Avatar + Meta + Score Badge */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Avatar profile={profile} size={54} />
           <div className="min-w-0">
-            <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white leading-tight truncate">
+            <h3 className="font-display font-extrabold text-lg leading-tight truncate" style={{ color: 'var(--text)' }}>
               {profile.name}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            <p className="text-xs truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
               {profile.college}
             </p>
-            <p className="text-[11px] font-medium text-slate-400 truncate">
+            <p className="text-[11px] font-medium truncate" style={{ color: 'var(--text-muted)' }}>
               {profile.course}
             </p>
           </div>
         </div>
-        <CompatibilityRing percentage={score} size={58} strokeWidth={5} />
+        <span className="score-badge shrink-0" style={{ '--tilt': badgeTilt }}>{score}%</span>
       </div>
 
       {/* Special badges */}
       {(profile.tieTag || profile.isMinor || hasMustHaveConflict) && (
         <div className="flex flex-wrap gap-1.5">
           {profile.tieTag && (
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-gold/20 text-amber-800 dark:text-gold">
+            <span
+              className="sticker-badge text-[10px]"
+              style={{ '--tilt': '-2deg', background: 'var(--yellow)', color: 'var(--ink)' }}
+            >
               {tr(profile.tieTag)}
             </span>
           )}
           {profile.isMinor && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-lavender/20 text-lavender">
-              <ShieldAlert className="w-3 h-3" /> {tr("Guardian-Managed")}
+            <span
+              className="sticker-badge text-[10px]"
+              style={{ '--tilt': '1.5deg', background: 'var(--pink-soft)', color: 'var(--text)' }}
+            >
+              <ShieldAlert className="w-3 h-3" style={{ color: 'var(--pink)' }} /> {tr("Guardian-Managed")}
             </span>
           )}
           {hasMustHaveConflict && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sunset/12 text-sunset">
+            <span
+              className="sticker-badge text-[10px]"
+              style={{ '--tilt': '-1deg', background: 'var(--pink-deep)', color: 'var(--cream)' }}
+            >
               <AlertTriangle className="w-3 h-3" /> {tr("Must-have conflict")}
             </span>
           )}
@@ -211,43 +216,34 @@ export function ProfileCard({
       )}
 
       {/* Locality & Budget */}
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-card/90 text-xs">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 truncate">
-          <MapPin className="w-3.5 h-3.5 text-ocean dark:text-cyan shrink-0" />
+      <div
+        className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl text-xs border"
+        style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}
+      >
+        <span className="inline-flex items-center gap-1.5 font-semibold truncate" style={{ color: 'var(--text)' }}>
+          <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--pink)' }} />
           {tr(profile.locality)} · {profile.commuteMins}{tr("m")}
         </span>
-        <span className="font-bold text-slate-900 dark:text-white shrink-0">
+        <span className="font-bold shrink-0" style={{ color: 'var(--text)' }}>
           {formatINR(profile.budgetMax)}{tr("/mo")}
         </span>
       </div>
 
       {/* Bio */}
-      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+      <p className="text-xs leading-relaxed line-clamp-2" style={{ color: 'var(--text-muted)' }}>
         {profileBio(profile, tr) || tr('Completing profile introduction.')}
       </p>
 
-      {/* Lifestyle tags */}
-      <div className="flex flex-wrap gap-1.5">
-        {tags.map((tag) => (
-          <span
-            key={tag}
-            className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300"
-          >
-            {tr(tag)}
-          </span>
-        ))}
-      </div>
+      {/* Lifestyle stickers */}
+      <StickerStrip items={stickerItems} max={5} />
 
       {/* Actions */}
-      <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+      <div className="mt-auto pt-3 border-t flex items-center gap-2" style={{ borderColor: 'var(--line)' }}>
         <button
           type="button"
           onClick={() => toggleSaveProfile(profile.id)}
-          className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-            isSaved
-              ? 'bg-fire/10 border-fire/30 text-fire'
-              : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-fire'
-          }`}
+          className={`p-2 rounded-full border-2 cursor-pointer ${isSaved ? '' : 'btn-outline'}`}
+          style={isSaved ? { background: 'var(--pink-soft)', borderColor: 'var(--pink)', color: 'var(--pink)' } : undefined}
           aria-label={tr(isSaved ? 'Remove from saved' : 'Save roommate')}
         >
           <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
@@ -256,11 +252,8 @@ export function ProfileCard({
         <button
           type="button"
           onClick={() => toggleCompareProfile(profile.id)}
-          className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-            isCompared
-              ? 'bg-ocean/12 border-ocean/40 text-ocean dark:text-cyan'
-              : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-ocean'
-          }`}
+          className={`p-2 rounded-full border-2 cursor-pointer ${isCompared ? '' : 'btn-outline'}`}
+          style={isCompared ? { background: 'var(--yellow-soft)', borderColor: 'var(--yellow)', color: 'var(--text)' } : undefined}
           aria-label={tr(isCompared ? 'Remove from compare' : 'Compare profile')}
           title={tr("Add to side-by-side compare")}
         >
@@ -270,7 +263,7 @@ export function ProfileCard({
         <button
           type="button"
           onClick={() => onViewProfile?.(profile)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+          className="btn-outline flex-1 py-2 text-xs cursor-pointer"
         >
           <Eye className="w-3.5 h-3.5" />
           {tr("Profile")}
@@ -280,9 +273,7 @@ export function ProfileCard({
           type="button"
           onClick={() => (req?.status === 'accepted' ? navigate('messages') : sendMatchRequest(profile.id))}
           disabled={req?.status === 'pending' || req?.status === 'declined'}
-          className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-60 ${
-            req?.status === 'accepted' ? 'btn-water' : 'btn-fire'
-          }`}
+          className="btn-seal flex-1 py-2 text-xs cursor-pointer"
         >
           <Send className="w-3.5 h-3.5" />
           {tr(requestButtonLabel)}

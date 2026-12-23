@@ -73,30 +73,33 @@ export function DashboardPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
       {/* Personalized Welcome Banner */}
-      <div className="surface-card rounded-[2rem] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 bg-gradient-to-br from-orange-50/70 via-white to-sky-50/70 dark:from-[#1d192b] dark:via-navy-soft dark:to-[#0f2442]">
+      <div
+        className="paper-card p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+        style={{ background: 'var(--surface)' }}
+      >
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-ocean dark:text-cyan">
+            <span className="sticker-badge text-[11px] uppercase tracking-wider" style={{ '--tilt': '-1.5deg', background: 'var(--yellow)', color: 'var(--ink)' }}>
               {tr("Personalised Dashboard")}
             </span>
             {currentUser?.isMinor && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lavender/20 text-lavender">
-                <ShieldAlert className="w-3.5 h-3.5" /> {tr("Under-18 Guardian-Managed View")}
+              <span className="sticker-badge text-[11px]" style={{ '--tilt': '1deg', background: 'var(--pink-soft)', color: 'var(--text)' }}>
+                <ShieldAlert className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} /> {tr("Under-18 Guardian-Managed View")}
               </span>
             )}
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {tr("Welcome back,")} {currentUser?.name?.split(' ')[0]}
+          <h1 className="display-title text-4xl sm:text-5xl" style={{ color: 'var(--text)' }}>
+            {tr("Welcome back,")} <span className="hl">{currentUser?.name?.split(' ')[0]}</span>
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300 max-w-xl">
-            {tr("Looking around")} <strong>{tr(currentUser?.locality)}</strong> {tr("· Budget up to")}{' '}
-            <strong>{formatINR(currentUser?.budgetMax)}{tr("/mo")}</strong> · {tr(currentUser?.roomType)}
+          <p className="text-sm max-w-xl" style={{ color: 'var(--text-muted)' }}>
+            {tr("Looking around")} <strong style={{ color: 'var(--text)' }}>{tr(currentUser?.locality)}</strong> {tr("· Budget up to")}{' '}
+            <strong style={{ color: 'var(--text)' }}>{formatINR(currentUser?.budgetMax)}{tr("/mo")}</strong> · {tr(currentUser?.roomType)}
           </p>
           <div className="flex flex-wrap gap-2 pt-2">
             <button
               type="button"
               onClick={() => navigate('quiz')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold btn-fire cursor-pointer"
+              className="btn-seal px-4 py-2 text-xs cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               {tr("Edit Lifestyle Quiz")}
@@ -104,7 +107,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => navigate('profile')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-navy-card border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="btn-outline px-4 py-2 text-xs cursor-pointer"
             >
               <UserCog className="w-3.5 h-3.5" />
               {tr("Edit Preferences")}
@@ -112,9 +115,9 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => navigate('compare')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-ocean/10 text-ocean dark:bg-cyan/15 dark:text-cyan cursor-pointer"
+              className="chip py-2 px-4 text-xs cursor-pointer"
             >
-              <GitCompareArrows className="w-3.5 h-3.5" />
+              <GitCompareArrows className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} />
               {tr("Same-Score Tie Demo")}
             </button>
           </div>
@@ -123,11 +126,11 @@ export function DashboardPage() {
         <div className="flex items-center gap-5 shrink-0">
           <CompatibilityRing percentage={completion} size={88} strokeWidth={7} label={tr("Profile")} />
           <div className="space-y-1.5 text-xs">
-            <p className="font-bold text-slate-900 dark:text-white">{tr("Profile Completion")}</p>
-            <p className="text-slate-500 dark:text-slate-400">
+            <p className="font-bold" style={{ color: 'var(--text)' }}>{tr("Profile Completion")}</p>
+            <p style={{ color: 'var(--text-muted)' }}>
               {pendingRequests.length} {tr("pending request")}{tr(pendingRequests.length === 1 ? '' : 's')}
             </p>
-            <p className="text-slate-500 dark:text-slate-400">
+            <p style={{ color: 'var(--text-muted)' }}>
               {savedProfiles.length} {tr("saved roommate")}{tr(savedProfiles.length === 1 ? '' : 's')}
             </p>
           </div>
@@ -138,17 +141,18 @@ export function DashboardPage() {
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">
+            <h2 className="display-title text-2xl sm:text-3xl" style={{ color: 'var(--text)' }}>
               {tr("Recommended Roommates")}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
               {tr("Ranked dynamically from 5 core lifestyle categories (20 pts each).")}
             </p>
           </div>
           <button
             type="button"
             onClick={() => navigate('explore')}
-            className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-ocean dark:text-cyan hover:underline cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold hover:underline cursor-pointer shrink-0"
+            style={{ color: 'var(--pink)' }}
           >
             {tr("Explore all")} {otherProfiles.length}
             <ArrowRight className="w-4 h-4" />
@@ -172,14 +176,15 @@ export function DashboardPage() {
         {/* Recommended Rooms */}
         <section className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-aqua" />
+            <h2 className="display-title text-2xl flex items-center gap-2" style={{ color: 'var(--text)' }}>
+              <Building2 className="w-5 h-5" style={{ color: 'var(--pink)' }} />
               {tr(currentUser?.isMinor ? 'Guardian-Approved Rooms' : 'Recommended Rooms')}
             </h2>
             <button
               type="button"
               onClick={() => navigate('rooms')}
-              className="text-xs font-bold text-ocean dark:text-cyan hover:underline cursor-pointer"
+              className="text-xs font-bold hover:underline cursor-pointer"
+              style={{ color: 'var(--pink)' }}
             >
               {tr("View all rooms")}
             </button>
@@ -190,9 +195,9 @@ export function DashboardPage() {
                 key={room.id}
                 type="button"
                 onClick={() => navigate('rooms')}
-                className="surface-card rounded-2xl overflow-hidden text-left hover:-translate-y-1 transition-transform cursor-pointer flex flex-col"
+                className="paper-card overflow-hidden text-left cursor-pointer flex flex-col"
               >
-                <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                <div className="aspect-[16/10] w-full overflow-hidden" style={{ background: 'var(--surface-2)' }}>
                   <img
                     src={resolveRoomPhoto(room.imageSlots?.[0])}
                     alt={room.title}
@@ -201,14 +206,14 @@ export function DashboardPage() {
                   />
                 </div>
                 <div className="p-3.5 space-y-1">
-                  <p className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
+                  <p className="font-display font-extrabold text-sm truncate" style={{ color: 'var(--text)' }}>
                     {room.title}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                     {tr(room.locality)} · {room.availableBeds} {tr("bed")}{tr(room.availableBeds > 1 ? 's' : '')} {tr("open")}
                   </p>
-                  <p className="text-xs font-extrabold text-fire">
-                    {formatINR(room.monthlyRent)}<span className="font-medium text-slate-400">{tr("/mo")}</span>
+                  <p className="text-xs font-extrabold" style={{ color: 'var(--pink)' }}>
+                    {formatINR(room.monthlyRent)}<span className="font-medium" style={{ color: 'var(--text-muted)' }}>{tr("/mo")}</span>
                   </p>
                 </div>
               </button>
@@ -218,22 +223,23 @@ export function DashboardPage() {
 
         {/* Pending Requests & Notifications */}
         <section className="lg:col-span-5 space-y-4">
-          <div className="surface-card rounded-3xl p-5 space-y-3">
+          <div className="paper-card p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                <HeartHandshake className="w-4 h-4 text-fire" />
+              <h3 className="font-display font-extrabold text-base flex items-center gap-2" style={{ color: 'var(--text)' }}>
+                <HeartHandshake className="w-4 h-4" style={{ color: 'var(--pink)' }} />
                 {tr("Pending Requests (")}{pendingRequests.length})
               </h3>
               <button
                 type="button"
                 onClick={() => navigate('messages')}
-                className="text-xs font-bold text-ocean dark:text-cyan hover:underline cursor-pointer"
+                className="text-xs font-bold hover:underline cursor-pointer"
+                style={{ color: 'var(--pink)' }}
               >
                 {tr("Manage")}
               </button>
             </div>
             {pendingRequests.length === 0 ? (
-              <p className="text-xs text-slate-500">{tr("No pending requests right now.")}</p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("No pending requests right now.")}</p>
             ) : (
               pendingRequests.slice(0, 3).map((req) => {
                 const isIncoming = req.toId === currentUser?.id
@@ -242,20 +248,20 @@ export function DashboardPage() {
                 )
                 if (!other) return null
                 return (
-                  <div key={req.id} className="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 dark:bg-navy-card">
+                  <div key={req.id} className="flex items-center gap-3 p-2.5 rounded-2xl border" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
                     <Avatar profile={other.profile} size={38} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      <p className="text-xs font-bold truncate" style={{ color: 'var(--text)' }}>
                         {other.profile.name}
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                         {tr(isIncoming ? 'Incoming request' : 'Sent by you')} · {other.compatibility.percentage}{tr("% match")}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => navigate('messages')}
-                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-ocean/10 text-ocean dark:text-cyan cursor-pointer"
+                      className="btn-outline text-[11px] px-2.5 py-1 cursor-pointer"
                     >
                       {tr("Open")}
                     </button>
@@ -265,19 +271,19 @@ export function DashboardPage() {
             )}
           </div>
 
-          <div className="surface-card rounded-3xl p-5 space-y-3">
-            <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-              <Bell className="w-4 h-4 text-ocean dark:text-cyan" />
+          <div className="paper-card p-5 space-y-3">
+            <h3 className="font-display font-extrabold text-base flex items-center gap-2" style={{ color: 'var(--text)' }}>
+              <Bell className="w-4 h-4" style={{ color: 'var(--pink)' }} />
               {tr("New Match Notifications")}
             </h3>
             {newMatchNotifs.length === 0 ? (
-              <p className="text-xs text-slate-500">{tr("You're all caught up on notifications.")}</p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("You're all caught up on notifications.")}</p>
             ) : (
               newMatchNotifs.map((n) => (
-                <div key={n.id} className="text-xs p-2.5 rounded-xl bg-ocean/[0.05] dark:bg-cyan/[0.07]">
-                  <p className="font-bold text-slate-800 dark:text-white">{tr(n.title)}</p>
-                  <p className="text-slate-500 dark:text-slate-400 mt-0.5">{tr(n.body)}</p>
-                  <p className="text-[10px] text-slate-400 mt-1">{tr(formatRelativeTime(n.timestamp, locale))}</p>
+                <div key={n.id} className="text-xs p-2.5 rounded-xl border" style={{ background: 'var(--pink-soft)', borderColor: 'var(--line)' }}>
+                  <p className="font-bold" style={{ color: 'var(--text)' }}>{tr(n.title)}</p>
+                  <p className="mt-0.5" style={{ color: 'var(--text-muted)' }}>{tr(n.body)}</p>
+                  <p className="text-[10px] mt-1" style={{ color: 'var(--text-muted)' }}>{tr(formatRelativeTime(n.timestamp, locale))}</p>
                 </div>
               ))
             )}
@@ -287,26 +293,26 @@ export function DashboardPage() {
 
       {/* RECENTLY VIEWED & SAVED */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="surface-card rounded-3xl p-5 space-y-3">
-          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-            <Clock className="w-4 h-4 text-slate-400" />
+        <div className="paper-card p-5 space-y-3">
+          <h3 className="font-display font-extrabold text-base flex items-center gap-2" style={{ color: 'var(--text)' }}>
+            <Clock className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
             {tr("Recently Viewed Profiles")}
           </h3>
           <div className="flex flex-wrap gap-2.5">
             {recentProfiles.length === 0 ? (
-              <p className="text-xs text-slate-500">{tr("Open any student profile in Explore to see it here.")}</p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("Open any student profile in Explore to see it here.")}</p>
             ) : (
               recentProfiles.map(({ profile, compatibility }) => (
                 <button
                   key={profile.id}
                   type="button"
                   onClick={() => handleOpenProfile(profile)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-slate-50 dark:bg-navy-card hover:bg-ocean/10 transition-colors cursor-pointer"
+                  className="chip py-2 px-3 cursor-pointer"
                 >
                   <Avatar profile={profile} size={32} />
                   <div className="text-left">
-                    <p className="text-xs font-bold text-slate-900 dark:text-white">{profile.name.split(' ')[0]}</p>
-                    <p className="text-[10px] font-semibold text-ocean dark:text-cyan">{compatibility.percentage}{tr("% match")}</p>
+                    <p className="text-xs font-bold" style={{ color: 'var(--text)' }}>{profile.name.split(' ')[0]}</p>
+                    <p className="text-[10px] font-semibold" style={{ color: 'var(--pink)' }}>{compatibility.percentage}{tr("% match")}</p>
                   </div>
                 </button>
               ))
@@ -314,35 +320,36 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="surface-card rounded-3xl p-5 space-y-3">
+        <div className="paper-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-              <Bookmark className="w-4 h-4 text-fire" />
+            <h3 className="font-display font-extrabold text-base flex items-center gap-2" style={{ color: 'var(--text)' }}>
+              <Bookmark className="w-4 h-4" style={{ color: 'var(--pink)' }} />
               {tr("Saved Profiles (")}{savedProfiles.length})
             </h3>
             <button
               type="button"
               onClick={() => navigate('saved')}
-              className="text-xs font-bold text-ocean dark:text-cyan hover:underline cursor-pointer"
+              className="text-xs font-bold hover:underline cursor-pointer"
+              style={{ color: 'var(--pink)' }}
             >
               {tr("View Saved")}
             </button>
           </div>
           <div className="flex flex-wrap gap-2.5">
             {savedProfiles.length === 0 ? (
-              <p className="text-xs text-slate-500">{tr("Bookmark roommates to keep them handy here.")}</p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("Bookmark roommates to keep them handy here.")}</p>
             ) : (
               savedProfiles.slice(0, 4).map(({ profile, compatibility }) => (
                 <button
                   key={profile.id}
                   type="button"
                   onClick={() => handleOpenProfile(profile)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-slate-50 dark:bg-navy-card hover:bg-fire/10 transition-colors cursor-pointer"
+                  className="chip py-2 px-3 cursor-pointer"
                 >
                   <Avatar profile={profile} size={32} />
                   <div className="text-left">
-                    <p className="text-xs font-bold text-slate-900 dark:text-white">{profile.name.split(' ')[0]}</p>
-                    <p className="text-[10px] font-semibold text-fire">{compatibility.percentage}{tr("% match")}</p>
+                    <p className="text-xs font-bold" style={{ color: 'var(--text)' }}>{profile.name.split(' ')[0]}</p>
+                    <p className="text-[10px] font-semibold" style={{ color: 'var(--pink)' }}>{compatibility.percentage}{tr("% match")}</p>
                   </div>
                 </button>
               ))

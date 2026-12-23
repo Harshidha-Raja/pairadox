@@ -78,7 +78,9 @@ export function RoomsPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">{tr("Rooms & PGs")}</h1>
+          <h1 className="display-title text-4xl sm:text-5xl mt-1" style={{ color: 'var(--text)' }}>
+            {tr("Rooms &")} <span className="hl">{tr("PGs")}</span>
+          </h1>
         </div>
 
         <button
@@ -87,7 +89,7 @@ export function RoomsPage() {
             setEditingRoom(null)
             setPostOpen(true)
           }}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-sm font-bold btn-fire cursor-pointer self-start sm:self-auto"
+          className="btn-seal px-5 py-3 text-sm cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           {tr("Post a Listing")}
@@ -95,8 +97,11 @@ export function RoomsPage() {
       </div>
 
       {currentUser?.isMinor && (
-        <div className="rounded-2xl p-4 bg-lavender/15 border border-lavender/35 flex items-start gap-3 text-xs text-slate-800 dark:text-slate-100">
-          <ShieldAlert className="w-5 h-5 text-lavender shrink-0 mt-0.5" />
+        <div
+          className="rounded-2xl p-4 border-2 flex items-start gap-3 text-xs"
+          style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink)', color: 'var(--text)' }}
+        >
+          <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--pink)' }} />
           <p className="leading-relaxed">
             <strong>{tr("Under-18 Guardian-Managed View Active:")}</strong> {tr("Showing only institution- or guardian-approved PGs and rooms for your safety.")}
           </p>
@@ -119,11 +124,12 @@ export function RoomsPage() {
       />
 
       {/* Filter Bar */}
-      <div className="surface-card rounded-3xl p-4 flex flex-wrap items-center gap-3">
+      <div className="paper-card p-4 flex flex-wrap items-center gap-3">
         <select
           value={filters.locality}
           onChange={(e) => setFilters({ ...filters, locality: e.target.value })}
-          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+          className="px-3 py-2 rounded-xl border-2 text-xs font-semibold"
+          style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
         >
           <option value="">{tr("All localities")}</option>
           {LOCALITIES.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
@@ -132,14 +138,15 @@ export function RoomsPage() {
         <select
           value={filters.roomType}
           onChange={(e) => setFilters({ ...filters, roomType: e.target.value })}
-          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+          className="px-3 py-2 rounded-xl border-2 text-xs font-semibold"
+          style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
         >
           <option value="">{tr("All room types")}</option>
           {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{tr(rt)}</option>)}
         </select>
 
         <div className="flex items-center gap-2 min-w-[180px] flex-1 max-w-[240px]">
-          <span className="text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0">
+          <span className="text-xs font-bold shrink-0" style={{ color: 'var(--text)' }}>
             ≤ {formatINR(filters.maxBudget)}
           </span>
           <input
@@ -165,11 +172,7 @@ export function RoomsPage() {
               key={t.key}
               type="button"
               onClick={() => setFilters((prev) => ({ ...prev, [t.key]: !prev[t.key] }))}
-              className={`px-3 py-1.5 rounded-full border transition-colors cursor-pointer ${
-                filters[t.key]
-                  ? 'bg-ocean text-white border-ocean'
-                  : 'bg-white dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-              }`}
+              className={`chip py-1.5 px-3 text-xs cursor-pointer ${filters[t.key] ? 'is-on' : ''}`}
             >
               {tr(t.label)}
             </button>
@@ -179,15 +182,15 @@ export function RoomsPage() {
 
       {/* Results */}
       {filteredRooms.length === 0 ? (
-        <div className="surface-card rounded-3xl p-12 text-center space-y-3">
-          <SearchX className="w-12 h-12 text-slate-300 mx-auto" />
-          <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+        <div className="paper-card p-12 text-center space-y-3">
+          <SearchX className="w-12 h-12 mx-auto" style={{ color: 'var(--text-muted)' }} />
+          <h3 className="font-display text-xl font-extrabold" style={{ color: 'var(--text)' }}>
             {tr("No available rooms match your filters")}
           </h3>
           <button
             type="button"
             onClick={resetAll}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer"
+            className="btn-seal px-5 py-2.5 text-xs cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             {tr("Reset Filters")}

@@ -89,9 +89,15 @@ export function AuthPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
-      <div className="surface-card rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <div className="paper-card overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         <aside className="auth-art lg:col-span-5">
-          <h1>{tr(mode === 'signup' ? 'Create an account' : 'Welcome back')}</h1>
+          <h1 className="display-title text-4xl sm:text-5xl">
+            {mode === 'signup' ? (
+              <>{tr("Create an")} <span className="hl">{tr("account")}</span></>
+            ) : (
+              <>{tr("Welcome")} <span className="hl">{tr("back")}</span></>
+            )}
+          </h1>
           <p>
             {tr(mode === 'signup'
               ? 'Sign up with your @srmist.edu.in email to verify your student account.'
@@ -200,9 +206,10 @@ export function AuthPage() {
             {successMessage && (
               <div
                 role="status"
-                className="rounded-2xl bg-aqua/15 border border-aqua/35 p-3.5 text-xs font-semibold text-teal-800 dark:text-aqua flex items-center gap-2"
+                className="rounded-2xl border-2 p-3.5 text-xs font-semibold flex items-center gap-2"
+                style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink)', color: 'var(--text)' }}
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--pink)' }} />
                 <span>{tr(successMessage)}</span>
               </div>
             )}
@@ -210,7 +217,8 @@ export function AuthPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-xl bg-sunset/12 border border-sunset/30 px-3.5 py-2.5 text-xs font-semibold text-sunset flex items-center gap-2"
+                className="rounded-xl border-2 px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2"
+                style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink-deep)', color: 'var(--pink-deep)' }}
               >
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{tr(error)}</span>
@@ -220,7 +228,7 @@ export function AuthPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-2xl font-bold text-sm btn-fire cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="btn-seal w-full py-3 text-sm cursor-pointer"
             >
               {tr(submitting
                 ? mode === 'signup'

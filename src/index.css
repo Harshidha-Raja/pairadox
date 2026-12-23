@@ -1,41 +1,229 @@
 @import "tailwindcss";
+@import "./styles/theme.css";
 @custom-variant dark (&:where(.dark, .dark *));
 @theme {
-  --font-display: 'Outfit', 'Segoe UI', system-ui, sans-serif;
-  --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-  --color-fire:#bc145f; --color-sunset:#bd204e; --color-ocean:#b6145d;
-  --color-cyan:#ff7394; --color-aqua:#4ed5ae; --color-gold:#ffb703; --color-lavender:#9365cb;
-  --color-softwhite:#f6f1e7; --color-navy:#141012; --color-navy-soft:#211c1f; --color-navy-card:#2c2529;
+  --font-display: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Segoe UI', system-ui, sans-serif;
+  --font-hand: 'Caveat', 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-sans: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Segoe UI', system-ui, sans-serif;
+  /* Legacy color utility names remapped to the allowed palette only */
+  --color-fire: var(--pink-deep); --color-sunset: var(--pink); --color-ocean: var(--pink);
+  --color-cyan: var(--pink); --color-aqua: var(--pink); --color-gold: var(--yellow); --color-lavender: var(--pink);
+  --color-softwhite: var(--cream); --color-navy: var(--bg); --color-navy-soft: var(--surface); --color-navy-card: var(--surface-2);
   --color-slate-50:#faf7f0; --color-slate-100:#f0ebe1; --color-slate-200:#e2dcd3;
   --color-slate-300:#d6cfc9; --color-slate-400:#817675; --color-slate-500:#706465;
   --color-slate-600:#554a50; --color-slate-700:#42393e; --color-slate-800:#30292c; --color-slate-900:#16161a;
 }
-:root {
-  color-scheme:light; --paper:#f6f1e7; --type:#16161a; --sub:#665e5d; --surface:#fffdf8; --line:#dcd4c9;
-  --pink:#ff2e93; --yellow:#ffe14d; --tone:#ad0c58; --wash:#ffe0eb; --quiet:#ece5d8; --shadow:#20141912;
-}
-.dark {
-  color-scheme:dark; --paper:#141012; --type:#fff1ee; --sub:#c1b2b6; --surface:#231e21; --line:#40363a;
-  --pink:#ff3b6b; --yellow:#ffb703; --tone:#ff7796; --wash:#391c27; --quiet:#30292d; --shadow:#0003;
-  --color-fire:#ff7292; --color-sunset:#ff8094; --color-ocean:#ff718e; --color-lavender:#c5a6f9;
-  --color-slate-400:#b8aaae; --color-slate-500:#ac9ca3; --color-slate-100:#fff1ee;
-}
 @layer base{
-  body{margin:0; font-family:var(--font-sans);color:var(--type);background:var(--paper);-webkit-font-smoothing:antialiased}
+  body{
+    margin:0;
+    font-family:var(--font-sans);
+    color:var(--text);
+    background-color:var(--bg);
+    background-image:radial-gradient(circle, var(--dot-grid) 1px, transparent 1.2px);
+    background-size:16px 16px;
+    background-position:center;
+    -webkit-font-smoothing:antialiased;
+  }
   button:not(:disabled),select{cursor:pointer}
-  h1,h2,h3,h4{font-family:var(--font-display);letter-spacing:-.025em}
+  h1,h2,h3,h4{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em}
   button,a,label,select,input,textarea{transition:background-color .2s,color .2s,box-shadow .2s,border-color .2s,transform .2s}
   button:active:not(:disabled){scale:.97}
   :focus-visible{outline:3px solid var(--tone);outline-offset:4px}
   input,textarea{accent-color:var(--pink)}
-  select option{background:var(--surface);color:var(--type)}
+  select option{background:var(--surface);color:var(--text)}
 }
-#root>div{background:var(--paper);color:var(--type)}
+#root>div{background:transparent;color:var(--text)}
+
+/* --------------------------------------------------------------------------
+ * Shared "Everything is a sticker" component classes
+ * -------------------------------------------------------------------------- */
+
+/* Paper card: solid surface, 2px border, hard offset shadow on hover (no blur) */
+.paper-card {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 20px;
+}
+.paper-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Primary seal button: pink fill, ink outline, hard deep-pink bottom edge */
+.btn-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--pink);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--pink-deep);
+}
+.btn-seal:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.btn-seal:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--pink-deep);
+}
+.btn-seal:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 3px;
+}
+.btn-seal:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Secondary outline button: transparent pill, fills soft pink on hover */
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--text);
+  border: 2px solid var(--outline-ring);
+  border-radius: 999px;
+  font-weight: 700;
+}
+.btn-outline:hover:not(:disabled) {
+  background: var(--pink-soft);
+}
+.btn-outline:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 3px;
+}
+.btn-outline:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Filter/tag chip pill (never tilted — tilt applies only to .sticker-badge & sticker images) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.chip:hover:not(:disabled) {
+  border-color: var(--pink);
+}
+.chip.is-on {
+  background: var(--pink);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+/* Die-cut sticker badge for statuses, counts, and labels */
+.sticker-badge {
+  --tilt: -2deg;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 3px solid var(--cream);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+  transform: rotate(var(--tilt));
+}
+
+/* Yellow starburst/seal match score badge */
+.score-badge {
+  --tilt: -5deg;
+  display: inline-grid;
+  place-items: center;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 6px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1;
+  border: 3px solid var(--cream);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+  transform: rotate(var(--tilt));
+}
+
+/* Display heading style (opt-in so tiny UI labels stay readable) */
+.display-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+
+/* Highlighter band behind the bottom ~35% of ONE key word per page title */
+.hl {
+  background: linear-gradient(transparent 62%, var(--yellow) 62%);
+  padding-inline: 2px;
+}
+
+/* Handwritten pink margin note (max one per page, paired with small SVG arrow) */
+.hand-note {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  color: var(--pink);
+  line-height: 1.05;
+}
+
+/* Sticker "slap" entrance animation & smooth hover/press motion */
+@keyframes sticker-slap {
+  0% {
+    opacity: 0;
+    transform: scale(1.15) rotate(calc(var(--tilt, -2deg) - 4deg));
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.98) rotate(calc(var(--tilt, -2deg) + 1deg));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(var(--tilt, -2deg));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paper-card,
+  .btn-seal,
+  .btn-outline,
+  .chip,
+  .sticker-badge,
+  .score-badge {
+    transition:
+      transform 180ms ease-out,
+      box-shadow 180ms ease-out,
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      filter 150ms ease-out;
+  }
+  .sticker-slap {
+    animation: sticker-slap 220ms ease-out both;
+  }
+}
 #root>div,.surface-card,.topline,.pick,.endlinks,.glass-nav,.go{transition:background-color .32s,color .24s,border-color .26s,box-shadow .22s,transform .22s}
-.surface-card{background:var(--surface);border:1px solid var(--line);box-shadow:0 3px 8px var(--shadow)}
-.surface-card:hover{border-color:color-mix(in srgb,var(--line) 72%,var(--pink))}
-.btn-water,.btn-fire,.go{background:var(--pink);color:#190e13;font-weight:800}
-.btn-water:hover,.btn-fire:hover,.go:hover{transform:translateY(-2px);box-shadow:0 4px 0 var(--type)}
+.surface-card{background:var(--surface);border:2px solid var(--line)}
+.surface-card:hover{transform:translateY(-2px);box-shadow:0 6px 0 rgba(0,0,0,.45)}
+.btn-water,.btn-fire,.go{background:var(--pink);color:var(--ink);border:2px solid var(--ink);border-radius:999px;font-weight:800;box-shadow:0 4px 0 var(--pink-deep)}
+.btn-water:hover,.btn-fire:hover,.go:hover{filter:brightness(1.05)}
+.btn-water:active:not(:disabled),.btn-fire:active:not(:disabled),.go:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--pink-deep)}
 .balance-text{color:var(--tone)}
 .dark :is(.bg-ocean,.bg-fire,.bg-sunset).text-white{color:var(--paper)}
 .roomsync-slider{width:100%;accent-color:var(--pink);cursor:pointer}
@@ -49,18 +237,19 @@
 .brand img{width:43px;margin:4px 8px 0 0;transition:rotate .3s}
 .brand:hover img{rotate:-10deg}
 .brand span,.intro h1>span{color:var(--pink)}
-.desktop-links{gap:clamp(20px,2.8vw,44px)}
+.desktop-links{gap:clamp(10px,1.8vw,22px)}
 .desktop-links button,.round-tool{position:relative;justify-content:center}
-.desktop-links button{height:44px;font-size:14px;color:var(--sub);font-weight:700;gap:5px}
-.desktop-links button[aria-current],.desktop-links button:hover{color:var(--type)}
-.desktop-links b{position:absolute;bottom:0;height:3px;inset-inline:0;border-radius:10px;background:var(--pink)}
+.desktop-links button{height:38px;padding-inline:16px;border-radius:999px;font-size:14px;color:var(--sub);font-weight:700;gap:5px;z-index:0}
+.desktop-links button:hover{color:var(--type)}
+.desktop-links button[aria-current]{color:var(--ink)}
+.desktop-links b{position:absolute;inset:0;border-radius:999px;background:var(--pink);border:2px solid var(--ink);box-shadow:0 3px 0 var(--pink-deep);z-index:-1}
 .toptools{gap:12px}
-.round-tool{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--surface)}
+.round-tool{width:40px;height:40px;border:2px solid var(--line);border-radius:50%;background:var(--surface)}
 .round-tool:hover,.account-panel button:hover{background:var(--quiet)}
 .topline i{height:7px;width:7px;background:var(--pink);border-radius:100%}
 .round-tool i{position:absolute;right:8px;top:7px;box-shadow:0 0 0 2px var(--surface)}
 .account-btn{gap:7px;margin-left:6px}
-.account-panel{position:absolute;right:0;top:calc(100% + 14px);width:255px;border:1px solid var(--line);border-radius:20px;background:var(--surface);padding:12px;box-shadow:0 16px 40px var(--shadow);max-height:76dvh;overflow:auto}
+.account-panel{position:absolute;right:0;top:calc(100% + 14px);width:255px;border:2px solid var(--line);border-radius:20px;background:var(--surface);padding:12px;box-shadow:0 6px 0 rgba(0,0,0,.45);max-height:76dvh;overflow:auto}
 .account-panel button,.account-panel label,.account-panel strong{width:100%;padding:9px 12px;gap:12px;border-radius:10px;font-weight:600;font-size:14px}
 .account-panel label,.account-panel strong{display:block;color:var(--tone);overflow-wrap:anywhere}
 .account-panel select{display:block;width:100%;padding:5px 0;color:var(--type)}
@@ -134,8 +323,8 @@
 .auth-art img{max-width:345px;width:100%;margin:auto}
 .chips,.discover-title,.discover-title button,.deck-count,.deck-count button,.match-title,.more-about,.deck-tools,.deck-tools button,.place,.habits,.queue-list button,.deck-done button{display:flex;align-items:center}
 .discover-title,.deck-count,.match-title{justify-content:space-between}
-.stat div{background:var(--line);height:5px;border-radius:8px;overflow:hidden}
-.stat b{display:block;height:100%;background:var(--pink);border-radius:8px}
+.stat div{background:var(--surface-2);border:1px solid var(--line);height:8px;border-radius:999px;overflow:hidden}
+.stat b{display:block;height:100%;background:var(--pink);border-radius:999px}
 .chips{gap:7px;flex-wrap:wrap}
 .chips button,.discover-title button,.deck-done button{font-weight:700;background:var(--quiet);font-size:13px;border-radius:32px;padding:9px 16px;gap:7px}
 .chips button:hover,.discover-title button:hover,.deck-done button:hover{background:var(--wash);color:var(--tone)}
@@ -147,9 +336,10 @@
 .deck-count{font-size:12px;color:var(--sub);margin-bottom:10px;font-weight:650}
 .deck-count button{gap:5px;padding:4px 0}
 .deck-count button:disabled{opacity:.5}
-.swipe-card{border-radius:26px;background:var(--surface);border:1px solid var(--line);overflow:hidden;cursor:grab}
+.swipe-card{border-radius:20px;background:var(--surface);border:2px solid var(--line);cursor:grab}
+.swipe-card:hover{box-shadow:0 6px 0 rgba(0,0,0,.45)}
 .swipe-card:active{cursor:grabbing}
-.portrait{height:148px;background-color:var(--wash);background-image:radial-gradient(circle,color-mix(in srgb,var(--tone) 19%,transparent) 1px,transparent 1.3px);background-size:16px 16px;display:grid;place-items:center;position:relative}
+.portrait{border-radius:18px 18px 0 0;height:148px;background-color:var(--wash);background-image:radial-gradient(circle,color-mix(in srgb,var(--tone) 19%,transparent) 1px,transparent 1.3px);background-size:16px 16px;display:grid;place-items:center;position:relative}
 .portrait>span,.portrait>b,.portrait>em{position:absolute;top:14px;left:14px;padding:6px 10px;font-size:12px;font-weight:750;background:var(--surface);border-radius:30px;z-index:1}
 .portrait>b{left:auto;right:14px;background:var(--yellow);color:#231118}
 .portrait>em{inset:35% auto auto 50%;transform:translateX(-50%) rotate(-6deg);font-size:22px;color:var(--tone);border:2px solid currentColor}
@@ -168,7 +358,8 @@
 .deck-tools button{height:50px;min-width:50px;justify-content:center;gap:9px;border-radius:32px;background:var(--surface);border:1px solid var(--line)}
 .deck-tools button:hover,.queue-list button:hover{transform:translateY(-2px);border-color:var(--pink)}
 .deck-tools button[aria-pressed=true]{color:var(--tone);background:var(--wash)}
-.deck-tools button:nth-child(2){padding:0 24px;font-size:14px;font-weight:750;background:var(--pink);color:#181114;border:none}
+.deck-tools button:nth-child(2){padding:0 24px;font-size:14px;font-weight:800;background:var(--pink);color:var(--ink);border:2px solid var(--ink);box-shadow:0 4px 0 var(--pink-deep)}
+.deck-tools button:nth-child(2):active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--pink-deep)}
 .deck-tools button:disabled{background:var(--quiet);color:var(--sub)}
 .swipe-hint{text-align:center;display:block;font-size:12px}
 .deck-done{padding:60px 20px;text-align:center}
@@ -178,10 +369,9 @@
 .queue-list{display:grid;gap:10px;max-height:475px;overflow:auto;padding:3px 5px 3px 0;scrollbar-width:thin}
 .queue-list button{gap:13px;border-radius:18px;background:var(--surface);text-align:left;border:1px solid var(--line);padding:15px}
 .queue-list button[aria-pressed=true]{border-color:var(--pink);background:var(--wash)}
-.queue-list b{margin-left:auto;color:var(--tone);font:800 22px var(--font-display)}
+.queue-list b{margin-left:auto;background:var(--yellow);color:var(--ink);border:2px solid var(--cream);border-radius:999px;padding:3px 9px;box-shadow:0 2px 0 rgba(0,0,0,.45);font:800 15px/1 var(--font-display)}
 .queue-list small{display:block}
-.queue-list strong{font:700 17px var(--font-display)}
-[class*="from-orange-50"]{background:var(--wash);border-color:var(--line)}
+.queue-list strong{font:800 17px var(--font-display)}
 @media(max-width:1023px){.auth-art img{display:none}.auth-art{padding:24px}.match-layout{gap:4%}}
 @media(max-width:799px){
   .match-layout{display:flex;flex-direction:column;gap:26px}

@@ -10,7 +10,18 @@ import { Avatar } from '../ui/Avatar'
 import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
 
 const links = [['landing','Home'],['explore','Discover'],['rooms','Rooms'],['saved','Saved'],['messages','Chat']]
-const menu = [['matches','Matches',HeartHandshake],['requests','Requests',Inbox],['dashboard','My dashboard',LayoutDashboard],['profile','Edit profile',UserRound],['quiz','Lifestyle quiz',ListChecks],['compare','Compare',Users],['calculator','Split expenses',Calculator],['living','Household',Home],['moderation','Moderation',Shield],['settings','Settings',Settings]]
+const menu = [
+  ['quiz','My fridge',ListChecks],
+  ['calculator','Split bills',Calculator],
+  ['matches','Matches',HeartHandshake],
+  ['requests','Requests',Inbox],
+  ['dashboard','My dashboard',LayoutDashboard],
+  ['profile','Edit profile',UserRound],
+  ['compare','Compare',Users],
+  ['living','Household',Home],
+  ['moderation','Moderation',Shield],
+  ['settings','Settings',Settings],
+]
 
 export function Navbar() {
   const { tr } = useLanguage()
@@ -50,10 +61,6 @@ export function Navbar() {
         </button>)}
       </nav>
       <div className="toptools">
-        <LanguageSwitch />
-        <button className="round-tool" title={tr(themeTitle)} aria-label={tr(themeTitle)} onClick={toggleTheme}>
-          <motion.span key={theme} initial={{rotate:-75,scale:.6}} animate={{rotate:0,scale:1}}>{theme==='dark'?<Sun size={20}/>:<Moon size={20}/>}</motion.span>
-        </button>
         <button className="round-tool" aria-label={tr('Notifications, '+unreadNotificationsCount+' unread')} onClick={()=>setNotifOpen(true)}><Bell size={19}/>{unreadNotificationsCount>0 && <i/>}</button>
         <div ref={wrap} className="relative">
           <button className="account-btn" aria-expanded={open} aria-label={tr("Account menu")} ref={trigger} onClick={()=>setOpen(!open)}>
@@ -66,6 +73,20 @@ export function Navbar() {
           <AnimatePresence>{open && <motion.div className="account-panel" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-6}}>
             <strong>{user ? displayName : tr('Guest')}</strong>
             {menu.map(([id,name,Icon])=><button key={id} onClick={()=>go(id)}><Icon size={17}/>{tr(name)}</button>)}
+            <div className="my-2 pt-2 border-t flex items-center justify-between gap-2 px-3" style={{ borderColor: 'var(--line)' }}>
+              <button
+                type="button"
+                className="!w-auto !px-3 !py-1.5 rounded-full border-2 flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+                style={{ borderColor: 'var(--line)', color: 'var(--text)' }}
+                title={tr(themeTitle)}
+                aria-label={tr(themeTitle)}
+                onClick={toggleTheme}
+              >
+                {theme==='dark'?<Sun size={15}/>:<Moon size={15}/>}
+                {tr(theme==='dark'?'Light':'Dark')}
+              </button>
+              <LanguageSwitch />
+            </div>
             {user
               ? <button onClick={handleLogout}><LogOut size={17}/>{tr("Log out")}</button>
               : <button onClick={()=>go('auth')}><LogIn size={17}/>{tr("Login or sign up")}</button>}

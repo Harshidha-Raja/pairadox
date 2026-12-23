@@ -6,14 +6,13 @@ import { getOptionLabel } from '../data/quizQuestions'
 import { calculateCompatibility, calculateGroupCompatibility } from '../services/compatibility'
 import { formatINR } from '../services/format'
 import { Avatar } from '../components/ui/Avatar'
-import { CompatibilityRing } from '../components/ui/CompatibilityRing'
 
-const BLOCK_COLORS = {
-  sleep: 'bg-ocean/70 text-white',
-  class: 'bg-slate-400/75 text-white',
-  study: 'bg-lavender/80 text-white',
-  active: 'bg-aqua/80 text-navy',
-  chill: 'bg-fire/75 text-white',
+const BLOCK_STYLES = {
+  sleep: { background: 'var(--ink)', color: 'var(--cream)' },
+  class: { background: 'var(--text-muted)', color: 'var(--cream)' },
+  study: { background: 'var(--yellow)', color: 'var(--ink)' },
+  active: { background: 'var(--pink)', color: 'var(--ink)' },
+  chill: { background: 'var(--pink-deep)', color: 'var(--cream)' },
 }
 
 function ScheduleTrack({ schedule = [] }) {
@@ -29,13 +28,17 @@ function ScheduleTrack({ schedule = [] }) {
     }
   }
   return (
-    <div className="relative h-8 rounded-xl bg-slate-100 dark:bg-slate-800/80 overflow-hidden">
+    <div className="relative h-8 rounded-xl overflow-hidden border" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
       {segments.map((seg, i) => (
         <div
           key={i}
           title={tr(`${seg.label}: ${seg.start}:00 – ${seg.end}:00`)}
-          style={{ left: `${seg.left}%`, width: `${Math.max(seg.width, 2)}%` }}
-          className={`absolute top-1 bottom-1 rounded-lg px-1.5 flex items-center text-[10px] font-bold truncate ${BLOCK_COLORS[seg.type] || 'bg-slate-400 text-white'}`}
+          style={{
+            left: `${seg.left}%`,
+            width: `${Math.max(seg.width, 2)}%`,
+            ...(BLOCK_STYLES[seg.type] || { background: 'var(--text-muted)', color: 'var(--cream)' }),
+          }}
+          className="absolute top-1 bottom-1 rounded-lg px-1.5 flex items-center text-[10px] font-bold truncate"
         >
           {tr(seg.width > 12 ? seg.label : '')}
         </div>
@@ -80,7 +83,10 @@ export function ComparePage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">{tr("Compare roommates")}</h1><p className="text-sm text-slate-500 mt-2">{tr("Choose up to three people to see where your routines differ.")}</p>
+          <h1 className="display-title text-4xl sm:text-5xl mt-1" style={{ color: 'var(--text)' }}>
+            {tr("Compare")} <span className="hl">{tr("roommates")}</span>
+          </h1>
+          <p className="text-sm mt-2" style={{ color: 'var(--text-muted)' }}>{tr("Choose up to three people to see where your routines differ.")}</p>
         </div>
 
         {/* Quick add selector */}
@@ -110,9 +116,9 @@ export function ComparePage() {
 
       {/* Selected Profile Header Cards */}
       {selectedProfiles.length === 0 ? (
-        <div className="surface-card rounded-3xl p-10 text-center space-y-3">
-          <Users className="w-10 h-10 text-slate-300 mx-auto" />
-          <p className="font-display font-bold text-lg text-slate-900 dark:text-white">
+        <div className="paper-card p-10 text-center space-y-3">
+          <Users className="w-10 h-10 mx-auto" style={{ color: 'var(--text-muted)' }} />
+          <p className="font-display font-extrabold text-lg" style={{ color: 'var(--text)' }}>
             {tr("Select up to 3 profiles to compare")}
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
@@ -121,9 +127,9 @@ export function ComparePage() {
                 key={profile.id}
                 type="button"
                 onClick={() => toggleCompareProfile(profile.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-ocean/10 text-ocean dark:text-cyan cursor-pointer"
+                className="chip py-1.5 px-3 text-xs cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} />
                 {profile.name}
               </button>
             ))}
@@ -131,14 +137,14 @@ export function ComparePage() {
         </div>
       ) : (
         <>
-          <div className="surface-card rounded-3xl overflow-x-auto">
+          <div className="paper-card overflow-x-auto">
             <table className="w-full min-w-[640px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800">
-                  <th className="p-4 w-48 text-xs font-bold uppercase tracking-wider text-slate-400">
+                <tr className="border-b" style={{ borderColor: 'var(--line)' }}>
+                  <th className="p-4 w-48 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                     {tr("Dimension")}
                   </th>
-                  {selectedProfiles.map((p) => {
+                  {selectedProfiles.map((p, idx) => {
                     const comp = calculateCompatibility(currentUser, p)
                     return (
                       <th key={p.id} className="p-4 align-top">
@@ -146,10 +152,10 @@ export function ComparePage() {
                           <div className="flex items-center gap-3">
                             <Avatar profile={p} size={44} />
                             <div>
-                              <p className="font-display font-bold text-base text-slate-900 dark:text-white">
+                              <p className="font-display font-extrabold text-base" style={{ color: 'var(--text)' }}>
                                 {p.name}
                               </p>
-                              <p className="text-[11px] font-medium text-slate-500">
+                              <p className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
                                 {p.course}
                               </p>
                             </div>
@@ -157,16 +163,19 @@ export function ComparePage() {
                           <button
                             type="button"
                             onClick={() => toggleCompareProfile(p.id)}
-                            className="p-1 rounded-lg text-slate-400 hover:text-sunset hover:bg-sunset/10 cursor-pointer"
+                            className="p-1 rounded-lg cursor-pointer"
+                            style={{ color: 'var(--pink-deep)' }}
                             aria-label={tr(`Remove ${p.name}`)}
                           >
                             <X className="w-4 h-4" />
                           </button>
                         </div>
                         <div className="flex items-center gap-3 mt-3">
-                          <CompatibilityRing percentage={comp.percentage} size={48} strokeWidth={4.5} />
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
-                            <p className="font-bold text-slate-700 dark:text-slate-200">
+                          <span className="score-badge shrink-0" style={{ '--tilt': `${((idx % 3) - 1) * 2 - 2}deg`, minWidth: 48, minHeight: 48, fontSize: 18 }}>
+                            {comp.percentage}%
+                          </span>
+                          <div className="text-[11px] leading-tight" style={{ color: 'var(--text-muted)' }}>
+                            <p className="font-bold" style={{ color: 'var(--text)' }}>
                               {comp.coreMatchesCount}{tr("/5 core matched")}
                             </p>
                             <p>
@@ -179,16 +188,19 @@ export function ComparePage() {
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+              <tbody className="divide-y text-xs" style={{ borderColor: 'var(--line)' }}>
                 {attributes.map((attr) => {
                   const vals = selectedProfiles.map((p) => attr.render(p))
                   const allSame = new Set(vals).size <= 1
                   return (
-                    <tr key={attr.label} className={allSame ? '' : 'bg-fire/[0.04] dark:bg-fire/[0.06]'}>
-                      <td className="p-4 font-bold text-slate-700 dark:text-slate-200">
+                    <tr key={attr.label} style={allSame ? undefined : { background: 'var(--pink-soft)' }}>
+                      <td className="p-4 font-bold" style={{ color: 'var(--text)' }}>
                         {tr(attr.label)}
                         {!allSame && (
-                          <span className="ml-2 text-[10px] font-bold text-fire px-1.5 py-0.5 rounded bg-fire/12">
+                          <span
+                            className="sticker-badge ml-2 text-[10px]"
+                            style={{ '--tilt': '-1.5deg', background: 'var(--yellow)', color: 'var(--ink)' }}
+                          >
                             {tr("Differs")}
                           </span>
                         )}
@@ -200,15 +212,12 @@ export function ComparePage() {
                         return (
                           <td
                             key={p.id}
-                            className={`p-4 font-semibold ${
-                              differsFromUser
-                                ? 'text-fire'
-                                : 'text-slate-700 dark:text-slate-200'
-                            }`}
+                            className="p-4 font-semibold"
+                            style={{ color: differsFromUser ? 'var(--pink)' : 'var(--text)' }}
                           >
                             {tr(val)}
                             {differsFromUser && (
-                              <span className="block text-[10px] font-medium text-slate-400 mt-0.5">
+                              <span className="block text-[10px] font-medium mt-0.5" style={{ color: 'var(--text-muted)' }}>
                                 {tr("You:")} {tr(getOptionLabel(attr.key, currentUser?.lifestyle?.[attr.key]))}
                               </span>
                             )}
@@ -223,29 +232,29 @@ export function ComparePage() {
           </div>
 
           {/* Interactive Daily Schedule Timeline */}
-          <section className="surface-card rounded-3xl p-6 space-y-4">
+          <section className="paper-card p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-ocean dark:text-cyan" />
+                <h2 className="font-display text-xl font-extrabold flex items-center gap-2" style={{ color: 'var(--text)' }}>
+                  <Clock className="w-5 h-5" style={{ color: 'var(--pink)' }} />
                   {tr("Daily Schedule Overlap Timeline (24 Hours)")}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                   {tr("Spot overlapping sleep windows, quiet study hours, and potential late-night disturbances.")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 text-[11px] font-semibold">
-                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-ocean/70" /> {tr("Sleep")}</span>
-                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-slate-400/75" /> {tr("Classes")}</span>
-                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-lavender/80" /> {tr("Study")}</span>
-                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-aqua/80" /> {tr("Active")}</span>
-                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-fire/75" /> {tr("Hangout")}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded border" style={{ background: 'var(--ink)', borderColor: 'var(--line)' }} /> {tr("Sleep")}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded" style={{ background: 'var(--text-muted)' }} /> {tr("Classes")}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded" style={{ background: 'var(--yellow)' }} /> {tr("Study")}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded" style={{ background: 'var(--pink)' }} /> {tr("Active")}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded" style={{ background: 'var(--pink-deep)' }} /> {tr("Hangout")}</span>
               </div>
             </div>
 
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-                <span className="sm:col-span-2 text-xs font-bold text-slate-900 dark:text-white">
+                <span className="sm:col-span-2 text-xs font-bold" style={{ color: 'var(--text)' }}>
                   {tr("You (")}{currentUser?.name?.split(' ')[0]})
                 </span>
                 <div className="sm:col-span-10">
@@ -254,7 +263,7 @@ export function ComparePage() {
               </div>
               {selectedProfiles.map((p) => (
                 <div key={p.id} className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-                  <span className="sm:col-span-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="sm:col-span-2 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
                     {p.name.split(' ')[0]}
                   </span>
                   <div className="sm:col-span-10">
@@ -264,7 +273,7 @@ export function ComparePage() {
               ))}
               <div className="grid grid-cols-1 sm:grid-cols-12">
                 <div className="sm:col-span-2" />
-                <div className="sm:col-span-10 flex justify-between text-[10px] font-semibold text-slate-400 pt-1">
+                <div className="sm:col-span-10 flex justify-between text-[10px] font-semibold pt-1" style={{ color: 'var(--text-muted)' }}>
                   <span>{tr("12 AM")}</span><span>{tr("4 AM")}</span><span>{tr("8 AM")}</span><span>{tr("12 PM")}</span><span>{tr("4 PM")}</span><span>{tr("8 PM")}</span><span>{tr("12 AM")}</span>
                 </div>
               </div>
@@ -272,22 +281,27 @@ export function ComparePage() {
           </section>
 
           {/* Group Compatibility Matrix */}
-          <section className="surface-card rounded-3xl p-6 space-y-4">
+          <section className="paper-card p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Users className="w-5 h-5 text-fire" />
+                <h2 className="font-display text-xl font-extrabold flex items-center gap-2" style={{ color: 'var(--text)' }}>
+                  <Users className="w-5 h-5" style={{ color: 'var(--pink)' }} />
                   {tr("Group Compatibility Matrix")}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                   {tr("Every pair inside your potential flatshare evaluated together.")}
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <CompatibilityRing percentage={groupAnalysis.averageScore} size={58} strokeWidth={5} />
+                <span className="score-badge shrink-0" style={{ minWidth: 56, minHeight: 56, fontSize: 20 }}>
+                  {groupAnalysis.averageScore}%
+                </span>
                 <div className="text-xs">
-                  <p className="font-bold text-slate-900 dark:text-white">{tr("Group Average")}</p>
-                  <p className={groupAnalysis.totalMustHaveConflicts > 0 ? 'text-sunset font-semibold' : 'text-teal-600 dark:text-aqua font-semibold'}>
+                  <p className="font-bold" style={{ color: 'var(--text)' }}>{tr("Group Average")}</p>
+                  <p
+                    className="font-semibold"
+                    style={{ color: groupAnalysis.totalMustHaveConflicts > 0 ? 'var(--pink-deep)' : 'var(--pink)' }}
+                  >
                     {tr(groupAnalysis.totalMustHaveConflicts > 0
                       ? `${groupAnalysis.totalMustHaveConflicts} must-have conflict(s)`
                       : 'Zero must-have conflicts')}
@@ -298,33 +312,38 @@ export function ComparePage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {groupAnalysis.pairs.map((pair, idx) => (
-                <div key={idx} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 space-y-2">
+                <div
+                  key={idx}
+                  className="p-4 rounded-2xl border-2 space-y-2"
+                  style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}
+                >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    <p className="text-xs font-bold" style={{ color: 'var(--text)' }}>
                       {pair.a.name.split(' ')[0]} &amp; {pair.b.name.split(' ')[0]}
                     </p>
-                    <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
-                      pair.result.percentage >= 80
-                        ? 'bg-aqua/15 text-teal-700 dark:text-aqua'
-                        : pair.result.percentage >= 60
-                          ? 'bg-ocean/12 text-ocean dark:text-cyan'
-                          : 'bg-fire/12 text-fire'
-                    }`}>
+                    <span
+                      className="sticker-badge text-xs"
+                      style={{
+                        '--tilt': `${((idx % 3) - 1) * 1.5}deg`,
+                        background: pair.result.percentage >= 80 ? 'var(--yellow)' : pair.result.percentage >= 60 ? 'var(--pink)' : 'var(--pink-deep)',
+                        color: pair.result.percentage >= 60 ? 'var(--ink)' : 'var(--cream)',
+                      }}
+                    >
                       {pair.result.percentage}%
                     </span>
                   </div>
                   {pair.result.mustHaveConflicts.length > 0 ? (
-                    <p className="text-[11px] font-semibold text-sunset flex items-start gap-1">
+                    <p className="text-[11px] font-semibold flex items-start gap-1" style={{ color: 'var(--pink-deep)' }}>
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                       {tr("Must-have clash:")} {pair.result.mustHaveConflicts.map((m) => tr(m.category)).join(', ')}
                     </p>
                   ) : (
-                    <p className="text-[11px] text-teal-700 dark:text-aqua flex items-center gap-1">
+                    <p className="text-[11px] font-semibold flex items-center gap-1" style={{ color: 'var(--pink)' }}>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       {tr("No must-have clashes")}
                     </p>
                   )}
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                     {pair.result.differences.slice(0, 2).map((d) => tr(d.category)).join(' · ') || tr('Aligned across key areas')}
                   </p>
                 </div>

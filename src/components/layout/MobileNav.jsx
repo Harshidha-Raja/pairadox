@@ -96,14 +96,16 @@ export function MobileNav() {
                   setMenuOpen(false)
                   navigate(tab.id)
                 }}
-                className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
-                  active ? 'text-ocean dark:text-cyan' : 'text-slate-500 dark:text-slate-400'
-                }`}
+                className="relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer"
+                style={{ color: active ? 'var(--pink)' : 'var(--text-muted)' }}
               >
                 <span className="relative">
                   <Icon className="w-5 h-5" />
                   {tab.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-fire text-white text-[9px] font-bold flex items-center justify-center">
+                    <span
+                      className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center border"
+                      style={{ background: 'var(--pink)', color: 'var(--ink)', borderColor: 'var(--cream)' }}
+                    >
                       {tab.badge}
                     </span>
                   )}
@@ -115,9 +117,8 @@ export function MobileNav() {
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
-              menuOpen ? 'text-fire' : 'text-slate-500 dark:text-slate-400'
-            }`}
+            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer"
+            style={{ color: menuOpen ? 'var(--pink)' : 'var(--text-muted)' }}
             aria-label={tr("More features menu")}
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -180,11 +181,12 @@ export function MobileNav() {
                         setMenuOpen(false)
                         navigate(item.id)
                       }}
-                      className={`flex items-center gap-2.5 px-3.5 py-3 rounded-2xl text-sm font-semibold text-left border transition-colors cursor-pointer ${
+                      className="flex items-center gap-2.5 px-3.5 py-3 rounded-2xl text-sm font-semibold text-left border-2 cursor-pointer"
+                      style={
                         route === item.id
-                          ? 'bg-ocean/10 border-ocean/30 text-ocean dark:text-cyan'
-                          : 'bg-slate-50 dark:bg-navy-card border-slate-200/70 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                      }`}
+                          ? { background: 'var(--pink-soft)', borderColor: 'var(--pink)', color: 'var(--pink)' }
+                          : { background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }
+                      }
                     >
                       <Icon className="w-4 h-4 shrink-0" />
                       <span className="truncate">{tr(item.label)}</span>
@@ -193,8 +195,8 @@ export function MobileNav() {
                 })}
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+              <div className="pt-3 border-t" style={{ borderColor: 'var(--line)' }}>
+                <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>
                   {tr("Switch Demo Account")}
                 </p>
                 <div className="grid grid-cols-2 gap-2 mb-3">
@@ -206,11 +208,12 @@ export function MobileNav() {
                         switchDemoAccount(acc.id)
                         setMenuOpen(false)
                       }}
-                      className={`flex items-center gap-2 p-2 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      className="flex items-center gap-2 p-2 rounded-xl text-xs font-semibold border-2 cursor-pointer"
+                      style={
                         acc.id === currentUser?.id
-                          ? 'border-ocean bg-ocean/10 text-ocean dark:text-cyan'
-                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                      }`}
+                          ? { borderColor: 'var(--pink)', background: 'var(--pink-soft)', color: 'var(--pink)' }
+                          : { borderColor: 'var(--line)', color: 'var(--text-muted)' }
+                      }
                     >
                       <Avatar profile={acc} size={24} showRing={false} />
                       <span className="truncate">{acc.name.split(' ')[0]}</span>
@@ -223,7 +226,8 @@ export function MobileNav() {
                     resetDemo()
                     setMenuOpen(false)
                   }}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-fire/10 text-fire text-sm font-bold cursor-pointer"
+                  className="btn-outline w-full py-2.5 text-sm cursor-pointer"
+                  style={{ color: 'var(--pink-deep)', borderColor: 'var(--pink-deep)' }}
                 >
                   <RotateCcw className="w-4 h-4" />
                   {tr("Reset Demo Data")}

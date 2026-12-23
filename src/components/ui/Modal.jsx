@@ -40,18 +40,26 @@ export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl'
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className={fullScreen ? 'relative h-full w-full bg-softwhite dark:bg-navy overflow-hidden' : `relative w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-navy-soft border border-slate-200/80 dark:border-slate-700/70 shadow-2xl overflow-hidden`}
+            className={fullScreen ? 'relative h-full w-full overflow-hidden' : `relative w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-3xl border-2 overflow-hidden`}
+            style={{
+              background: fullScreen ? 'var(--bg)' : 'var(--surface)',
+              borderColor: fullScreen ? undefined : 'var(--line)',
+              boxShadow: fullScreen ? undefined : '0 8px 0 rgba(0, 0, 0, 0.5)',
+            }}
           >
             {!fullScreen && (title || onClose) && (
-              <div className="relative z-10 bg-white dark:bg-navy-soft flex items-start justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+              <div
+                className="relative z-10 flex items-start justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 border-b shrink-0"
+                style={{ background: 'var(--surface)', borderColor: 'var(--line)' }}
+              >
                 <div>
                   {title && (
-                    <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                    <h3 className="font-display text-lg sm:text-xl font-extrabold" style={{ color: 'var(--text)' }}>
                       {title}
                     </h3>
                   )}
                   {subtitle && (
-                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
                       {subtitle}
                     </p>
                   )}
@@ -60,7 +68,7 @@ export function Modal({ isOpen, onClose, title, subtitle, maxWidth = 'max-w-2xl'
                   <button
                     type="button"
                     onClick={onClose}
-                    className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    className="btn-outline p-2 cursor-pointer"
                     aria-label={tr("Close modal")}
                   >
                     <X className="w-5 h-5" />

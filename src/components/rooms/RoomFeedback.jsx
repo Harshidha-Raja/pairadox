@@ -127,8 +127,16 @@ export function RoomFeedback({ room }) {
       </div>
 
       {ctx?.setupError && (
-        <div role="alert" className="rounded-2xl p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-300/60 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
-          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+        <div
+          role="alert"
+          className="rounded-2xl p-3 border-2 text-xs flex items-start gap-2"
+          style={{
+            background: 'var(--yellow-soft)',
+            borderColor: 'var(--yellow)',
+            color: 'var(--text)',
+          }}
+        >
+          <AlertCircle size={16} className="shrink-0 mt-0.5" style={{ color: 'var(--yellow)' }} />
           <span>{tr(ctx.setupError)}</span>
         </div>
       )}

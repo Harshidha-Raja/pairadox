@@ -52,8 +52,8 @@ export function InfoModal() {
 
       {infoModal === 'privacy' && (
         <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-ocean/10 text-ocean dark:text-cyan">
-            <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 p-3.5 rounded-2xl border-2" style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink)', color: 'var(--text)' }}>
+            <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--pink)' }} />
             <p className="text-xs font-medium leading-relaxed">
               {tr("Pairadox never publicly displays phone numbers, private email addresses, or exact residential home addresses.")}
             </p>
@@ -67,9 +67,9 @@ export function InfoModal() {
       {infoModal === 'contact' && (
         sent ? (
           <div className="py-6 text-center space-y-2">
-            <CheckCircle2 className="w-10 h-10 text-aqua mx-auto" />
-            <p className="font-display font-bold text-slate-900 dark:text-white">{tr("Thanks for reaching out!")}</p>
-            <p className="text-sm text-slate-500">{tr("Your feedback was captured locally in demo mode.")}</p>
+            <CheckCircle2 className="w-10 h-10 mx-auto" style={{ color: 'var(--pink)' }} />
+            <p className="font-display font-extrabold" style={{ color: 'var(--text)' }}>{tr("Thanks for reaching out!")}</p>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{tr("Your feedback was captured locally in demo mode.")}</p>
           </div>
         ) : (
           <form onSubmit={handleContact} className="space-y-3">

@@ -13,8 +13,8 @@
 .language-switch:hover {background:var(--wash);color:var(--tone)}
 .language-switch:active {transform:scale(.94)}
 html:lang(hi) {
-  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
-  --font-display: 'Outfit', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
+  --font-sans: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
 }
 :lang(hi):is(h1,h2,h3,button,label,.tracking-wider,.tracking-widest) {letter-spacing:normal}
 html:lang(hi) .quiz-wall {--display:var(--font-display);--hand:var(--font-sans)}

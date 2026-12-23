@@ -43,11 +43,11 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
       layout
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="surface-card rounded-3xl overflow-hidden flex flex-col h-full group cursor-pointer"
+      className="paper-card overflow-hidden flex flex-col h-full group cursor-pointer"
       onClick={e => { if (!e.target.closest('button, a')) onOpenDetail?.(room) }}
     >
       {/* Image Carousel */}
-      <div className="relative aspect-[16/10] w-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+      <div className="relative aspect-[16/10] w-full overflow-hidden" style={{ background: 'var(--surface-2)' }}>
         <img
           src={photos[slide]}
           alt={tr(`${room.title} photo ${slide + 1}`)}
@@ -59,18 +59,22 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
         <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
             <span
-              className={`text-[11px] font-bold px-2.5 py-1 rounded-full backdrop-blur-md shadow-sm ${
-                room.isFilled
-                  ? 'bg-slate-900/85 text-white'
-                  : 'bg-white/90 text-teal-700'
-              }`}
+              className="sticker-badge text-[11px]"
+              style={{
+                '--tilt': '-2deg',
+                background: room.isFilled ? 'var(--ink)' : 'var(--yellow)',
+                color: room.isFilled ? 'var(--cream)' : 'var(--ink)',
+              }}
             >
               {tr(room.isFilled
                 ? 'Filled'
                 : `${room.availableBeds} bed${room.availableBeds > 1 ? 's' : ''} open`)}
             </span>
             {room.guardianApproved && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-lavender/90 text-white backdrop-blur-md">
+              <span
+                className="sticker-badge text-[10px]"
+                style={{ '--tilt': '1.5deg', background: 'var(--pink)', color: 'var(--ink)' }}
+              >
                 <ShieldCheck className="w-3 h-3" /> {tr("Guardian-Approved")}
               </span>
             )}
@@ -82,9 +86,12 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
               e.stopPropagation()
               toggleSaveRoom(room.id)
             }}
-            className={`p-2 rounded-full backdrop-blur-md shadow-sm transition-colors cursor-pointer ${
-              isSaved ? 'bg-fire text-white' : 'bg-white/85 text-slate-700 hover:text-fire'
-            }`}
+            className="p-2 rounded-full border-2 cursor-pointer"
+            style={
+              isSaved
+                ? { background: 'var(--pink)', color: 'var(--ink)', borderColor: 'var(--cream)' }
+                : { background: 'var(--cream)', color: 'var(--ink)', borderColor: 'var(--ink)' }
+            }
             aria-label={tr(isSaved ? 'Remove saved room' : 'Save room')}
           >
             <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
@@ -97,7 +104,8 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
             <button
               type="button"
               onClick={prevSlide}
-              className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-navy/55 text-white opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+              className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+              style={{ background: 'var(--ink)', color: 'var(--cream)' }}
               aria-label={tr("Previous photo")}
             >
               <ChevronLeft className="w-4 h-4" />
@@ -105,7 +113,8 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
             <button
               type="button"
               onClick={nextSlide}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-navy/55 text-white opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+              style={{ background: 'var(--ink)', color: 'var(--cream)' }}
               aria-label={tr("Next photo")}
             >
               <ChevronRight className="w-4 h-4" />
@@ -114,7 +123,8 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
               {photos.map((_, idx) => (
                 <span
                   key={idx}
-                  className={`h-1.5 rounded-full transition-all ${idx === slide ? 'w-5 bg-white' : 'w-1.5 bg-white/60'}`}
+                  className={`h-1.5 rounded-full transition-all ${idx === slide ? 'w-5' : 'w-1.5 opacity-60'}`}
+                  style={{ background: 'var(--cream)' }}
                 />
               ))}
             </div>
@@ -126,67 +136,67 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
       <div className="p-5 flex-1 flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-ocean dark:text-cyan">
+            <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--pink)' }}>
               {tr(room.propertyType)} · {tr(room.roomType)}
             </p>
-            <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white leading-snug truncate mt-0.5">
+            <h3 className="font-display font-extrabold text-lg leading-snug truncate mt-0.5" style={{ color: 'var(--text)' }}>
               {room.title}
             </h3>
           </div>
           <div className="text-right shrink-0">
-            <p className="font-display font-extrabold text-lg text-fire leading-none">
+            <p className="font-display font-extrabold text-lg leading-none" style={{ color: 'var(--pink)' }}>
               {formatINR(room.monthlyRent)}
             </p>
-            <p className="text-[10px] text-slate-400 font-medium mt-0.5">{tr("per person/mo")}</p>
+            <p className="text-[10px] font-medium mt-0.5" style={{ color: 'var(--text-muted)' }}>{tr("per person/mo")}</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--text-muted)' }}>
           <span className="inline-flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-ocean dark:text-cyan" />
+            <MapPin className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} />
             {tr(room.locality)}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-slate-400" />
+            <Clock className="w-3.5 h-3.5" />
             ~{room.commuteMins} {tr("min to campus")}
           </span>
         </div>
 
-        <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+        <p className="text-xs line-clamp-2 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
           {roomDescription(room, tr)}
         </p>
 
         {/* Amenity pills */}
         <div className="flex flex-wrap gap-1.5 text-[11px] font-medium">
           {room.wifi && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ocean/10 text-ocean dark:bg-cyan/15 dark:text-cyan">
-              <Wifi className="w-3 h-3" /> {tr("Wi-Fi")}
+            <span className="chip text-[11px] py-0.5 px-2.5">
+              <Wifi className="w-3 h-3" style={{ color: 'var(--pink)' }} /> {tr("Wi-Fi")}
             </span>
           )}
           {room.ac && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan/15 text-sky-700 dark:text-cyan">
-              <Snowflake className="w-3 h-3" /> {tr("AC")}
+            <span className="chip text-[11px] py-0.5 px-2.5">
+              <Snowflake className="w-3 h-3" style={{ color: 'var(--yellow)' }} /> {tr("AC")}
             </span>
           )}
           {room.kitchen && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-fire/10 text-fire">
-              <Utensils className="w-3 h-3" /> {tr("Kitchen")}
+            <span className="chip text-[11px] py-0.5 px-2.5">
+              <Utensils className="w-3 h-3" style={{ color: 'var(--pink)' }} /> {tr("Kitchen")}
             </span>
           )}
           {room.attachedBath && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              <Bath className="w-3 h-3" /> {tr("Attached Bath")}
+            <span className="chip text-[11px] py-0.5 px-2.5">
+              <Bath className="w-3 h-3" style={{ color: 'var(--text-muted)' }} /> {tr("Attached Bath")}
             </span>
           )}
         </div>
 
         <RoomSummary room={room} />
         {/* Footer actions */}
-        <div className="mt-auto pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+        <div className="mt-auto pt-3 border-t flex items-center gap-2" style={{ borderColor: 'var(--line)' }}>
           <button
             type="button"
             onClick={() => onOpenDetail?.(room)}
-            className="flex-1 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer"
+            className="btn-seal flex-1 py-2 text-xs cursor-pointer"
           >
             {tr("Details, map & reviews")}
           </button>
@@ -194,7 +204,7 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
             <button
               type="button"
               onClick={() => onEdit?.(room)}
-              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="btn-outline p-2 cursor-pointer"
               aria-label={tr("Edit listing")}
             >
               <Edit3 className="w-4 h-4" />
@@ -203,7 +213,7 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
           <button
             type="button"
             onClick={() => toggleRoomFilled(room.id)}
-            className="px-3 py-2.5 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-fire/40 hover:text-fire cursor-pointer"
+            className="btn-outline px-3 py-2 text-[11px] cursor-pointer"
             title={tr("Vacancy tracking toggle")}
           >
             {tr(room.isFilled ? 'Reopen' : 'Mark Filled')}

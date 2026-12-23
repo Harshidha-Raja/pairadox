@@ -191,8 +191,8 @@ export function MessagesPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
-            {tr("Live Chat")}
+          <h1 className="display-title text-4xl sm:text-5xl mt-1" style={{ color: 'var(--text)' }}>
+            {tr("Live")} <span className="hl">{tr("Chat")}</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             {tr("Real-time messages with students you've mutually connected with.")}
@@ -202,14 +202,14 @@ export function MessagesPage() {
           <button
             type="button"
             onClick={() => navigate('requests')}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-navy-card border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+            className="btn-outline px-4 py-2 text-xs cursor-pointer"
           >
             {tr("Requests")}
           </button>
           <button
             type="button"
             onClick={loadConversations}
-            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+            className="btn-outline p-2 cursor-pointer"
             aria-label={tr("Refresh conversations")}
           >
             <RefreshCw className="w-4 h-4" />
@@ -218,39 +218,48 @@ export function MessagesPage() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-2xl p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300/60 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+        <div
+          role="alert"
+          className="rounded-2xl p-4 border-2 text-xs font-semibold flex items-start gap-2.5"
+          style={{
+            background: 'var(--yellow-soft)',
+            borderColor: 'var(--yellow)',
+            color: 'var(--text)',
+          }}
+        >
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--yellow)' }} />
           <span>{tr(error)}</span>
         </div>
       )}
 
-      <div className="surface-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
+      <div className="paper-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
         {/* Connected students sidebar */}
-        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-100 dark:border-slate-800 flex flex-col">
-          <div className="p-3.5 border-b border-slate-100 dark:border-slate-800">
+        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r flex flex-col" style={{ borderColor: 'var(--line)' }}>
+          <div className="p-3.5 border-b" style={{ borderColor: 'var(--line)' }}>
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={tr("Search connected students…")}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs"
+                className="w-full pl-9 pr-3 py-2 rounded-xl border-2 text-xs"
+                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
               />
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
+          <div className="flex-1 overflow-y-auto divide-y" style={{ borderColor: 'var(--line)' }}>
             {loadingList ? (
-              <p className="p-6 text-center text-xs text-slate-500">{tr("Loading connections…")}</p>
+              <p className="p-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>{tr("Loading connections…")}</p>
             ) : filteredConversations.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500 space-y-3">
+              <div className="p-6 text-center text-xs space-y-3" style={{ color: 'var(--text-muted)' }}>
                 <Lock className="w-6 h-6 mx-auto opacity-40" />
                 <p>{tr("Chat unlocks after you and another student both accept a connect request.")}</p>
                 <button
                   type="button"
                   onClick={() => navigate('matches')}
-                  className="px-4 py-2 rounded-xl font-bold btn-water cursor-pointer"
+                  className="btn-seal px-4 py-2 text-xs cursor-pointer"
                 >
                   {tr("Browse Matches")}
                 </button>
@@ -263,26 +272,29 @@ export function MessagesPage() {
                     key={conn.id}
                     type="button"
                     onClick={() => setActiveConnectionId(conn.id)}
-                    className={`w-full text-left p-4 flex items-center gap-3 transition-colors cursor-pointer ${
-                      active ? 'bg-ocean/10 dark:bg-cyan/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                    }`}
+                    className="w-full text-left p-4 flex items-center gap-3 transition-colors cursor-pointer"
+                    style={active ? { background: 'var(--pink-soft)' } : undefined}
                   >
                     {peer.avatar_url ? (
                       <img
                         src={peer.avatar_url}
                         alt={peer.display_name || tr('Student')}
-                        className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                        className="w-10 h-10 rounded-full object-cover shrink-0 border-2"
+                        style={{ borderColor: 'var(--line)' }}
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-ocean/15 text-ocean dark:text-cyan flex items-center justify-center shrink-0">
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                        style={{ background: 'var(--pink-soft)', color: 'var(--pink)' }}
+                      >
                         <UserRound className="w-5 h-5" />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      <p className="text-sm font-bold truncate" style={{ color: 'var(--text)' }}>
                         {peer.display_name || tr('SRM Student')}
                       </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                         {tr("Connected · Live chat")}
                       </p>
                     </div>
@@ -296,9 +308,9 @@ export function MessagesPage() {
         {/* Active chat thread */}
         <div className="lg:col-span-8 flex flex-col">
           {!activeItem ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-slate-400 gap-2">
+            <div className="flex-1 flex flex-col items-center justify-center p-10 text-center gap-2" style={{ color: 'var(--text-muted)' }}>
               <MessageSquare className="w-10 h-10 opacity-40" />
-              <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+              <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
                 {tr("Select a connected student to start chatting")}
               </p>
               <p className="text-xs max-w-sm">
@@ -307,33 +319,37 @@ export function MessagesPage() {
             </div>
           ) : (
             <>
-              <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+              <div className="px-5 py-3.5 border-b flex items-center gap-3" style={{ borderColor: 'var(--line)' }}>
                 {activeItem.peer.avatar_url ? (
                   <img
                     src={activeItem.peer.avatar_url}
                     alt={activeItem.peer.display_name || tr('Student')}
-                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                    className="w-10 h-10 rounded-full object-cover shrink-0 border-2"
+                    style={{ borderColor: 'var(--line)' }}
                   />
                 ) : (
-                  <div className="w-10 h-10 rounded-full bg-ocean/15 text-ocean dark:text-cyan flex items-center justify-center shrink-0">
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                    style={{ background: 'var(--pink-soft)', color: 'var(--pink)' }}
+                  >
                     <UserRound className="w-5 h-5" />
                   </div>
                 )}
                 <div>
-                  <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                  <p className="font-display font-extrabold text-sm" style={{ color: 'var(--text)' }}>
                     {activeItem.peer.display_name || tr('SRM Student')}
                   </p>
-                  <p className="text-[11px] text-teal-600 dark:text-aqua font-semibold">
+                  <p className="text-[11px] font-semibold" style={{ color: 'var(--pink)' }}>
                     {tr("Live Supabase chat")}
                   </p>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50/50 dark:bg-navy/30 max-h-[420px]">
+              <div className="flex-1 overflow-y-auto p-5 space-y-3 max-h-[420px]" style={{ background: 'var(--surface-2)' }}>
                 {loadingMessages ? (
-                  <p className="text-center text-xs text-slate-500 py-8">{tr("Loading messages…")}</p>
+                  <p className="text-center text-xs py-8" style={{ color: 'var(--text-muted)' }}>{tr("Loading messages…")}</p>
                 ) : messages.length === 0 ? (
-                  <p className="text-center text-xs text-slate-500 py-8">
+                  <p className="text-center text-xs py-8" style={{ color: 'var(--text-muted)' }}>
                     {tr("No messages yet — say hi to")} {activeItem.peer.display_name || tr('your match')}!
                   </p>
                 ) : (
@@ -342,15 +358,18 @@ export function MessagesPage() {
                     return (
                       <div key={m.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                         <div
-                          className={`max-w-[82%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words ${
-                            isMe
-                              ? 'bg-ocean text-white rounded-br-md'
-                              : 'bg-white dark:bg-navy-card text-slate-800 dark:text-slate-100 border border-slate-200/70 dark:border-slate-700 rounded-bl-md'
+                          className={`max-w-[82%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words border-2 ${
+                            isMe ? 'rounded-br-md font-semibold' : 'rounded-bl-md'
                           }`}
+                          style={
+                            isMe
+                              ? { background: 'var(--pink)', color: 'var(--ink)', borderColor: 'var(--ink)' }
+                              : { background: 'var(--surface)', color: 'var(--text)', borderColor: 'var(--line)' }
+                          }
                         >
                           {m.body}
                         </div>
-                        <span className="text-[10px] text-slate-400 mt-1 px-1">
+                        <span className="text-[10px] mt-1 px-1" style={{ color: 'var(--text-muted)' }}>
                           {formatClockTime(m.created_at, locale)}
                         </span>
                       </div>
@@ -360,7 +379,7 @@ export function MessagesPage() {
                 <div ref={bottomRef} />
               </div>
 
-              <form onSubmit={handleSend} className="p-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+              <form onSubmit={handleSend} className="p-3.5 border-t flex items-center gap-2" style={{ borderColor: 'var(--line)' }}>
                 <input
                   type="text"
                   maxLength={1000}
@@ -368,12 +387,13 @@ export function MessagesPage() {
                   disabled={sending || Boolean(error)}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={tr(`Message ${activeItem.peer.display_name || tr('your match')}...`)}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                  className="flex-1 px-4 py-2.5 rounded-xl border-2 text-sm"
+                  style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
                 />
                 <button
                   type="submit"
                   disabled={!draft.trim() || sending || Boolean(error)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer disabled:opacity-50"
+                  className="btn-seal px-4 py-2.5 text-xs cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   {tr(sending ? 'Sending…' : 'Send')}

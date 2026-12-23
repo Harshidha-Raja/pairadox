@@ -5,12 +5,12 @@ import { useApp } from '../../context/AppContext'
 import { formatRelativeTime } from '../../services/format'
 
 const TYPE_META = {
-  match: { icon: Sparkles, bg: 'bg-cyan/15 text-ocean dark:text-cyan' },
-  request: { icon: HeartHandshake, bg: 'bg-fire/15 text-fire' },
-  message: { icon: MessageSquare, bg: 'bg-ocean/15 text-ocean dark:text-cyan' },
-  room: { icon: Building2, bg: 'bg-aqua/15 text-teal-600 dark:text-aqua' },
-  vacancy: { icon: Building2, bg: 'bg-gold/20 text-amber-700 dark:text-gold' },
-  profile: { icon: UserCheck, bg: 'bg-lavender/20 text-lavender' },
+  match: { icon: Sparkles, style: { background: 'var(--pink-soft)', color: 'var(--pink)' } },
+  request: { icon: HeartHandshake, style: { background: 'var(--pink-soft)', color: 'var(--pink-deep)' } },
+  message: { icon: MessageSquare, style: { background: 'var(--yellow-soft)', color: 'var(--yellow)' } },
+  room: { icon: Building2, style: { background: 'var(--surface-2)', color: 'var(--cream)' } },
+  vacancy: { icon: Building2, style: { background: 'var(--yellow-soft)', color: 'var(--yellow)' } },
+  profile: { icon: UserCheck, style: { background: 'var(--pink-soft)', color: 'var(--pink)' } },
 }
 
 export function NotificationDrawer() {
@@ -43,14 +43,14 @@ export function NotificationDrawer() {
             transition={{ type: 'spring', damping: 28, stiffness: 280 }}
             className="relative w-full max-w-md bg-white dark:bg-navy-soft border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-full"
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--line)' }}>
               <div className="flex items-center gap-2.5">
-                <Bell className="w-5 h-5 text-ocean dark:text-cyan" />
-                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+                <Bell className="w-5 h-5" style={{ color: 'var(--pink)' }} />
+                <h2 className="font-display font-extrabold text-lg" style={{ color: 'var(--text)' }}>
                   {tr("Notifications")}
                 </h2>
                 {unreadNotificationsCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-fire text-white">
+                  <span className="sticker-badge text-xs" style={{ '--tilt': '-2deg', background: 'var(--pink)', color: 'var(--ink)' }}>
                     {unreadNotificationsCount} {tr("new")}
                   </span>
                 )}
@@ -58,7 +58,7 @@ export function NotificationDrawer() {
               <button
                 type="button"
                 onClick={() => setNotifOpen(false)}
-                className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-2 rounded-xl cursor-pointer"
                 aria-label={tr("Close notifications")}
               >
                 <X className="w-5 h-5" />
@@ -66,11 +66,12 @@ export function NotificationDrawer() {
             </div>
 
             {notifications.length > 0 && (
-              <div className="px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex justify-end">
+              <div className="px-5 py-2.5 border-b flex justify-end" style={{ borderColor: 'var(--line)' }}>
                 <button
                   type="button"
                   onClick={markAllNotificationsRead}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-ocean dark:text-cyan hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline cursor-pointer"
+                  style={{ color: 'var(--pink)' }}
                 >
                   <CheckCheck className="w-4 h-4" />
                   {tr("Mark all read")}
@@ -78,9 +79,9 @@ export function NotificationDrawer() {
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
+            <div className="flex-1 overflow-y-auto divide-y" style={{ borderColor: 'var(--line)' }}>
               {notifications.length === 0 ? (
-                <div className="p-10 text-center text-slate-500 dark:text-slate-400">
+                <div className="p-10 text-center" style={{ color: 'var(--text-muted)' }}>
                   <Bell className="w-8 h-8 mx-auto mb-2 opacity-40" />
                   <p className="text-sm font-medium">{tr("You're all caught up!")}</p>
                 </div>
@@ -97,24 +98,23 @@ export function NotificationDrawer() {
                         setNotifOpen(false)
                         if (n.route) navigate(n.route)
                       }}
-                      className={`w-full text-left px-5 py-4 flex items-start gap-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer ${
-                        !n.read ? 'bg-ocean/[0.04] dark:bg-cyan/[0.06]' : ''
-                      }`}
+                      className="w-full text-left px-5 py-4 flex items-start gap-3 transition-colors cursor-pointer"
+                      style={!n.read ? { background: 'var(--pink-soft)' } : undefined}
                     >
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${meta.bg}`}>
+                      <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={meta.style}>
                         <Icon className="w-4 h-4" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                          <p className="text-sm font-semibold truncate" style={{ color: 'var(--text)' }}>
                             {tr(n.title)}
                           </p>
-                          {!n.read && <span className="w-2 h-2 rounded-full bg-fire shrink-0" />}
+                          {!n.read && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--pink)' }} />}
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                        <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                           {tr(n.body)}
                         </p>
-                        <p className="text-[11px] text-slate-400 mt-1">
+                        <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
                           {tr(formatRelativeTime(n.timestamp, locale))}
                         </p>
                       </div>

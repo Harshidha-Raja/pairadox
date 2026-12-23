@@ -189,12 +189,16 @@ function PostListingForm({ editingRoom, onClose }) {
             { key: 'attachedBath', label: 'Attached Bath' },
             { key: 'guardianApproved', label: 'Guardian-Approved (<18 safe)' },
           ].map((item) => (
-            <label key={item.key} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-card border border-slate-200 dark:border-slate-700 cursor-pointer">
+            <label
+              key={item.key}
+              className="chip py-2 px-3 cursor-pointer"
+            >
               <input
                 type="checkbox"
                 checked={Boolean(form[item.key])}
                 onChange={(e) => setForm({ ...form, [item.key]: e.target.checked })}
-                className="accent-ocean w-4 h-4"
+                className="w-4 h-4"
+                style={{ accentColor: 'var(--pink)' }}
               />
               {tr(item.label)}
             </label>
@@ -203,8 +207,8 @@ function PostListingForm({ editingRoom, onClose }) {
 
         {/* Photo upload & preview */}
         <div className="space-y-2">
-          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-ocean/10 text-ocean dark:text-cyan text-xs font-bold cursor-pointer hover:bg-ocean/20">
-            <ImagePlus className="w-4 h-4" />
+          <label className="btn-outline px-4 py-2 text-xs cursor-pointer">
+            <ImagePlus className="w-4 h-4" style={{ color: 'var(--pink)' }} />
             {tr("Upload & preview room photos")}
             <input type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="sr-only" />
           </label>
@@ -251,10 +255,10 @@ function PostListingForm({ editingRoom, onClose }) {
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">
+          <button type="button" onClick={onClose} className="btn-outline px-4 py-2 text-xs cursor-pointer">
             {tr("Cancel")}
           </button>
-          <button type="submit" className="px-5 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer">
+          <button type="submit" className="btn-seal px-5 py-2 text-xs cursor-pointer">
             {tr(editingRoom ? 'Save Changes' : 'Publish Listing')}
           </button>
         </div>

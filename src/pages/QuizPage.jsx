@@ -109,7 +109,7 @@ function Fridge({ current, door, answers, jump, note, noteError, setNote, expand
           onChange={e => setNote(e.target.value)} placeholder={tr("Write a little about yourself…")} />
         <small>{note.length} / {MAX_NOTE_LENGTH}</small>
         {noteError && (
-          <small role="alert" className="block text-[11px] font-semibold text-sunset mt-1">
+          <small role="alert" className="block text-[11px] font-semibold mt-1" style={{ color: 'var(--pink-deep)' }}>
             {tr(noteError)}
           </small>
         )}

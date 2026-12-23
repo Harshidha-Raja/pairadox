@@ -126,11 +126,21 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
             </>
           )}
           <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
-            <span className={`text-xs font-bold px-3 py-1 rounded-full ${room.isFilled ? 'bg-slate-900/85 text-white' : 'bg-white/95 text-teal-700'}`}>
+            <span
+              className="sticker-badge text-xs"
+              style={{
+                '--tilt': '-1.5deg',
+                background: room.isFilled ? 'var(--ink)' : 'var(--yellow)',
+                color: room.isFilled ? 'var(--cream)' : 'var(--ink)',
+              }}
+            >
               {tr(room.isFilled ? 'Currently Filled' : `${room.availableBeds} of ${room.totalBeds} bed(s) available`)}
             </span>
             {room.guardianApproved && (
-              <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-lavender text-white">
+              <span
+                className="sticker-badge text-xs"
+                style={{ '--tilt': '1.5deg', background: 'var(--pink)', color: 'var(--ink)' }}
+              >
                 <ShieldCheck className="w-3.5 h-3.5" /> {tr("Guardian-Approved")}
               </span>
             )}
@@ -138,8 +148,11 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
         </div>
 
         {/* Privacy note */}
-        <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-ocean/[0.07] dark:bg-cyan/[0.08] text-xs text-slate-700 dark:text-slate-200">
-          <Lock className="w-4 h-4 text-ocean dark:text-cyan shrink-0 mt-0.5" />
+        <div
+          className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border-2 text-xs"
+          style={{ background: 'var(--pink-soft)', borderColor: 'var(--line)', color: 'var(--text)' }}
+        >
+          <Lock className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--pink)' }} />
           <span>
             <strong>{tr("General area only.")}</strong> {tr(room.areaNote || room.locality)}{tr(". Directions start at a public landmark.")}
           </span>
@@ -147,67 +160,80 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
 
         {/* Cost Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="p-3 rounded-2xl bg-fire/10 border border-fire/20">
-            <p className="text-slate-500 dark:text-slate-400">{tr("Rent / person")}</p>
-            <p className="font-display text-lg font-extrabold text-fire">{formatINR(room.monthlyRent)}</p>
+          <div className="p-3 rounded-2xl border-2" style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink)' }}>
+            <p style={{ color: 'var(--text-muted)' }}>{tr("Rent / person")}</p>
+            <p className="font-display text-lg font-extrabold" style={{ color: 'var(--pink)' }}>{formatINR(room.monthlyRent)}</p>
           </div>
-          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-navy-card border border-slate-200/70 dark:border-slate-700">
-            <p className="text-slate-500 dark:text-slate-400">{tr("Security deposit")}</p>
-            <p className="font-display text-lg font-extrabold text-slate-900 dark:text-white">{formatINR(room.deposit)}</p>
+          <div className="p-3 rounded-2xl border-2" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
+            <p style={{ color: 'var(--text-muted)' }}>{tr("Security deposit")}</p>
+            <p className="font-display text-lg font-extrabold" style={{ color: 'var(--text)' }}>{formatINR(room.deposit)}</p>
           </div>
-          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-navy-card border border-slate-200/70 dark:border-slate-700">
-            <p className="text-slate-500 dark:text-slate-400">{tr("Maintenance")}</p>
-            <p className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
+          <div className="p-3 rounded-2xl border-2" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
+            <p style={{ color: 'var(--text-muted)' }}>{tr("Maintenance")}</p>
+            <p className="font-display text-lg font-extrabold" style={{ color: 'var(--text)' }}>
               {tr(room.maintenance > 0 ? formatINR(room.maintenance) : 'Included')}
             </p>
           </div>
-          <div className="p-3 rounded-2xl bg-ocean/10 border border-ocean/20">
-            <p className="text-slate-500 dark:text-slate-400">{tr("Lister’s estimate")}</p>
-            <p className="font-display text-lg font-extrabold text-ocean dark:text-cyan">{room.commuteMins} {tr("min")}</p>
+          <div className="p-3 rounded-2xl border-2" style={{ background: 'var(--yellow-soft)', borderColor: 'var(--yellow)' }}>
+            <p style={{ color: 'var(--text-muted)' }}>{tr("Lister’s estimate")}</p>
+            <p className="font-display text-lg font-extrabold" style={{ color: 'var(--yellow)' }}>{room.commuteMins} {tr("min")}</p>
           </div>
         </div>
 
         {/* Amenities & Specs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-semibold">
-          <div className={`flex items-center gap-2 p-2.5 rounded-xl border ${room.wifi ? 'border-aqua/30 bg-aqua/10 text-teal-800 dark:text-aqua' : 'border-slate-200 dark:border-slate-700 opacity-50'}`}>
+          <div
+            className={`flex items-center gap-2 p-2.5 rounded-xl border-2 ${room.wifi ? '' : 'opacity-50'}`}
+            style={room.wifi ? { borderColor: 'var(--pink)', background: 'var(--pink-soft)', color: 'var(--text)' } : { borderColor: 'var(--line)' }}
+          >
             <Wifi className="w-4 h-4" /> {tr("Wi-Fi")} {tr(room.wifi ? 'Yes' : 'No')}
           </div>
-          <div className={`flex items-center gap-2 p-2.5 rounded-xl border ${room.ac ? 'border-cyan/40 bg-cyan/10 text-sky-700 dark:text-cyan' : 'border-slate-200 dark:border-slate-700 opacity-50'}`}>
+          <div
+            className={`flex items-center gap-2 p-2.5 rounded-xl border-2 ${room.ac ? '' : 'opacity-50'}`}
+            style={room.ac ? { borderColor: 'var(--yellow)', background: 'var(--yellow-soft)', color: 'var(--text)' } : { borderColor: 'var(--line)' }}
+          >
             <Snowflake className="w-4 h-4" /> {tr("AC")} {tr(room.ac ? 'Yes' : 'No')}
           </div>
-          <div className={`flex items-center gap-2 p-2.5 rounded-xl border ${room.kitchen ? 'border-fire/30 bg-fire/10 text-fire' : 'border-slate-200 dark:border-slate-700 opacity-50'}`}>
+          <div
+            className={`flex items-center gap-2 p-2.5 rounded-xl border-2 ${room.kitchen ? '' : 'opacity-50'}`}
+            style={room.kitchen ? { borderColor: 'var(--pink)', background: 'var(--pink-soft)', color: 'var(--text)' } : { borderColor: 'var(--line)' }}
+          >
             <Utensils className="w-4 h-4" /> {tr("Kitchen")} {tr(room.kitchen ? 'Yes' : 'No')}
           </div>
-          <div className={`flex items-center gap-2 p-2.5 rounded-xl border ${room.attachedBath ? 'border-ocean/30 bg-ocean/10 text-ocean dark:text-cyan' : 'border-slate-200 dark:border-slate-700 opacity-50'}`}>
+          <div
+            className={`flex items-center gap-2 p-2.5 rounded-xl border-2 ${room.attachedBath ? '' : 'opacity-50'}`}
+            style={room.attachedBath ? { borderColor: 'var(--cream)', background: 'var(--surface-2)', color: 'var(--text)' } : { borderColor: 'var(--line)' }}
+          >
             <Bath className="w-4 h-4" /> {tr("Attached Bath")} {tr(room.attachedBath ? 'Yes' : 'No')}
           </div>
         </div>
 
-        <div className="text-sm text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+        <div className="text-sm space-y-2 leading-relaxed" style={{ color: 'var(--text)' }}>
           <p>{roomDescription(room, tr)}</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
             <strong>{tr("Furnishing:")}</strong> {tr(room.furnishing)} · <strong>{tr("Electricity:")}</strong> {tr(room.electricity)} · <strong>{tr("Policy:")}</strong> {tr(room.genderPolicy)} · <strong>{tr("Available from:")}</strong> {formatDateShort(room.moveInAvailable, locale)}
           </p>
-          <div className="flex items-center gap-3 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-ocean" /> {tr(room.locality)}</span>
+          <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+            <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} /> {tr(room.locality)}</span>
             <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {tr("Listed by")} {poster?.name || tr('Student member')}</span>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t" style={{ borderColor: 'var(--line)' }}>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowReport((r) => !r)}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-sunset hover:bg-sunset/10 cursor-pointer"
+              className="btn-outline px-3 py-2 text-xs cursor-pointer"
+              style={{ color: 'var(--pink-deep)', borderColor: 'var(--pink-deep)' }}
             >
               <Flag className="w-3.5 h-3.5" /> {tr("Report suspicious listing")}
             </button>
             <button
               type="button"
               onClick={() => toggleRoomFilled(room.id)}
-              className="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+              className="btn-outline px-3 py-2 text-xs cursor-pointer"
             >
               {tr(room.isFilled ? 'Mark Available' : 'Mark Filled')}
             </button>
@@ -216,16 +242,14 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
             <button
               type="button"
               onClick={() => onEdit?.(room)}
-              className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="btn-outline px-3.5 py-2 text-xs cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" /> {tr("Edit")}
             </button>
             <button
               type="button"
               onClick={() => toggleSaveRoom(room.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border cursor-pointer ${
-                isSaved ? 'border-fire/40 bg-fire/10 text-fire' : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-              }`}
+              className={`px-3.5 py-2 text-xs cursor-pointer ${isSaved ? 'btn-seal' : 'btn-outline'}`}
             >
               <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
               {tr(isSaved ? 'Saved' : 'Save')}
@@ -239,7 +263,7 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
                 onClose?.()
                 navigate('messages')
               }}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer"
+              className="btn-seal px-5 py-2 text-xs cursor-pointer"
             >
               {tr("Request to Connect")}
             </button>
@@ -247,12 +271,17 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
         </div>
 
         {showReport && (
-          <form onSubmit={handleReport} className="p-4 rounded-2xl bg-sunset/10 border border-sunset/25 space-y-2.5">
-            <p className="text-xs font-bold text-sunset">{tr("Report suspicious listing")}</p>
+          <form
+            onSubmit={handleReport}
+            className="p-4 rounded-2xl border-2 space-y-2.5"
+            style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink-deep)' }}
+          >
+            <p className="text-xs font-bold" style={{ color: 'var(--pink-deep)' }}>{tr("Report suspicious listing")}</p>
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-white dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs"
+              className="w-full px-3 py-2 rounded-xl border-2 text-xs"
+              style={{ background: 'var(--surface)', borderColor: 'var(--line)', color: 'var(--text)' }}
             >
               <option value="Inaccurate rent or deposit">{tr("Inaccurate rent or deposit")}</option>
               <option value="Broker posing as student">{tr("Broker posing as student")}</option>
@@ -265,9 +294,14 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               placeholder={tr("Optional note for moderation review...")}
-              className="w-full px-3 py-2 rounded-xl bg-white dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs resize-none"
+              className="w-full px-3 py-2 rounded-xl border-2 text-xs resize-none"
+              style={{ background: 'var(--surface)', borderColor: 'var(--line)', color: 'var(--text)' }}
             />
-            <button type="submit" className="px-4 py-2 rounded-xl bg-sunset text-white text-xs font-bold cursor-pointer">
+            <button
+              type="submit"
+              className="btn-seal px-4 py-2 text-xs cursor-pointer"
+              style={{ background: 'var(--pink-deep)', color: 'var(--cream)' }}
+            >
               {tr("Flag locally in demo")}
             </button>
           </form>

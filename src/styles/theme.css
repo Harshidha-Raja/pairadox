@@ -1,0 +1,87 @@
+/*
+ * Pairadox "Everything is a sticker" design tokens.
+ * Allowed palette ONLY: ink, surfaces, cream, pink, and yellow (+ tints).
+ * Both light (:root) and dark (.dark) modes share the same token names.
+ */
+
+:root {
+  /* Light mode base palette */
+  color-scheme: light;
+  --cream: #f6f1e7;
+  --ink: #16161a;
+  --bg: var(--cream);
+  --surface: #fffdf8;
+  --surface-2: #ece5d8;
+  --text: var(--ink);
+  --text-muted: #665e5d;
+
+  /* Brand accents (exact existing light-mode values) */
+  --pink: #ff2e93;
+  --yellow: #ffe14d;
+  --pink-deep: color-mix(in srgb, var(--pink) 75%, #000000);
+  --pink-soft: color-mix(in srgb, var(--pink) 14%, transparent);
+  --yellow-soft: color-mix(in srgb, var(--yellow) 16%, transparent);
+
+  /* Borders, outlines & dot grid (ink-based so light mode stays crisp) */
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --outline-ring: color-mix(in srgb, var(--ink) 70%, transparent);
+  --dot-grid: color-mix(in srgb, var(--ink) 5%, transparent);
+
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Segoe UI', system-ui, sans-serif;
+  --font-hand: 'Caveat', 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-sans: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Segoe UI', system-ui, sans-serif;
+
+  /* Legacy aliases kept so existing CSS (quiz.css, rooms.css, etc.) keeps working */
+  --paper: var(--bg);
+  --type: var(--text);
+  --sub: var(--text-muted);
+  --tone: #ad0c58;
+  --wash: var(--pink-soft);
+  --quiet: var(--surface-2);
+  --shadow: #20141912;
+}
+
+.dark {
+  /* Dark mode base palette (exact existing dark-mode values) */
+  color-scheme: dark;
+  --cream: #f6f1e7;
+  --ink: #16161a;
+  --bg: #141012;
+  --surface: #231e21;
+  --surface-2: #2c2529;
+  --text: #fff1ee;
+  --text-muted: #c1b2b6;
+
+  /* Brand accents (exact quiz fridge yellow & pink) */
+  --pink: #ff3b6b;
+  --yellow: #ffb703;
+  --pink-deep: color-mix(in srgb, var(--pink) 75%, #000000);
+  --pink-soft: color-mix(in srgb, var(--pink) 14%, transparent);
+  --yellow-soft: color-mix(in srgb, var(--yellow) 16%, transparent);
+
+  /* Borders, outlines & dot grid (cream at 14% / 70% / 5%) */
+  --line: color-mix(in srgb, var(--cream) 14%, transparent);
+  --outline-ring: color-mix(in srgb, var(--cream) 70%, transparent);
+  --dot-grid: color-mix(in srgb, var(--cream) 5%, transparent);
+
+  /* Legacy aliases & dark-mode Tailwind token remaps (allowed palette only) */
+  --paper: var(--bg);
+  --type: var(--text);
+  --sub: var(--text-muted);
+  --tone: #ff7796;
+  --wash: var(--pink-soft);
+  --quiet: var(--surface-2);
+  --shadow: #0003;
+
+  --color-fire: var(--pink-deep);
+  --color-sunset: var(--pink);
+  --color-ocean: var(--pink);
+  --color-cyan: var(--pink);
+  --color-aqua: var(--cream);
+  --color-gold: var(--yellow);
+  --color-lavender: var(--pink);
+  --color-slate-400: #b8aaae;
+  --color-slate-500: #ac9ca3;
+  --color-slate-100: var(--text);
+}
