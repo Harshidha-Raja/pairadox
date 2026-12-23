@@ -3,6 +3,15 @@ import { QUIZ_MAP, getOptionLabel } from '../data/quizQuestions'
 // Pick-one sections where differing choices immediately score 0.
 const DEALBREAKER_SECTIONS = new Set(['smoking'])
 
+function isOppositeChoice(questionId, valA, valB) {
+  const opts = QUIZ_MAP[questionId]?.options || []
+  if (opts.length < 3 || !valA || !valB) return false
+  const idxA = opts.findIndex((o) => o.value === valA)
+  const idxB = opts.findIndex((o) => o.value === valB)
+  if (idxA === -1 || idxB === -1) return false
+  return Math.abs(idxA - idxB) === opts.length - 1
+}
+
 /**
  * Splits a stored sticker entry ("questionId:value:importance") into parts.
  * Also handles 2-part entries ("questionId:value") and plain strings safely.
@@ -72,22 +81,43 @@ export function calculateMatchScore(myStickers = [], theirStickers = []) {
   const myKeys = new Set(mine.map((item) => item.key))
   const sharedStickers = theirs.filter((item) => myKeys.has(item.key))
 
-  // 3. Note any "must-have" differences so students can see them on the card.
+  // 3. Check "must-have" and "important" differences.
+  //    Opposite choices on any Must-have immediately drop score to 0.
   const mustHaveConflicts = []
+  let penalty = 0
+  let mustHaveDealbreaker = null
   for (const [questionId, a] of myMap.entries()) {
     const b = theirMap.get(questionId)
     if (!b || a.value === b.value) continue
+    const category = QUIZ_MAP[questionId]?.category || questionId
     if (a.importance === 'must-have' || b.importance === 'must-have') {
-      const category = QUIZ_MAP[questionId]?.category || questionId
       mustHaveConflicts.push(category)
+      if (isOppositeChoice(questionId, a.value, b.value)) {
+        mustHaveDealbreaker = `Opposite on must-have: ${category}`
+      } else {
+        penalty += 35
+      }
+    } else if (a.importance === 'important' || b.importance === 'important') {
+      penalty += 8
     }
   }
 
   // 4. Shared stickers divided by the larger sticker count, as a percentage.
   const largerCount = Math.max(mine.length, theirs.length)
-  const score = largerCount === 0
+  if (mustHaveDealbreaker) {
+    return {
+      score: 0,
+      dealbreaker: true,
+      dealbreakerReason: mustHaveDealbreaker,
+      sharedStickers,
+      mustHaveConflicts,
+      theirStickers: theirs,
+    }
+  }
+  const rawScore = largerCount === 0
     ? 0
     : Math.round((sharedStickers.length / largerCount) * 100)
+  const score = Math.max(0, rawScore - penalty)
 
   return {
     score,

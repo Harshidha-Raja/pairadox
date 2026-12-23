@@ -643,3 +643,45 @@
   .free-drag-wrap { transition: none; }
   .free-drag-unfold { animation: none; }
 }
+
+/* Importance helper line & strong must-have warning */
+.importance-tip {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--sub);
+  margin: 4px 0 6px;
+}
+.importance-tip strong {
+  color: var(--type);
+}
+.importance-tip.is-must-have {
+  background: var(--yellow-soft);
+  border: 1.5px solid var(--pink-deep);
+  color: var(--pink-deep);
+  border-radius: 10px;
+  padding: 5px 9px;
+  font-weight: 600;
+}
+.importance-tip.is-must-have strong {
+  color: var(--pink-deep);
+}
+
+/* Desktop-only hand-drawn peel hint doodle (hidden on touch/mobile) */
+.peel-doodle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--tone);
+  margin: 2px 0 4px;
+}
+.peel-doodle .hand-note {
+  color: var(--tone);
+  font-size: 19px;
+  transform: rotate(-3deg);
+  display: inline-block;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .peel-doodle {
+    display: inline-flex;
+  }
+}

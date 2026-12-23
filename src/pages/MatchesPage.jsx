@@ -12,7 +12,33 @@ import {
   sendConnectionRequest,
 } from '../lib/connections'
 import { formatStickerLabel, rankMatches } from '../lib/matching'
+import { stickersToQuizState } from '../lib/stickerSync'
 import { StickerStrip } from '../components/ui/StickerStrip'
+import { ProfileDetailModal } from '../components/discovery/ProfileDetailModal'
+
+function toModalProfile(row) {
+  if (!row) return null
+  const quiz = stickersToQuizState(row.stickers)
+  const name = row.display_name || 'Student'
+  const photos = row.photos?.length ? row.photos : row.avatar_url ? [row.avatar_url] : []
+  return {
+    id: row.id,
+    name,
+    photoUrl: row.avatar_url || '',
+    photos,
+    bio: row.note || '',
+    course: row.languages?.length ? row.languages.join(', ') : 'SRM Student',
+    locality: row.gender ? (row.gender === 'male' ? 'Male student' : row.gender === 'female' ? 'Female student' : 'SRM student') : 'SRM student',
+    commuteMins: null,
+    budgetMin: undefined,
+    budgetMax: undefined,
+    moveInDate: '',
+    interests: row.languages || [],
+    lifestyle: quiz.lifestyle,
+    importance: quiz.importance,
+    avatar: { bg: '#FFE0EB', ring: '#ff3b6b', skin: '#D49A6A', hair: '#1E293B', shirt: '#ff3b6b' },
+  }
+}
 
 export function MatchesPage() {
   const { tr } = useLanguage()
@@ -28,6 +54,7 @@ export function MatchesPage() {
   const [error, setError] = useState('')
   const [connectionsNotice, setConnectionsNotice] = useState('')
   const [sendingTo, setSendingTo] = useState(null)
+  const [selectedMatch, setSelectedMatch] = useState(null)
 
   const loadData = useCallback(async () => {
     if (!userId) return
@@ -242,7 +269,10 @@ export function MatchesPage() {
             return (
               <article
                 key={candidate.id}
-                className="paper-card p-5 flex flex-col gap-4"
+                onClick={(e) => {
+                  if (!e.target.closest('button, a')) setSelectedMatch({ candidate, match })
+                }}
+                className="paper-card p-5 flex flex-col gap-4 cursor-pointer"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -406,12 +436,37 @@ export function MatchesPage() {
                       {tr("Request declined")}
                     </p>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMatch({ candidate, match })}
+                    className="btn-outline w-full py-2 text-xs cursor-pointer"
+                  >
+                    {tr("View full profile")}
+                  </button>
                 </div>
               </article>
             )
           })}
         </div>
       )}
+
+      {selectedMatch && (() => {
+        const selectedConn = getConnectionWith(selectedMatch.candidate.id)
+        const selectedAccepted = selectedConn?.status === 'accepted'
+        const selectedPhone = selectedAccepted ? contactsByUser[selectedMatch.candidate.id] || null : null
+        return (
+          <ProfileDetailModal
+            profile={toModalProfile(selectedMatch.candidate)}
+            viewerOverride={toModalProfile(profile)}
+            scoreOverride={selectedMatch.match.score}
+            connectionOverride={selectedConn}
+            unlockedPhone={selectedPhone}
+            onConnectOverride={handleConnect}
+            onClose={() => setSelectedMatch(null)}
+          />
+        )
+      })()}
     </div>
   )
 }

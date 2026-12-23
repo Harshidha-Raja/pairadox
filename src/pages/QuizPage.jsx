@@ -23,8 +23,8 @@ const artwork = {
   ac: ['Room temperature', 'fan', 'night', 'ice'],
   groceries: ['Groceries', 'lunch', 'staples', 'cart'],
   chores: ['Chores', 'calendar', 'sponge', 'bucket'],
-  smokeFree: ['Cigarette smoke', 'smokefree', 'breeze', 'chat'],
-  alcoholFree: ['Alcohol at home', 'alcoholfree', 'water', 'handshake'],
+  smokeFree: ['Cigarette smoke', 'smokefree', 'chat', 'breeze'],
+  alcoholFree: ['Alcohol at home', 'alcoholfree', 'handshake', 'water'],
 }
 const shortLabels = {
   headphones: 'Quiet', radio: 'Low buzz', boombox: 'Lively', broom: 'Mostly tidy',
@@ -44,21 +44,37 @@ function Sticker({ art }) {
   return <img alt="" draggable="false" src={'/stickers/' + art + '.webp'} />
 }
 
-function StickerRow({ question, number, answer, importance, onPriority, pause, sound, onPick, onFreeDragStart, freeDrag }) {
+function StickerRow({ question, number, answer, importance, mustHaveCount, onPriority, pause, sound, onPick, onFreeDragStart, freeDrag }) {
   const { tr } = useLanguage()
   const { id, title, prompt, options } = question
+  const currentLevel = IMPORTANCE_LEVELS.find(level => level.id === (importance || 'flexible')) || IMPORTANCE_LEVELS[0]
+  const isMustHave = currentLevel.id === 'must-have'
   return <section className="sticker-row" id={'row-' + id} aria-labelledby={'heading-' + id}>
     <div className="sticker-heading">
       <h2 tabIndex={-1} id={'heading-' + id}><span>{number}</span>{tr(title)}</h2>
-      <label title={tr("How important is this to you?")}>
-        <select aria-label={tr(title + ' importance')} value={importance || 'flexible'} onPointerDown={pause} onFocus={pause}
+      <label title={tr("How important is this to you? Must-have strongly drops compatibility (0% if opposite).")}>
+        <select aria-label={tr(title + ' importance')} value={currentLevel.id} onPointerDown={pause} onFocus={pause}
           onChange={e => onPriority(id, e.target.value)}>
           {IMPORTANCE_LEVELS.map(level => <option key={level.id} value={level.id}>{tr(level.label)}</option>)}
         </select>
         <ChevronDown size={14} />
       </label>
     </div>
+    <p className={'importance-tip' + (isMustHave ? ' is-must-have' : '')}>
+      <strong>{tr(currentLevel.label)}:</strong> {tr(currentLevel.description)}
+      {isMustHave && mustHaveCount >= 4 && (
+        <span className="ml-1.5">
+          ({mustHaveCount} {tr('must-haves set — too many hides good matches!')})
+        </span>
+      )}
+    </p>
     <p className="question-copy">{tr(prompt)}</p>
+    <div className="peel-doodle" aria-hidden="true">
+      <span className="hand-note">{tr('psst — drag a corner to peel!')}</span>
+      <svg width="36" height="20" viewBox="0 0 36 20" fill="none">
+        <path d="M2 5C12 2 24 4 31 15M31 15L25 14M31 15L32 9" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
     <div role="group" aria-label={tr(prompt)} className="sticker-options">
       {options.map(option => {
         const picked = answer?.value === option.value
@@ -141,7 +157,7 @@ function Fridge({ current, door, answers, jump, note, noteError, setNote, expand
   </aside>
 }
 
-export function QuizPage() {
+export function QuizPage({ onComplete }) {
   const { tr } = useLanguage()
   const { profile, profileLoading } = useAuth()
 
@@ -153,10 +169,10 @@ export function QuizPage() {
     )
   }
 
-  return <QuizBoard key={profile?.id || 'guest'} initialProfile={profile} />
+  return <QuizBoard key={profile?.id || 'guest'} initialProfile={profile} onComplete={onComplete} />
 }
 
-function QuizBoard({ initialProfile }) {
+function QuizBoard({ initialProfile, onComplete }) {
   const { tr } = useLanguage()
   const { navigate, showToast } = useApp()
   const { saveStickers } = useAuth()
@@ -187,6 +203,7 @@ function QuizBoard({ initialProfile }) {
   const last = index === questions.length - 1
   const answers = Object.fromEntries(questions.map(q => [q.id, q.options.find(o => o.value === lifestyle[q.id])]))
   const count = Object.values(answers).filter(Boolean).length
+  const mustHaveCount = Object.values(importance).filter(lvl => lvl === 'must-have').length
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const persistNow = useCallback(async (nextLifestyle, nextImportance, nextNote) => {
@@ -530,7 +547,8 @@ function QuizBoard({ initialProfile }) {
       if (!ok) return
     }
     showToast('Your stickers are saved.', 'success')
-    navigate('matches')
+    if (onComplete) onComplete()
+    else navigate('matches')
   }
 
   const saveLabel =
@@ -598,7 +616,7 @@ function QuizBoard({ initialProfile }) {
           </div>
           <div className={'question-stage' + (backwards ? ' reverse' : '') + (advancing ? ' advancing' : '')}>
             <StickerRow key={q.id} question={q} number={index + 1} pause={pause}
-              answer={answers[q.id]} importance={importance[q.id]}
+              answer={answers[q.id]} importance={importance[q.id]} mustHaveCount={mustHaveCount}
               sound={sound} onPick={pick}
               freeDrag={freeDrag} onFreeDragStart={startFreeDrag}
               onPriority={(id, value) => { remember(); dirtyRef.current = true; setImportance(prev => ({ ...prev, [id]: value })) }} />

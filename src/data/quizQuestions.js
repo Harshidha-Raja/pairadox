@@ -1,7 +1,7 @@
 export const IMPORTANCE_LEVELS = [
-  { id: 'flexible', label: 'Flexible', description: 'Easy to adapt', color: 'aqua' },
-  { id: 'important', label: 'Important', description: 'Strongly preferred', color: 'ocean' },
-  { id: 'must-have', label: 'Must-have', description: 'Deal-breaker filter', color: 'sunset' },
+  { id: 'flexible', label: 'Flexible', description: 'Nice to match, no score penalty if different', color: 'aqua' },
+  { id: 'important', label: 'Important', description: 'Strongly preferred — small score drop if different', color: 'ocean' },
+  { id: 'must-have', label: 'Must-have (non-negotiable)', description: 'Strongly drops score — 0% if opposite! Use sparingly.', color: 'sunset' },
 ]
 
 export const CORE_CATEGORY_IDS = ['sleep', 'noise', 'cleanliness', 'guests', 'groceries']
@@ -180,26 +180,26 @@ export const QUIZ_QUESTIONS = [
     id: 'smokeFree',
     isCore: false,
     category: 'Cigarette smoke',
-    prompt: 'What smoke-free rule would you like at home?',
-    helper: 'Agree on clean air in shared spaces',
+    prompt: 'How do you feel about smoking at home?',
+    helper: 'Ranges from strict to completely open',
     element: 'water',
     options: [
-      { value: 'home', label: 'Smoke-free', sub: 'No cigarettes indoors', vibe: 'water', emoji: '🚭' },
-      { value: 'balcony', label: 'Clean air', sub: 'Include balconies too', vibe: 'water', emoji: '🍃' },
-      { value: 'discuss', label: 'Let’s talk', sub: 'Agree on a rule', vibe: 'blend', emoji: '💬' },
+      { value: 'home', label: 'Not allowed', sub: 'No smoking indoors or on balcony', vibe: 'water', emoji: '🚭' },
+      { value: 'discuss', label: 'Let’s talk', sub: 'Open to agreeing on house rules', vibe: 'blend', emoji: '💬' },
+      { value: 'balcony', label: 'It’s OK', sub: 'Smoking is completely fine with me', vibe: 'fire', emoji: '🍃' },
     ],
   },
   {
     id: 'alcoholFree',
     isCore: false,
     category: 'Alcohol at home',
-    prompt: 'What alcohol-free rule would you like at home?',
-    helper: 'Set expectations for shared spaces and gatherings',
+    prompt: 'How do you feel about alcohol at home?',
+    helper: 'Ranges from strict to completely open',
     element: 'water',
     options: [
-      { value: 'home', label: 'Alcohol-free', sub: 'No alcohol at home', vibe: 'water', emoji: '🏠' },
-      { value: 'events', label: 'Dry events', sub: 'Alcohol-free gatherings', vibe: 'water', emoji: '🍋' },
-      { value: 'discuss', label: 'Let’s talk', sub: 'Agree on a rule', vibe: 'blend', emoji: '🤝' },
+      { value: 'home', label: 'Not allowed', sub: 'Keep our home alcohol-free', vibe: 'water', emoji: '🏠' },
+      { value: 'discuss', label: 'Let’s talk', sub: 'Open to agreeing on house rules', vibe: 'blend', emoji: '🤝' },
+      { value: 'events', label: 'It’s OK', sub: 'Drinking is completely fine with me', vibe: 'fire', emoji: '🍻' },
     ],
   },
 ]

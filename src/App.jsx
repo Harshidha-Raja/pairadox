@@ -22,7 +22,7 @@ import { RequestsPage } from './pages/RequestsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ExplorePage } from './pages/ExplorePage'
 import { ComparePage } from './pages/ComparePage'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { CalculatorPage } from './pages/CalculatorPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { LivingPage } from './pages/LivingPage'
@@ -83,9 +83,12 @@ function PageRouter() {
 }
 
 function SessionView() {
-  const { user, authLoading, profileLoading, reviewRequired, finishReview } = useAuth()
+  const { user, profile, authLoading, profileLoading } = useAuth()
   const { navigate } = useApp()
   const { tr } = useLanguage()
+  // Track mandatory first-time fridge onboarding so auto-saving sticker #1 doesn't exit early.
+  const [onboardingQuizFor, setOnboardingQuizFor] = useState(null)
+
   if (authLoading || profileLoading) return <p role="status" className="p-8 text-center">{tr('Checking your login session…')}</p>
   if (!user) {
     return (
@@ -96,16 +99,43 @@ function SessionView() {
       </>
     )
   }
-  if (reviewRequired || profileIssue(getDetails(user))) {
+
+  // First-time users only: must build profile once, then complete the fridge quiz once.
+  const needsProfile = Boolean(profileIssue(getDetails(user)))
+  if (needsProfile) {
     return (
       <>
         <LoginHeader />
         <main className="flex-1">
-          <ProfilePage key={user.id} onComplete={() => { navigate('landing'); finishReview() }} />
+          <ProfilePage
+            key={user.id}
+            onComplete={() => {
+              if (!profile?.stickers?.length) setOnboardingQuizFor(user.id)
+              else navigate('landing')
+            }}
+          />
         </main>
       </>
     )
   }
+
+  if (onboardingQuizFor === user.id) {
+    return (
+      <>
+        <LoginHeader />
+        <main className="flex-1">
+          <QuizPage
+            key={user.id}
+            onComplete={() => {
+              setOnboardingQuizFor(null)
+              navigate('matches')
+            }}
+          />
+        </main>
+      </>
+    )
+  }
+
   return (
     <>
       <Navbar />

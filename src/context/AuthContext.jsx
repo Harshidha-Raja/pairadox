@@ -106,11 +106,11 @@ export function AuthProvider({ children }) {
   }
 
   // Sign in an existing user with email and password.
+  // Returning users go straight into the app; only new accounts see onboarding.
   async function signIn({ email, password }) {
     if (!supabase) {
       return { data: null, error: new Error(supabaseConfigError) }
     }
-    setReviewRequired(true)
     return supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,

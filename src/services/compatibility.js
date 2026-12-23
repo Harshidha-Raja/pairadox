@@ -15,6 +15,15 @@ import { monthsBetweenDates } from './format'
  * Disclaimer: Score measures questionnaire agreement and cannot guarantee successful shared living.
  */
 
+function isOppositeChoice(question, valA, valB) {
+  const opts = question?.options || []
+  if (opts.length < 3 || !valA || !valB) return false
+  const idxA = opts.findIndex((o) => o.value === valA)
+  const idxB = opts.findIndex((o) => o.value === valB)
+  if (idxA === -1 || idxB === -1) return false
+  return Math.abs(idxA - idxB) === opts.length - 1
+}
+
 export function calculateCompatibility(userA, userB) {
   if (!userA || !userB) {
     return null
@@ -26,6 +35,9 @@ export function calculateCompatibility(userA, userB) {
   const impB = userB.importance || {}
 
   let coreScore = 0
+  let penalty = 0
+  let hasDealbreaker = false
+  let dealbreakerReason = null
   const coreBreakdown = []
   const matchingPreferences = []
   const differences = []
@@ -33,7 +45,8 @@ export function calculateCompatibility(userA, userB) {
   const mustHaveConflicts = []
   const suggestedQuestions = []
 
-  // Check ALL 13 categories; award 20 pts strictly for each of the 5 core matches
+  // Check ALL 15 categories; award 20 pts strictly for each of the 5 core matches.
+  // Must-have conflicts heavily penalize compatibility (0% when opposite choices clash).
   for (const question of QUIZ_QUESTIONS) {
     const valA = lifestyleA[question.id]
     const valB = lifestyleB[question.id]
@@ -68,10 +81,18 @@ export function calculateCompatibility(userA, userB) {
 
       const isMustHave = importanceA === 'must-have' || importanceB === 'must-have'
       const isImportant = importanceA === 'important' || importanceB === 'important'
+      const opposite = isOppositeChoice(question, valA, valB)
 
       if (isMustHave) {
+        if (opposite) {
+          hasDealbreaker = true
+          if (!dealbreakerReason) dealbreakerReason = `Opposite choice on must-have: ${question.category}`
+        } else {
+          penalty += 35
+        }
         mustHaveConflicts.push({
           ...entry,
+          isOpposite: opposite,
           reason:
             importanceA === 'must-have' && importanceB === 'must-have'
               ? 'Both marked this as Must-have'
@@ -79,6 +100,8 @@ export function calculateCompatibility(userA, userB) {
                 ? 'Marked Must-have by you'
                 : `Marked Must-have by ${userB.name?.split(' ')[0] || 'them'}`,
         })
+      } else if (isImportant) {
+        penalty += 8
       }
 
       if (question.isCore || isMustHave || isImportant) {
@@ -150,8 +173,14 @@ export function calculateCompatibility(userA, userB) {
     })
   )
 
+  const finalPercentage = hasDealbreaker ? 0 : Math.max(0, coreScore - penalty)
+
   return {
-    percentage: coreScore,
+    percentage: finalPercentage,
+    rawPercentage: coreScore,
+    penalty,
+    hasDealbreaker,
+    dealbreakerReason,
     coreMatchesCount: coreScore / 20,
     coreTotal: 5,
     coreBreakdown,
@@ -171,7 +200,7 @@ export function calculateCompatibility(userA, userB) {
       passesHardFilters,
     },
     disclaimer:
-      'This score measures questionnaire agreement (5 core categories × 20 pts) and cannot guarantee successful shared living.',
+      '5 core categories × 20 pts. Opposite choices on any Must-have drop the score to 0%; other Must-have differences subtract 35 pts.',
   }
 }
 

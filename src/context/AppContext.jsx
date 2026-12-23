@@ -99,9 +99,22 @@ export function AppProvider({ children }) {
     if (persisted && persisted.profiles?.length) {
       // Upgrade only the original demo profiles. An explicit opt-out stays empty.
       const profiles = persisted.profiles.map(profile => {
-        if ('gender' in profile) return profile
         const seed = INITIAL_PROFILES.find(item => item.id === profile.id)
-        return seed ? { ...profile, gender: seed.gender } : profile
+        if (!seed) return profile
+        const nextLifestyle = {
+          ...(profile.lifestyle || {}),
+          ...(!('smokeFree' in (profile.lifestyle || {})) && seed.lifestyle?.smokeFree
+            ? { smokeFree: seed.lifestyle.smokeFree }
+            : {}),
+          ...(!('alcoholFree' in (profile.lifestyle || {})) && seed.lifestyle?.alcoholFree
+            ? { alcoholFree: seed.lifestyle.alcoholFree }
+            : {}),
+        }
+        return {
+          ...profile,
+          ...('gender' in profile ? {} : { gender: seed.gender }),
+          lifestyle: nextLifestyle,
+        }
       })
       return { ...buildSeedState(), ...persisted, profiles }
     }
