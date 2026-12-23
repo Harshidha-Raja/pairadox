@@ -281,6 +281,9 @@ export function readRoomsQueryParams() {
 
 export function writeRoomsQueryParams(paramsObj) {
   if (typeof window === 'undefined') return
+  // Closing a listing can trigger a final sync while Rooms animates out.
+  // Keep the destination URL when navigation has already started.
+  if (!/^#\/?rooms(?:\?|$)/.test(window.location.hash)) return
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(paramsObj)) {
     if (value === undefined || value === null || value === '' || value === false) continue
