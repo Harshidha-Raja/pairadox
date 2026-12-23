@@ -30,6 +30,7 @@ const EMPTY_FORM = {
   moveInAvailable: '2027-01-15',
   description: '',
   imageSlots: ['twin', 'living'],
+  useGooglePhotos: false,
 }
 
 function PostListingForm({ editingRoom, onClose }) {
@@ -47,6 +48,7 @@ function PostListingForm({ editingRoom, onClose }) {
       reader.onload = () => {
         setForm((prev) => ({
           ...prev,
+          useGooglePhotos: false,
           imageSlots: [reader.result, ...(prev.imageSlots || [])].slice(0, 4),
         }))
       }
@@ -212,6 +214,9 @@ function PostListingForm({ editingRoom, onClose }) {
             {tr("Upload & preview room photos")}
             <input type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="sr-only" />
           </label>
+          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            {tr("Your uploaded photos always show first — Google Maps photos are never forced onto your listing.")}
+          </p>
           <div className="flex flex-wrap gap-2">
             {(form.imageSlots || []).map((slot, idx) => (
               <div key={idx} className="relative w-24 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">

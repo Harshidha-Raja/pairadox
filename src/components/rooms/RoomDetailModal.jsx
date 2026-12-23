@@ -17,7 +17,7 @@ import {
   Wifi,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
-import { resolveRoomPhoto } from '../../assets/rooms'
+import { useRoomPhotos } from '../../hooks/useRoomPhotos'
 import { formatDateShort, formatINR } from '../../services/format'
 import { Modal } from '../ui/Modal'
 import { Neighbourhood } from './Neighbourhood'
@@ -60,9 +60,11 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
     }
   }, [mapView])
 
+  const { photos, source } = useRoomPhotos(room)
+
   if (!room) return null
 
-  const photos = (room.imageSlots?.length ? room.imageSlots : ['twin']).map(resolveRoomPhoto)
+  const currentPhoto = photos[slide % photos.length]
   const isSaved = savedRoomIds.includes(room.id)
   const poster = profiles.find((p) => p.id === room.postedById)
   const jump = id => document.getElementById(id)?.scrollIntoView({
@@ -101,10 +103,21 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
         {/* Carousel */}
         <div id="room-info" className="relative aspect-[16/8] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800">
           <img
-            src={photos[slide % photos.length]}
+            src={currentPhoto.src}
             alt={room.title}
             className="w-full h-full object-cover"
           />
+          {source === 'google' && currentPhoto.attribution && (
+            <a
+              href={currentPhoto.attributionUrl || currentPhoto.googleMapsUrl || room.googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute bottom-3 right-3 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+              style={{ background: 'var(--ink)', color: 'var(--cream)', border: '1px solid var(--cream)' }}
+            >
+              {tr('Photo:')} {currentPhoto.attribution} · Google
+            </a>
+          )}
           {photos.length > 1 && (
             <>
               <button
@@ -211,11 +224,62 @@ export function RoomDetailModal({ room, onClose, onEdit }) {
         <div className="text-sm space-y-2 leading-relaxed" style={{ color: 'var(--text)' }}>
           <p>{roomDescription(room, tr)}</p>
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            <strong>{tr("Furnishing:")}</strong> {tr(room.furnishing)} · <strong>{tr("Electricity:")}</strong> {tr(room.electricity)} · <strong>{tr("Policy:")}</strong> {tr(room.genderPolicy)} · <strong>{tr("Available from:")}</strong> {formatDateShort(room.moveInAvailable, locale)}
+            <strong>{tr("Furnishing:")}</strong> {tr(room.furnishing)}
+            {room.configuration ? <> · <strong>{tr("Config:")}</strong> {tr(room.configuration)}{room.areaSqft ? ` (${room.areaSqft} sqft)` : ''}</> : null}
+            {' · '}<strong>{tr("Electricity:")}</strong> {tr(room.electricity)}
+            {room.waterBilling ? <> · <strong>{tr("Water:")}</strong> {tr(room.waterBilling)}</> : null}
+            {' · '}<strong>{tr("Policy:")}</strong> {tr(room.genderPolicy)}
+            {' · '}<strong>{tr("Available from:")}</strong> {formatDateShort(room.moveInAvailable, locale)}
           </p>
-          <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--text-muted)' }}>
-            <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} /> {tr(room.locality)}</span>
+          {(room.totalRent > room.monthlyRent || room.brokerage === 0 || room.mealsProvided?.length || room.houseRules) && (
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold pt-1">
+              {room.totalRent > room.monthlyRent && (
+                <span className="chip text-[11px] py-0.5 px-2.5">
+                  {tr("Total rent:")} {formatINR(room.totalRent)}/mo
+                </span>
+              )}
+              {room.brokerage === 0 && (
+                <span className="chip text-[11px] py-0.5 px-2.5">
+                  {tr("Zero brokerage")}
+                </span>
+              )}
+              {room.mealsProvided?.length > 0 && (
+                <span className="chip text-[11px] py-0.5 px-2.5">
+                  {tr("Meals:")} {room.mealsProvided.map(tr).join(', ')}
+                </span>
+              )}
+              {room.houseRules && (
+                <>
+                  <span className="chip text-[11px] py-0.5 px-2.5">
+                    {tr("Curfew:")} {tr(room.houseRules.curfew || 'None')}
+                  </span>
+                  <span className="chip text-[11px] py-0.5 px-2.5">
+                    {tr(room.houseRules.guestsAllowed ? 'Guests allowed' : 'No guests')}
+                  </span>
+                  <span className="chip text-[11px] py-0.5 px-2.5">
+                    {tr(room.houseRules.petsAllowed ? 'Pets allowed' : 'No pets')}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5" style={{ color: 'var(--pink)' }} />
+              {tr(room.locality)}{room.distanceKm != null ? ` · ${room.distanceKm} km ${tr("to SRM gate")}` : ''}
+            </span>
             <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {tr("Listed by")} {poster?.name || tr('Student member')}</span>
+            {room.googleMapsUrl && (
+              <a
+                href={room.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-bold underline"
+                style={{ color: 'var(--pink)' }}
+              >
+                {tr("Open in Google Maps")}
+              </a>
+            )}
           </div>
         </div>
 

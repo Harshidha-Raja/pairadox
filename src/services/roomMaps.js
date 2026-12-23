@@ -121,3 +121,25 @@ export async function routeBetween(maps, from, to, mode) {
   return routes[0]
 }
 
+// Live Google Places photos (session memory only — never persisted to localStorage or DB).
+export async function fetchPlacePhotos(maps, query, bias, maxPhotos = 3) {
+  const { Place } = await maps.importLibrary('places')
+  const { places } = await Place.searchByText({
+    textQuery: query,
+    ...(bias ? { locationBias: bias } : {}),
+    fields: ['displayName', 'photos', 'googleMapsURI'],
+    maxResultCount: 1,
+  })
+  const place = places?.[0]
+  if (!place?.photos?.length) return []
+  return place.photos.slice(0, maxPhotos).map((photo) => {
+    const firstAuthor = photo.authorAttributions?.[0]
+    return {
+      src: photo.getURI({ maxWidth: 960, maxHeight: 600 }),
+      attribution: firstAuthor?.displayName || 'Google Maps',
+      attributionUrl: firstAuthor?.uri || place.googleMapsURI || '',
+      googleMapsUrl: place.googleMapsURI || '',
+    }
+  }).filter((item) => Boolean(item.src))
+}
+

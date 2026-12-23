@@ -3,7 +3,7 @@ import { getDetails, profileIssue } from '../lib/profileDetails'
 import { stickersToQuizState } from '../lib/stickerSync'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { INITIAL_PROFILES } from '../data/mockProfiles'
-import { INITIAL_ROOMS } from '../data/mockRooms'
+import { INITIAL_ROOMS, LEGACY_ROOM_IDS } from '../data/mockRooms'
 import {
   INITIAL_LIVING_DATA,
   INITIAL_MESSAGES,
@@ -63,7 +63,7 @@ function buildSeedState() {
     messages: INITIAL_MESSAGES,
     notifications: INITIAL_NOTIFICATIONS,
     savedProfileIds: ['u-meera', 'u-rohan'],
-    savedRoomIds: ['r-amber-bay', 'r-aqua-studio'],
+    savedRoomIds: ['srm_flat_007', 'srm_pg_006'],
     recentlyViewedIds: ['u-rohan', 'u-devansh', 'u-meera'],
     savedSearches: [
       { id: 'ss-1', query: 'Quiet roommate near SRM under ₹7500', createdAt: '2026-12-20T12:00:00Z' },
@@ -116,7 +116,32 @@ export function AppProvider({ children }) {
           lifestyle: nextLifestyle,
         }
       })
-      return { ...buildSeedState(), ...persisted, profiles }
+      // Replace legacy seeded demo rooms while preserving user edits and custom listings.
+      const savedRooms = Array.isArray(persisted.rooms) ? persisted.rooms : []
+      const hasLegacyRooms = savedRooms.some(room => LEGACY_ROOM_IDS.includes(room.id))
+      const rooms = (hasLegacyRooms || !savedRooms.length
+        ? [
+            ...INITIAL_ROOMS,
+            ...savedRooms.filter(
+              room => !LEGACY_ROOM_IDS.includes(room.id) && !INITIAL_ROOMS.some(seed => seed.id === room.id)
+            ),
+          ]
+        : savedRooms
+      ).map((room) => {
+        const seed = INITIAL_ROOMS.find(item => item.id === room.id)
+        if (!seed) return room
+        return {
+          ...room,
+          ...('useGooglePhotos' in room ? {} : { useGooglePhotos: seed.useGooglePhotos }),
+          ...('googlePlaceQuery' in room ? {} : { googlePlaceQuery: seed.googlePlaceQuery }),
+          ...('coordinates' in room ? {} : { coordinates: seed.coordinates }),
+          ...('googleMapsUrl' in room ? {} : { googleMapsUrl: seed.googleMapsUrl }),
+        }
+      })
+      const savedRoomIds = Array.isArray(persisted.savedRoomIds)
+        ? persisted.savedRoomIds.filter(id => !LEGACY_ROOM_IDS.includes(id))
+        : ['srm_flat_007', 'srm_pg_006']
+      return { ...buildSeedState(), ...persisted, profiles, rooms, savedRoomIds }
     }
     return buildSeedState()
   })

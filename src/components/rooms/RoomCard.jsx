@@ -16,7 +16,7 @@ import {
   Wifi,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
-import { resolveRoomPhoto } from '../../assets/rooms'
+import { useRoomPhotos } from '../../hooks/useRoomPhotos'
 import { formatINR } from '../../services/format'
 import { RoomSummary } from './RoomFeedback'
 
@@ -25,7 +25,9 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
   const { savedRoomIds, toggleSaveRoom, currentUser, toggleRoomFilled } = useApp()
   const [slide, setSlide] = useState(0)
 
-  const photos = (room.imageSlots?.length ? room.imageSlots : ['twin']).map(resolveRoomPhoto)
+  const { photos, source } = useRoomPhotos(room)
+  const activeSlide = slide % photos.length
+  const currentPhoto = photos[activeSlide]
   const isSaved = savedRoomIds.includes(room.id)
   const isOwner = room.postedById === currentUser?.id
 
@@ -49,11 +51,23 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
       {/* Image Carousel */}
       <div className="relative aspect-[16/10] w-full overflow-hidden" style={{ background: 'var(--surface-2)' }}>
         <img
-          src={photos[slide]}
-          alt={tr(`${room.title} photo ${slide + 1}`)}
+          src={currentPhoto.src}
+          alt={tr(`${room.title} photo ${activeSlide + 1}`)}
           className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${room.isFilled ? 'grayscale opacity-75' : ''}`}
           loading="lazy"
         />
+        {source === 'google' && currentPhoto.attribution && (
+          <a
+            href={currentPhoto.attributionUrl || currentPhoto.googleMapsUrl || room.googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="absolute bottom-2 right-2 z-10 px-2 py-0.5 rounded-full text-[9px] font-bold"
+            style={{ background: 'var(--ink)', color: 'var(--cream)', border: '1px solid var(--cream)' }}
+          >
+            {tr('Photo:')} {currentPhoto.attribution} · Google
+          </a>
+        )}
 
         {/* Top badges */}
         <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
@@ -123,7 +137,7 @@ export function RoomCard({ room, onOpenDetail, onEdit }) {
               {photos.map((_, idx) => (
                 <span
                   key={idx}
-                  className={`h-1.5 rounded-full transition-all ${idx === slide ? 'w-5' : 'w-1.5 opacity-60'}`}
+                  className={`h-1.5 rounded-full transition-all ${idx === activeSlide ? 'w-5' : 'w-1.5 opacity-60'}`}
                   style={{ background: 'var(--cream)' }}
                 />
               ))}

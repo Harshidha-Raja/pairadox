@@ -147,8 +147,8 @@ export const INITIAL_REPORTS = [
   {
     id: 'rep-1',
     targetType: 'listing',
-    targetId: 'r-ember-loft',
-    targetTitle: 'Sunlit Ember 2BHK Flatshare',
+    targetId: 'srm_pg_005',
+    targetTitle: 'Srinivasa PG for Gents',
     reason: 'Suspected outdated electricity estimate',
     details: 'Reporter mentioned summer AC bill may exceed average mentioned in listing.',
     reportedBy: 'Anonymous Student',
