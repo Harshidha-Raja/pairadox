@@ -204,6 +204,20 @@ function QuizBoard({ initialProfile, onComplete }) {
   const advanceTimer = useRef(null)
   // Direct links or a previously scrolled profile must not hide the freezer.
   useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [])
+  // Preload all sticker images once so every question (including Q11–Q15) renders instantaneously.
+  useEffect(() => {
+    const seen = new Set()
+    for (const item of questions) {
+      for (const opt of item.options) {
+        if (!opt.art || seen.has(opt.art)) continue
+        seen.add(opt.art)
+        const img = new Image()
+        img.src = '/stickers/' + opt.art + '.webp'
+      }
+    }
+    const cherry = new Image()
+    cherry.src = '/stickers/cherries.webp'
+  }, [])
   const q = questions[index]
   const last = index === questions.length - 1
   const answers = Object.fromEntries(questions.map(q => [q.id, q.options.find(o => o.value === lifestyle[q.id])]))

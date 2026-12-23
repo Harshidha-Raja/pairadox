@@ -6,9 +6,13 @@ Find compatible student roommates, shared flats, and PG accommodation around SRM
 
 ## Problem Statement
 
-Finding a compatible roommate as a college student is messy and risky — students rely on random WhatsApp groups, share phone numbers publicly, and discover lifestyle clashes (sleep, noise, cleanliness, groceries) only after moving in.
+Students moving off campus around SRM Kattankulathur face two linked decisions at once: **where to live** and **who to live with** — and current tools handle neither well together.
 
-Pairadox solves this with SRM-verified sign-up, a visual sticker-board lifestyle quiz, transparent compatibility matching, and mutual-consent connect requests that keep phone numbers locked until both students agree.
+- **Scattered, unreliable listings:** Flats, shared rooms, and PGs are buried across WhatsApp groups and informal brokers, often missing clear rent per person, deposits, photos, location, or real availability.
+- **Roommate mismatch after moving in:** Living together depends on daily habits (sleep, cleanliness, noise, food, guests, study, expenses). Most pairings happen after quick chats or guesswork, so clashes show up only when shifting deposits and moving again is costly and stressful.
+- **No single place connects both:** Property sites ignore compatibility, while student group chats offer no structured matching or privacy controls — forcing students to juggle apps and share phone numbers publicly.
+
+**Pairadox** fixes both in one student-only platform: `@srmist.edu.in`-verified accounts, an interactive sticker-fridge lifestyle quiz, explainable match scores, mutual-consent connections (phone numbers stay hidden until both accept), live chat, and centralized room and flat listings.
 
 ## Features
 
@@ -278,9 +282,17 @@ maintaining a consistent visual identity.
 
 ## Originality and Acknowledgements
 
-Pairadox addresses student accommodation challenges identified
-through conversations with students about their experiences
-finding roommates, flats and PG accommodation.
+Pairadox addresses student accommodation challenges identified through conversations with students about their experiences finding roommates, flats, and PG accommodation around SRM Kattankulathur.
+
+Most tools treat this as a single-track problem — either a listing directory for rooms or an informal chat group for finding flatmates. Pairadox is neither just a property-listing site nor just a roommate quiz. Its originality lies in connecting those interdependent steps inside one student-focused platform:
+
+- **Centralised accommodation discovery:** Brings student-posted room vacancies and invite-submitted, admin-reviewed flats into one searchable feed with filters, landmark-based map references, and student ratings and comments.
+- **Interactive sticker-fridge lifestyle quiz:** Turns 15 everyday living habits (plus `Flexible`, `Important`, and `Must-have` weights) into a visual, tactile fridge board that students actually enjoy completing.
+- **Explainable match percentages:** Shows *why* two students align or differ — including shared stickers and must-have conflicts — instead of hiding matching behind an opaque number.
+- **Mutual-consent privacy by design:** Restricts student sign-up to `@srmist.edu.in` emails and protects phone numbers in Supabase via Row Level Security so contact details unlock only after both students accept a connection request.
+- **Integrated post-match workflow:** Keeps live chat (unlocked upon connection), side-by-side comparison, and accommodation tools together in one place so students can move from discovery to a real decision without juggling scattered apps.
+
+*(Note: Core auth, profiles, sticker storage, matching, connect requests, contact unlock, live chat, room feedback, and accommodation listings run on Supabase; selected helper views such as the expense splitter and household board currently remain local/demo tools.)*
 
 ### AI-Assisted Development
 

@@ -371,14 +371,19 @@
     flex:1;
     min-height:0;
     height:auto;
-    display:flex;
-    flex-direction:column-reverse;
+    display:grid;
+    grid-template-rows:minmax(160px,1fr) auto;
+    grid-template-columns:minmax(0,1fr);
     gap:8px;
   }
+  .fridge-open .quiz-workspace {
+    grid-template-rows:minmax(0,1fr);
+  }
   .sticker-book {
-    flex:0 0 auto;
+    grid-row:2;
     min-height:0;
-    max-height:57%;
+    max-height:none;
+    container-type:inline-size;
     border-radius:18px;
     padding:10px 12px 9px;
     justify-content:space-between;
@@ -406,22 +411,23 @@
   .open-fridge {display:grid;place-items:center;position:absolute;right:5%;top:4%;background:#fff9e6;border:1.5px solid #291423}
   .fridge-open .cherry-magnet {display:none}
   .fridge-open .sticker-book {display:none}
-  .fridge-open .fridge-shell {height:100%;max-height:none;flex:1;padding-right:0}
-  .fridge-open .icebox {width:min(92%,calc(100dvh * .52));height:auto;max-height:100%}
-  /* Give the reclaimed scroll space to a bigger, more zoomed fridge above the question. */
+  .fridge-open .fridge-shell {grid-row:1;height:100%;max-height:none;padding-right:0;container-type:size}
+  .fridge-open .icebox {width:min(73cqh,92cqw);height:auto;aspect-ratio:.765}
+  /* Fill the exact grid row above the question card so the fridge zooms cleanly without pushing the quiz off-screen. */
   .quiz-studio:not(.fridge-open) .fridge-shell {
-    flex:1 1 42%;
-    min-height:190px;
-    max-height:340px;
-    height:auto;
+    grid-row:1;
+    height:100%;
+    min-height:0;
+    max-height:none;
     padding-right:27%;
     margin-bottom:0;
+    container-type:size;
   }
   .quiz-studio:not(.fridge-open) .icebox {
-    height:100%;
-    max-height:320px;
-    width:auto;
-    max-width:58vw;
+    width:min(71cqh,68cqw);
+    height:auto;
+    max-width:none;
+    max-height:none;
     aspect-ratio:.73;
     box-shadow:inset 2px 3px 3px #fff4b3,inset -4px -5px 5px #cb73004d,2px 0 #b97509,8px 2px #eaa008,9px 3px #bd7105,6px 10px 13px #40160140;
   }
@@ -550,14 +556,12 @@
 }
 @media(max-width:790px) and (max-height:690px) {
   .quiz-strip {height:42px}
-  .quiz-studio {--door-height:max(451px,calc(100svh - 182px))}
-  .sticker-book {padding:9px 12px}
+  .sticker-book {padding:8px 10px 7px}
   .quiz-position button {padding-block:1px}
-  .quiz-studio:not(.fridge-open) .fridge-shell {--mini:156px}
-  .sticker-book .sticker-art {width:min(20cqw,18cqh)}
-  .sticker-heading h2 {font-size:16px}
+  .sticker-book .sticker-art {width:min(18vw,60px)}
+  .sticker-heading h2 {font-size:15px}
   .sticker-row {padding:2px 0}
-  .sticker-options {padding-top:8px}
+  .sticker-options {padding-top:4px}
   .book-end button {min-height:36px}
 }
 /* Clean sticker-peel interaction: no dots, no clipping, full-viewport drag handoff */
