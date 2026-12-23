@@ -3,7 +3,13 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, X } from 'lucide-react'
 import { useLanguage } from '../../i18n/useLanguage'
 import { formatINR } from '../../services/format'
-import { AMENITY_OPTIONS, FURNISHING_OPTIONS, GENDER_OPTIONS } from './listingUtils'
+import {
+  AMENITY_OPTIONS,
+  AVAILABILITY_OPTIONS,
+  FURNISHING_OPTIONS,
+  GENDER_OPTIONS,
+  SHARING_TYPE_OPTIONS,
+} from './listingUtils'
 
 export function RoomFilterDrawer({ isOpen, onClose, filters, onChange, onClearAll }) {
   const { tr } = useLanguage()
@@ -95,6 +101,64 @@ export function RoomFilterDrawer({ isOpen, onClose, filters, onChange, onClearAl
                   onChange={(e) => onChange({ ...filters, minRent: Number(e.target.value) })}
                   className="w-full roomsync-slider min-h-[44px]"
                 />
+              </div>
+
+              {/* Sharing type (Rooms) */}
+              {filters.kind === 'room' && (
+                <div className="space-y-2">
+                  <p className="text-[13px] font-bold">{tr('Sharing type')}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onChange({ ...filters, sharingType: '' })}
+                      className={`chip min-h-[44px] px-4 text-[13px] cursor-pointer ${!filters.sharingType ? 'is-on' : ''}`}
+                    >
+                      {tr('Any')}
+                    </button>
+                    {SHARING_TYPE_OPTIONS.map((opt) => {
+                      const active = filters.sharingType === opt.value
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => onChange({ ...filters, sharingType: active ? '' : opt.value })}
+                          className={`chip min-h-[44px] px-4 text-[13px] cursor-pointer ${active ? 'is-on' : ''}`}
+                        >
+                          {active && <Check size={16} />}
+                          {tr(opt.label)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Availability label */}
+              <div className="space-y-2">
+                <p className="text-[13px] font-bold">{tr('Shifting / availability')}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onChange({ ...filters, availabilityLabel: '' })}
+                    className={`chip min-h-[44px] px-4 text-[13px] cursor-pointer ${!filters.availabilityLabel ? 'is-on' : ''}`}
+                  >
+                    {tr('Any')}
+                  </button>
+                  {AVAILABILITY_OPTIONS.map((opt) => {
+                    const active = filters.availabilityLabel === opt.value
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => onChange({ ...filters, availabilityLabel: active ? '' : opt.value })}
+                        className={`chip min-h-[44px] px-4 text-[13px] cursor-pointer ${active ? 'is-on' : ''}`}
+                      >
+                        {active && <Check size={16} />}
+                        {tr(opt.label)}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
               {/* Furnishing */}

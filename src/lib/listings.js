@@ -121,6 +121,18 @@ export async function fetchListings(filters = {}) {
   if (filters.configuration) {
     query = query.eq('configuration', filters.configuration)
   }
+  if (filters.sharingType) {
+    query = query.eq('sharing_type', filters.sharingType)
+  }
+  if (filters.availabilityLabel) {
+    query = query.eq('availability_label', filters.availabilityLabel)
+  }
+  if (filters.buildingName) {
+    const safeBuilding = String(filters.buildingName).replace(/[,()%]/g, '').trim()
+    if (safeBuilding) {
+      query = query.ilike('building_name', `%${safeBuilding}%`)
+    }
+  }
   if (filters.gender) {
     query = query.ilike('gender_policy', `%${filters.gender}%`)
   }
@@ -132,6 +144,10 @@ export async function fetchListings(filters = {}) {
   }
   if (filters.availableFrom) {
     query = query.lte('move_in_available', filters.availableFrom)
+  }
+  if (!filters.includeAllStatuses && !filters.ownerId && filters.kind === 'room') {
+    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+    query = query.or(`is_demo.eq.true,last_confirmed_at.gte.${cutoff}`)
   }
   if (filters.wifiOnly) query = query.eq('wifi', true)
   if (filters.acOnly) query = query.eq('ac', true)
@@ -173,6 +189,8 @@ function pickStudentFields(payload = {}) {
     'available_beds', 'furnishing', 'wifi', 'ac', 'kitchen', 'attached_bath',
     'gender_policy', 'move_in_available', 'amenities', 'house_rules',
     'highlights', 'description', 'image_paths',
+    'building_name', 'sharing_type', 'brokerage_per_person',
+    'availability_label', 'preferred_year', 'last_confirmed_at',
   ]
   const out = {}
   for (const key of allowed) {
@@ -233,6 +251,34 @@ export async function setListingStatus(listingId, status, rejectionReason = unde
 export async function deleteListing(listingId) {
   if (!supabase) return { error: new Error(supabaseConfigError) }
   return supabase.from('listings').delete().eq('id', listingId)
+}
+
+/**
+ * Confirms an active room vacancy is still available (resets the 14/30-day freshness clock).
+ */
+export async function confirmListingAvailability(listingId) {
+  if (!supabase) return { data: null, error: new Error(supabaseConfigError) }
+  return supabase
+    .from('listings')
+    .update({ last_confirmed_at: new Date().toISOString() })
+    .eq('id', listingId)
+    .select('*')
+    .single()
+}
+
+/**
+ * Fetches distinct building names from existing public listings for autocomplete suggestions.
+ */
+export async function fetchBuildingSuggestions() {
+  if (!supabase) return []
+  const { data, error } = await supabase
+    .from('listings')
+    .select('building_name')
+    .not('building_name', 'is', null)
+    .in('status', ['active', 'filled'])
+    .limit(200)
+  if (error || !data) return []
+  return [...new Set(data.map((r) => String(r.building_name || '').trim()).filter(Boolean))].sort()
 }
 
 /**

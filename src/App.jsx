@@ -34,6 +34,7 @@ const RoomsPage = lazy(() => import('./pages/RoomsPage').then(module => ({ defau
 const MyListingsPage = lazy(() => import('./pages/MyListingsPage').then(module => ({ default: module.MyListingsPage })))
 const AdminListingsPage = lazy(() => import('./pages/AdminListingsPage').then(module => ({ default: module.AdminListingsPage })))
 const SubmitPropertyPage = lazy(() => import('./pages/SubmitPropertyPage').then(module => ({ default: module.SubmitPropertyPage })))
+const SharedListingPreview = lazy(() => import('./components/rooms/SharedListingPreview').then(module => ({ default: module.SharedListingPreview })))
 
 function PageRouter() {
   const { tr } = useLanguage()
@@ -113,6 +114,22 @@ function SessionView() {
 
   if (authLoading || profileLoading) return <p role="status" className="p-8 text-center">{tr('Checking your login session…')}</p>
   if (!user) {
+    const hasSharedRoom =
+      route === 'rooms' &&
+      typeof window !== 'undefined' &&
+      window.location.hash.includes('room=')
+    if (hasSharedRoom) {
+      return (
+        <>
+          <LoginHeader />
+          <main className="flex-1">
+            <Suspense fallback={<p className="p-8 text-center">{tr('Loading listing…')}</p>}>
+              <SharedListingPreview />
+            </Suspense>
+          </main>
+        </>
+      )
+    }
     return (
       <>
         <LoginHeader />

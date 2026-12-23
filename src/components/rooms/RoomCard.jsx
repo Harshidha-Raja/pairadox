@@ -4,10 +4,11 @@ import { useRoomPhotos } from '../../hooks/useRoomPhotos'
 import {
   buildPosterCompatibility,
   formatListingRent,
-  formatShortDate,
+  getAvailabilityLabel,
   getCardMetaLine,
   getFirstName,
   getPrimaryCardBadge,
+  getSharingTypeLabel,
 } from './listingUtils'
 
 export function RoomCardSkeleton() {
@@ -37,8 +38,14 @@ export function RoomCard({
   const cover = photos[0]
   const rent = formatListingRent(room, tr)
   const badgeLabel = getPrimaryCardBadge(room, tr)
-  const metaLine = getCardMetaLine(room, tr)
-  const availableLabel = formatShortDate(room.moveInAvailable)
+  const sharingLabel = getSharingTypeLabel(room.sharingType, tr)
+  const metaLine = sharingLabel
+    ? [sharingLabel, room.availableBeds > 0 ? `${room.availableBeds} ${tr(room.availableBeds === 1 ? 'vacancy' : 'vacancies')}` : '']
+        .filter(Boolean)
+        .join(' · ')
+    : getCardMetaLine(room, tr)
+  const availableLabel = getAvailabilityLabel(room, tr)
+  const headingText = room.buildingName || room.title
 
   const isRoom = room.listingKind === 'room'
   const compat = isRoom && posterProfile
@@ -133,9 +140,9 @@ export function RoomCard({
           )}
         </p>
 
-        {/* Line 2: Title (1 line truncated) */}
+        {/* Line 2: Building name / Title (1 line truncated) */}
         <h3 className="font-display font-extrabold text-base leading-snug truncate" style={{ color: 'var(--text)' }}>
-          {room.title}
+          {headingText}
         </h3>
 
         {/* Line 3: Muted meta */}

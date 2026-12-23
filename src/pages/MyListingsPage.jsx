@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { resolveRoomPhoto } from '../assets/rooms'
 import {
+  confirmListingAvailability,
   deleteListing,
   fetchListings,
   getFriendlyListingError,
@@ -12,7 +13,7 @@ import {
 } from '../lib/listings'
 import { Modal } from '../components/ui/Modal'
 import { PostListingModal } from '../components/rooms/PostListingModal'
-import { formatListingRent, normalizeListingRow } from '../components/rooms/listingUtils'
+import { formatListingRent, isListingStale, normalizeListingRow } from '../components/rooms/listingUtils'
 import '../components/rooms/rooms.css'
 
 const STATUS_BADGE = {
@@ -80,6 +81,19 @@ export function MyListingsPage() {
       'success'
     )
     setStatusTarget(null)
+    loadOwn()
+  }
+
+  const handleConfirmStillAvailable = async (room) => {
+    if (busy) return
+    setBusy(true)
+    const { error: err } = await confirmListingAvailability(room.id)
+    setBusy(false)
+    if (err) {
+      showToast(getFriendlyListingError(err), 'warning')
+      return
+    }
+    showToast('Thanks! Availability confirmed for the next 30 days.', 'success')
     loadOwn()
   }
 
@@ -172,9 +186,41 @@ export function MyListingsPage() {
             const rent = formatListingRent(room, tr)
             const badge = STATUS_BADGE[room.status] || STATUS_BADGE.active
             const canOwnerEdit = room.status === 'active' || room.status === 'filled'
+            const stale = isListingStale(room, 14)
 
             return (
               <article key={room.id} className="paper-card overflow-hidden flex flex-col">
+                {stale && (
+                  <div
+                    className="px-4 py-2.5 border-b-2 flex flex-wrap items-center justify-between gap-2 text-[13px] font-bold"
+                    style={{
+                      background: 'color-mix(in srgb, var(--yellow) 26%, var(--cream))',
+                      borderColor: 'var(--yellow)',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    <span>{tr('Still available? Over 14 days since last confirmation.')}</span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleConfirmStillAvailable(room)}
+                        className="btn-seal min-h-[36px] px-3 text-[13px] cursor-pointer"
+                      >
+                        {tr('Confirm')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setStatusTarget(room)}
+                        className="btn-outline min-h-[36px] px-3 text-[13px] cursor-pointer"
+                        style={{ color: 'var(--ink)', borderColor: 'var(--ink)' }}
+                      >
+                        {tr('Mark filled')}
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="flex gap-4 p-4">
                   <img
                     src={resolveRoomPhoto(room.imageSlots?.[0])}

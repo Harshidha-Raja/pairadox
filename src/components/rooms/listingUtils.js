@@ -26,6 +26,68 @@ export const AMENITY_OPTIONS = [
   { key: 'attachedBath', label: 'Attached Bath' },
   { key: 'guardianApproved', label: 'Guardian-approved' },
 ]
+export const SHARING_TYPE_OPTIONS = [
+  { value: 'single', label: 'Single' },
+  { value: 'two_sharing', label: '2-Sharing' },
+  { value: 'three_sharing', label: '3-Sharing' },
+  { value: 'full_flat', label: 'Full flat' },
+]
+export const AVAILABILITY_OPTIONS = [
+  { value: 'immediate', label: 'Immediate' },
+  { value: 'this_month', label: 'This month' },
+  { value: 'may_june', label: 'May–June' },
+  { value: 'custom', label: 'Custom date' },
+]
+export const PREFERRED_YEAR_OPTIONS = ['Any year', '1st year', '2nd year', '3rd year', '4th year / PG']
+
+export function getSharingTypeLabel(value, tr = (s) => s) {
+  const match = SHARING_TYPE_OPTIONS.find((opt) => opt.value === value)
+  return match ? tr(match.label) : ''
+}
+
+export function getAvailabilityLabel(room, tr = (s) => s) {
+  const lbl = room?.availabilityLabel
+  if (lbl === 'immediate') return tr('Immediate')
+  if (lbl === 'this_month') return tr('This month')
+  if (lbl === 'may_june') return tr('May–June')
+  if (lbl === 'custom') return formatShortDate(room?.moveInAvailable) || tr('Custom date')
+  return formatShortDate(room?.moveInAvailable) || ''
+}
+
+export function isListingStale(room, days = 14) {
+  if (!room || room.isDemo || room.status !== 'active' || room.listingKind !== 'room') return false
+  const stamp = room.lastConfirmedAt || room.createdAt
+  if (!stamp) return false
+  const ageMs = Date.now() - new Date(stamp).getTime()
+  return ageMs > days * 24 * 60 * 60 * 1000
+}
+
+export function buildShareListingUrl(room) {
+  if (typeof window === 'undefined' || !room?.id) return ''
+  const type = room.listingKind === 'flat' ? 'flats' : 'rooms'
+  return `${window.location.origin}${window.location.pathname}#/rooms?type=${type}&room=${encodeURIComponent(room.id)}`
+}
+
+/**
+ * Builds a WhatsApp share link from listing details WITHOUT any phone numbers.
+ */
+export function buildShareWhatsAppUrl(room, tr = (s) => s) {
+  if (!room) return ''
+  const url = buildShareListingUrl(room)
+  const heading = room.buildingName || room.title
+  const rent = formatListingRent(room, tr)
+  const parts = [`*${heading}* (${room.locality})`]
+  const sharing = getSharingTypeLabel(room.sharingType, tr)
+  if (sharing) parts.push(`Type: ${sharing}`)
+  parts.push(`Rent: ${rent.main}${rent.unit ? ` ${rent.unit}` : ''}`)
+  if (room.listingKind === 'room' && room.availableBeds > 0) {
+    parts.push(`Vacancies: ${room.availableBeds} open`)
+  }
+  const avail = getAvailabilityLabel(room, tr)
+  if (avail) parts.push(`Available: ${avail}`)
+  parts.push(`View on Pairadox: ${url}`)
+  return `https://wa.me/?text=${encodeURIComponent(parts.join('\n'))}`
+}
 
 /**
  * Normalizes a Supabase public.listings row into the UI shape used by RoomCard,
@@ -54,6 +116,12 @@ export function normalizeListingRow(row) {
     maintenance: row.maintenance ?? 0,
     maintenanceIncluded: Boolean(row.maintenance_included ?? row.maintenanceIncluded),
     brokerage: row.brokerage ?? null,
+    brokeragePerPerson: row.brokerage_per_person ?? row.brokeragePerPerson ?? null,
+    buildingName: row.building_name || row.buildingName || '',
+    sharingType: row.sharing_type || row.sharingType || '',
+    availabilityLabel: row.availability_label || row.availabilityLabel || '',
+    preferredYear: row.preferred_year || row.preferredYear || '',
+    lastConfirmedAt: row.last_confirmed_at || row.lastConfirmedAt || '',
     electricity: row.electricity || '',
     waterBilling: row.water_billing || row.waterBilling || '',
     foodIncluded: Boolean(row.food_included ?? row.foodIncluded),

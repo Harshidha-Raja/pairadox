@@ -22,7 +22,9 @@ import { RoomFilterDrawer } from '../components/rooms/RoomFilterDrawer'
 import { PostListingModal } from '../components/rooms/PostListingModal'
 import {
   AMENITY_OPTIONS,
+  AVAILABILITY_OPTIONS,
   FLAT_BHK_OPTIONS,
+  getSharingTypeLabel,
   normalizeListingRow,
   readRoomsQueryParams,
   ROOM_VACANCY_OPTIONS,
@@ -36,6 +38,8 @@ const EMPTY_FILTERS = {
   locality: '',
   maxBudget: '',
   roomType: '',
+  sharingType: '',
+  availabilityLabel: '',
   minRent: 0,
   furnishing: '',
   gender: '',
@@ -59,6 +63,8 @@ function readInitialFilters() {
     locality: params.get('area') || '',
     maxBudget: params.get('max') || '',
     roomType: params.get('roomType') || '',
+    sharingType: params.get('sharing') || '',
+    availabilityLabel: params.get('avail') || '',
     minRent: Number(params.get('min') || 0),
     furnishing: params.get('furnishing') || '',
     gender: params.get('gender') || '',
@@ -96,6 +102,8 @@ export function RoomsPage() {
       area: filters.locality,
       max: filters.maxBudget,
       roomType: filters.roomType,
+      sharing: filters.sharingType,
+      avail: filters.availabilityLabel,
       min: filters.minRent > 0 ? filters.minRent : '',
       furnishing: filters.furnishing,
       gender: filters.gender,
@@ -116,6 +124,8 @@ export function RoomsPage() {
       rentMin: filters.minRent > 0 ? filters.minRent : undefined,
       rentMax: filters.maxBudget ? Number(filters.maxBudget) : undefined,
       roomType: filters.roomType || undefined,
+      sharingType: filters.sharingType || undefined,
+      availabilityLabel: filters.availabilityLabel || undefined,
       gender: filters.gender || undefined,
       availableFrom: filters.availableFrom || undefined,
       includeFilled: filters.showFilled,
@@ -139,6 +149,8 @@ export function RoomsPage() {
     filters.minRent,
     filters.maxBudget,
     filters.roomType,
+    filters.sharingType,
+    filters.availabilityLabel,
     filters.gender,
     filters.availableFrom,
     filters.showFilled,
@@ -181,7 +193,7 @@ export function RoomsPage() {
     const filtered = listings.filter((item) => {
       if (filters.furnishing && item.furnishing !== filters.furnishing) return false
       if (!term) return true
-      const haystack = `${item.title} ${item.locality} ${item.areaNote} ${item.description} ${item.configuration} ${item.roomType}`.toLowerCase()
+      const haystack = `${item.buildingName} ${item.title} ${item.locality} ${item.areaNote} ${item.description} ${item.configuration} ${item.roomType}`.toLowerCase()
       return haystack.includes(term)
     })
 
@@ -251,6 +263,11 @@ export function RoomsPage() {
   if (filters.locality) activeChips.push({ key: 'locality', label: filters.locality, clear: () => setFilters({ ...filters, locality: '' }) })
   if (filters.maxBudget) activeChips.push({ key: 'maxBudget', label: `≤ ${formatINR(Number(filters.maxBudget))}`, clear: () => setFilters({ ...filters, maxBudget: '' }) })
   if (filters.roomType) activeChips.push({ key: 'roomType', label: filters.roomType, clear: () => setFilters({ ...filters, roomType: '' }) })
+  if (filters.sharingType) activeChips.push({ key: 'sharingType', label: getSharingTypeLabel(filters.sharingType, tr), clear: () => setFilters({ ...filters, sharingType: '' }) })
+  if (filters.availabilityLabel) {
+    const availLbl = AVAILABILITY_OPTIONS.find((a) => a.value === filters.availabilityLabel)?.label || filters.availabilityLabel
+    activeChips.push({ key: 'availabilityLabel', label: availLbl, clear: () => setFilters({ ...filters, availabilityLabel: '' }) })
+  }
   if (filters.minRent > 0) activeChips.push({ key: 'minRent', label: `≥ ${formatINR(filters.minRent)}`, clear: () => setFilters({ ...filters, minRent: 0 }) })
   if (filters.furnishing) activeChips.push({ key: 'furnishing', label: filters.furnishing, clear: () => setFilters({ ...filters, furnishing: '' }) })
   if (filters.gender) activeChips.push({ key: 'gender', label: filters.gender === 'Female' ? 'Girls only' : filters.gender === 'Male' ? 'Boys only' : filters.gender, clear: () => setFilters({ ...filters, gender: '' }) })
@@ -331,7 +348,7 @@ export function RoomsPage() {
                 type="search"
                 value={filters.search}
                 onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-                placeholder={tr('Search area, title, or landmark')}
+                placeholder={tr('Search building, area, or landmark')}
                 className="room-input w-full pl-10"
               />
             </div>

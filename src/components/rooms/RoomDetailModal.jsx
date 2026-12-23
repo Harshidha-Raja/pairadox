@@ -14,6 +14,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Phone,
+  Share2,
   ShieldCheck,
   Snowflake,
   Utensils,
@@ -33,7 +34,15 @@ import { ProfileDetailModal } from '../discovery/ProfileDetailModal'
 import { Neighbourhood } from './Neighbourhood'
 import { RoomFeedback, RoomSummary } from './RoomFeedback'
 import { RoomPosterCard } from './RoomPosterCard'
-import { buildPosterCompatibility, formatListingRent, formatShortDate } from './listingUtils'
+import {
+  buildPosterCompatibility,
+  buildShareListingUrl,
+  buildShareWhatsAppUrl,
+  formatListingRent,
+  formatShortDate,
+  getAvailabilityLabel,
+  getSharingTypeLabel,
+} from './listingUtils'
 import './rooms.css'
 
 export function RoomDetailModal({
@@ -131,8 +140,24 @@ export function RoomDetailModal({
 
   const monthlyRentNum = Number(room.monthlyRent) || 0
   const depositNum = Number(room.deposit) || 0
-  const hasMoveInCalc = room.rentType !== 'contact' && (monthlyRentNum > 0 || depositNum > 0)
-  const dayOneTotal = monthlyRentNum + depositNum
+  const brokerageNum = Number(room.brokeragePerPerson ?? room.brokerage) || 0
+  const moveInParts = [
+    monthlyRentNum > 0 && `${formatINR(monthlyRentNum)} ${tr('rent')}`,
+    depositNum > 0 && `${formatINR(depositNum)} ${tr('deposit')}`,
+    brokerageNum > 0 && `${formatINR(brokerageNum)} ${tr('brokerage')}`,
+  ].filter(Boolean)
+  const hasMoveInCalc = room.rentType !== 'contact' && moveInParts.length > 0
+  const dayOneTotal = monthlyRentNum + depositNum + brokerageNum
+  const shareUrl = buildShareListingUrl(room)
+  const shareWaUrl = buildShareWhatsAppUrl(room, tr)
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      showToast('Listing link copied!', 'success')
+    } catch {
+      showToast('Could not copy automatically.', 'info')
+    }
+  }
 
   const keyFacts = isFlat
     ? [
@@ -148,7 +173,7 @@ export function RoomDetailModal({
           label: tr('Vacancies'),
           value: room.isFilled ? tr('Filled') : `${room.availableBeds} / ${room.totalBeds}`,
         },
-        { label: tr('Available from'), value: formatShortDate(room.moveInAvailable) || tr('Now') },
+        { label: tr('Available from'), value: getAvailabilityLabel(room, tr) || formatShortDate(room.moveInAvailable) || tr('Now') },
       ]
 
   const amenityItems = [
@@ -605,17 +630,44 @@ export function RoomDetailModal({
           ))}
         </section>
 
-        {/* Move-in cost box */}
+        {/* Share row (never includes phone numbers) */}
+        <section className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            className="btn-outline min-h-[44px] px-4 text-[13px] cursor-pointer"
+          >
+            <Share2 size={16} />
+            {tr('Share link')}
+          </button>
+          <a
+            href={shareWaUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-outline min-h-[44px] px-4 text-[13px]"
+          >
+            <MessageCircle size={16} style={{ color: 'var(--pink)' }} />
+            {tr('Share on WhatsApp')}
+          </a>
+          {room.sharingType && (
+            <span className="chip text-[13px] py-1 px-3 ml-auto">
+              {getSharingTypeLabel(room.sharingType, tr)}
+              {room.preferredYear ? ` · ${tr(room.preferredYear)}` : ''}
+            </span>
+          )}
+        </section>
+
+        {/* Move-in cost on day one box */}
         {hasMoveInCalc && (
           <section className="paper-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-[13px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                {tr('Move-in cost')}
+                {tr('Move-in cost on day one')}
               </p>
               <p className="font-display font-extrabold text-2xl" style={{ color: 'var(--text)' }}>
                 {formatINR(dayOneTotal)}{' '}
                 <span className="font-sans text-[13px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                  ({formatINR(monthlyRentNum)} + {formatINR(depositNum)} {tr('deposit')})
+                  ({moveInParts.join(' + ')})
                 </span>
               </p>
             </div>

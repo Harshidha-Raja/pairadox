@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, X } from 'lucide-react'
 import { useLanguage } from '../../i18n/useLanguage'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
@@ -7,13 +7,19 @@ import { LOCALITIES } from '../../data/quizQuestions'
 import { resolveRoomPhoto } from '../../assets/rooms'
 import {
   createListing,
+  fetchBuildingSuggestions,
   getFriendlyListingError,
   getListingPhotoUrl,
   updateListing,
   uploadListingPhoto,
 } from '../../lib/listings'
 import { Modal } from '../ui/Modal'
-import { FLAT_BHK_OPTIONS, FURNISHING_OPTIONS, ROOM_VACANCY_OPTIONS } from './listingUtils'
+import {
+  AVAILABILITY_OPTIONS,
+  getSharingTypeLabel,
+  PREFERRED_YEAR_OPTIONS,
+  SHARING_TYPE_OPTIONS,
+} from './listingUtils'
 
 const MAX_PHOTOS = 6
 const MAX_NOTE_LEN = 280
@@ -23,13 +29,10 @@ const MAX_DESC_LEN = 600
 const HANDLE_RE = /@[a-zA-Z0-9._-]+/
 const PHONE_RE = /(?:\+?\d[\d\s().-]{6,}\d)/
 
-const EXTRA_AMENITIES = [
-  'Study Desk',
-  'Balcony',
-  'Two-Wheeler Parking',
-  'Power Backup',
-  'RO Water',
-  'Washing Machine',
+const GENDER_CHIPS = [
+  { value: 'Bachelors', label: 'Any / Co-ed' },
+  { value: 'Female', label: 'Girls only' },
+  { value: 'Male', label: 'Boys only' },
 ]
 
 function validateFreeText(value, maxLen, fieldLabel) {
@@ -48,10 +51,10 @@ function validateFreeText(value, maxLen, fieldLabel) {
 }
 
 function buildAutoTitle(form) {
-  const typePart = form.roomType || 'Shared room'
-  const bhkPart = form.configuration ? ` in ${form.configuration}` : ''
-  const areaPart = form.locality ? ` · ${form.locality}` : ''
-  return `${typePart}${bhkPart}${areaPart}`.slice(0, 120)
+  const sharing = getSharingTypeLabel(form.sharingType) || 'Shared room'
+  const bldg = form.buildingName.trim()
+  if (bldg) return `${bldg} — ${sharing}`.slice(0, 120)
+  return `${sharing} in ${form.locality || 'Kattankulathur'}`.slice(0, 120)
 }
 
 function toStoragePath(value) {
@@ -61,24 +64,28 @@ function toStoragePath(value) {
   return idx >= 0 ? value.slice(idx + marker.length) : value
 }
 
+function sharingToRoomType(sharingType) {
+  if (sharingType === 'single') return 'Single Private'
+  if (sharingType === 'two_sharing') return 'Twin Sharing'
+  if (sharingType === 'three_sharing') return 'Triple Sharing'
+  if (sharingType === 'full_flat') return '2BHK Shared Flat'
+  return 'Twin Sharing'
+}
+
 function buildInitialForm(editingRoom) {
   if (!editingRoom) {
     return {
+      buildingName: '',
       locality: LOCALITIES[0],
-      configuration: FLAT_BHK_OPTIONS[1],
-      totalBeds: 3,
+      sharingType: 'two_sharing',
       availableBeds: 1,
-      roomType: ROOM_VACANCY_OPTIONS[1],
       monthlyRent: '',
       deposit: '',
-      genderPolicy: 'Bachelors',
+      brokeragePerPerson: '',
+      availabilityLabel: 'immediate',
       moveInAvailable: '',
-      furnishing: FURNISHING_OPTIONS[1],
-      wifi: true,
-      ac: false,
-      kitchen: true,
-      attachedBath: true,
-      amenities: [],
+      preferredYear: 'Any year',
+      genderPolicy: 'Bachelors',
       flatmateNote: '',
       title: '',
       titleEdited: false,
@@ -88,21 +95,17 @@ function buildInitialForm(editingRoom) {
   }
 
   return {
+    buildingName: editingRoom.buildingName || '',
     locality: LOCALITIES.includes(editingRoom.locality) ? editingRoom.locality : LOCALITIES[0],
-    configuration: editingRoom.configuration || FLAT_BHK_OPTIONS[1],
-    totalBeds: editingRoom.totalBeds ?? 2,
+    sharingType: editingRoom.sharingType || 'two_sharing',
     availableBeds: editingRoom.availableBeds ?? 1,
-    roomType: editingRoom.roomType || ROOM_VACANCY_OPTIONS[1],
     monthlyRent: editingRoom.monthlyRent ?? '',
     deposit: editingRoom.deposit ?? '',
-    genderPolicy: editingRoom.genderPolicy || 'Bachelors',
+    brokeragePerPerson: editingRoom.brokeragePerPerson ?? '',
+    availabilityLabel: editingRoom.availabilityLabel || 'immediate',
     moveInAvailable: editingRoom.moveInAvailable || '',
-    furnishing: editingRoom.furnishing || FURNISHING_OPTIONS[1],
-    wifi: Boolean(editingRoom.wifi),
-    ac: Boolean(editingRoom.ac),
-    kitchen: Boolean(editingRoom.kitchen),
-    attachedBath: Boolean(editingRoom.attachedBath),
-    amenities: Array.isArray(editingRoom.amenities) ? editingRoom.amenities : [],
+    preferredYear: editingRoom.preferredYear || 'Any year',
+    genderPolicy: editingRoom.genderPolicy || 'Bachelors',
     flatmateNote: editingRoom.houseRules?.flatmateNote || '',
     title: editingRoom.title || '',
     titleEdited: true,
@@ -114,7 +117,7 @@ function buildInitialForm(editingRoom) {
 const STEPS = [
   { id: 1, label: 'Basics' },
   { id: 2, label: 'Money & rules' },
-  { id: 3, label: 'Photos & details' },
+  { id: 3, label: 'Photos & share' },
 ]
 
 function PostListingForm({ editingRoom, onClose, onSaved }) {
@@ -123,7 +126,8 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
   const { showToast } = useApp()
   const [step, setStep] = useState(1)
   const [form, setForm] = useState(() => buildInitialForm(editingRoom))
-  const [uploadProgress, setUploadProgress] = useState(null) // { done, total } | null
+  const [buildings, setBuildings] = useState([])
+  const [uploadProgress, setUploadProgress] = useState(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
 
@@ -132,14 +136,19 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
     ? form.title
     : buildAutoTitle(form)
 
-  const toggleExtraAmenity = (label) => {
-    setForm((prev) => ({
-      ...prev,
-      amenities: prev.amenities.includes(label)
-        ? prev.amenities.filter((a) => a !== label)
-        : [...prev.amenities, label],
-    }))
-  }
+  useEffect(() => {
+    let active = true
+    fetchBuildingSuggestions().then((list) => {
+      if (active) setBuildings(list)
+    })
+    return () => { active = false }
+  }, [])
+
+  const rentNumCheck = Number(form.monthlyRent) || 0
+  const depositNumCheck = Number(form.deposit) || 0
+  const brokerageNumCheck = Number(form.brokeragePerPerson) || 0
+  const looksLikeTotal =
+    rentNumCheck > 30000 || depositNumCheck > 100000 || brokerageNumCheck > 30000
 
   const handlePhotoUpload = async (e) => {
     const files = Array.from(e.target.files || [])
@@ -165,8 +174,7 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
     const added = []
 
     for (let i = 0; i < queue.length; i += 1) {
-      const file = queue[i]
-      const { path, error } = await uploadListingPhoto({ file, userId: user.id })
+      const { path, error } = await uploadListingPhoto({ file: queue[i], userId: user.id })
       setUploadProgress({ done: i + 1, total: queue.length })
       if (error) {
         const msg = getFriendlyListingError(error)
@@ -188,19 +196,22 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
 
   const validateStep = (targetStep) => {
     if (targetStep === 1) {
-      const occupants = Number(form.totalBeds)
       const vacancies = Number(form.availableBeds)
-      if (!Number.isInteger(occupants) || occupants < 1 || occupants > 8) {
-        return tr('Enter total occupants between 1 and 8.')
+      if (!Number.isInteger(vacancies) || vacancies < 0 || vacancies > 8) {
+        return tr('Enter open vacancies between 0 and 8.')
       }
-      if (!Number.isInteger(vacancies) || vacancies < 0 || vacancies > occupants) {
-        return tr('Open vacancies must be between 0 and total occupants.')
+      if (form.buildingName.trim()) {
+        const bErr = validateFreeText(form.buildingName, 100, 'Building name')
+        if (bErr) return tr(bErr)
       }
     }
     if (targetStep === 2) {
       const rentNum = Number(form.monthlyRent)
       if (!Number.isFinite(rentNum) || rentNum <= 0) {
-        return tr('Enter a valid monthly rent per person.')
+        return tr('Enter a valid rent per person.')
+      }
+      if (form.availabilityLabel === 'custom' && !form.moveInAvailable) {
+        return tr('Pick an available-from date for custom availability.')
       }
       const noteErr = validateFreeText(form.flatmateNote, MAX_NOTE_LEN, 'Flatmate note')
       if (noteErr) return tr(noteErr)
@@ -208,7 +219,7 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
     if (targetStep === 3) {
       const titleErr = validateFreeText(effectiveTitle, 120, 'Title')
       if (titleErr) return tr(titleErr)
-      if (effectiveTitle.trim().length < 2) return tr('Enter a listing title (at least 2 characters).')
+      if (effectiveTitle.trim().length < 2) return tr('Enter a title (at least 2 characters).')
       const descErr = validateFreeText(form.description, MAX_DESC_LEN, 'Description')
       if (descErr) return tr(descErr)
     }
@@ -251,38 +262,46 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
       return
     }
 
-    const totalBeds = Math.max(1, Math.round(Number(form.totalBeds)))
-    const availableBeds = Math.max(0, Math.min(totalBeds, Math.round(Number(form.availableBeds))))
+    const availableBeds = Math.max(0, Math.round(Number(form.availableBeds)))
     const rentNum = Math.round(Number(form.monthlyRent))
+    const totalBeds =
+      form.sharingType === 'single'
+        ? Math.max(1, availableBeds)
+        : form.sharingType === 'two_sharing'
+          ? Math.max(2, availableBeds)
+          : form.sharingType === 'three_sharing'
+            ? Math.max(3, availableBeds)
+            : Math.max(2, availableBeds)
 
-    // owner_id is always the logged-in user (enforced both here and by DB trigger).
+    // owner_id is always the logged-in user (enforced here and by DB trigger).
     const payload = {
       title: effectiveTitle.trim(),
+      building_name: form.buildingName.trim() || null,
+      sharing_type: form.sharingType,
+      availability_label: form.availabilityLabel,
+      preferred_year: form.preferredYear === 'Any year' ? null : form.preferredYear,
+      brokerage_per_person:
+        form.brokeragePerPerson !== '' ? Math.max(0, Math.round(Number(form.brokeragePerPerson))) : null,
       property_type: 'Shared Room',
       locality: form.locality,
-      area_note: `${form.locality} (general area)`,
-      room_type: form.roomType,
-      configuration: form.configuration,
+      area_note: form.buildingName.trim()
+        ? `${form.buildingName.trim()}, ${form.locality}`
+        : `${form.locality} (general area)`,
+      room_type: sharingToRoomType(form.sharingType),
       total_beds: totalBeds,
       available_beds: availableBeds,
       rent_type: 'fixed',
       monthly_rent: rentNum,
-      total_rent: rentNum * totalBeds,
       deposit: form.deposit !== '' ? Math.max(0, Math.round(Number(form.deposit))) : null,
       gender_policy: form.genderPolicy,
-      move_in_available: form.moveInAvailable || null,
-      furnishing: form.furnishing,
-      wifi: Boolean(form.wifi),
-      ac: Boolean(form.ac),
-      kitchen: Boolean(form.kitchen),
-      attached_bath: Boolean(form.attachedBath),
-      amenities: form.amenities.slice(0, 30),
+      move_in_available: form.availabilityLabel === 'custom' ? form.moveInAvailable || null : null,
       house_rules: {
         ...(editingRoom?.houseRules || {}),
         flatmateNote: form.flatmateNote.trim() || null,
       },
       description: form.description.trim() || null,
       image_paths: form.imagePaths.slice(0, MAX_PHOTOS),
+      last_confirmed_at: new Date().toISOString(),
       status: availableBeds === 0 ? 'filled' : editingRoom?.status === 'filled' ? 'active' : editingRoom?.status || 'active',
     }
 
@@ -300,14 +319,14 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
       return
     }
 
-    showToast(editingRoom?.id ? 'Listing updated.' : 'Your room is now live!', 'success')
+    showToast(editingRoom?.id ? 'Vacancy updated.' : 'Your vacancy is now live!', 'success')
     onSaved?.(res.data)
     onClose?.()
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {/* Stepper matching ProfilePage style */}
+      {/* Stepper */}
       <div className="grid grid-cols-3 gap-2" role="tablist" aria-label={tr('Post a room steps')}>
         {STEPS.map((s) => {
           const active = step === s.id
@@ -369,172 +388,214 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
 
       {/* Step 1: Basics */}
       {step === 1 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="vr-locality" className="block text-[13px] font-bold mb-1">{tr('Locality')} *</label>
-            <select
-              id="vr-locality"
-              value={form.locality}
-              onChange={(e) => setForm({ ...form, locality: e.target.value })}
-              className="room-input w-full"
-            >
-              {LOCALITIES.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
-            </select>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label htmlFor="vr-building" className="block text-[13px] font-bold mb-1">
+                {tr('Building / hostel / apartment name')}
+              </label>
+              <input
+                id="vr-building"
+                list="srm-building-suggestions"
+                maxLength={100}
+                value={form.buildingName}
+                onChange={(e) => setForm({ ...form, buildingName: e.target.value })}
+                placeholder={tr('e.g. Estancia Tower 2, Abode Valley, Greenpark')}
+                className="room-input w-full"
+              />
+              <datalist id="srm-building-suggestions">
+                {buildings.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </div>
+
+            <div>
+              <label htmlFor="vr-locality" className="block text-[13px] font-bold mb-1">{tr('Area')} *</label>
+              <select
+                id="vr-locality"
+                value={form.locality}
+                onChange={(e) => setForm({ ...form, locality: e.target.value })}
+                className="room-input w-full"
+              >
+                {LOCALITIES.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="vr-vacancies" className="block text-[13px] font-bold mb-1">{tr('Vacancies left')} *</label>
+              <input
+                id="vr-vacancies"
+                type="number"
+                min={0}
+                max={8}
+                value={form.availableBeds}
+                onChange={(e) => setForm({ ...form, availableBeds: e.target.value })}
+                className="room-input w-full"
+              />
+            </div>
           </div>
 
-          <div>
-            <label htmlFor="vr-flat-type" className="block text-[13px] font-bold mb-1">{tr('Flat type')} *</label>
-            <select
-              id="vr-flat-type"
-              value={form.configuration}
-              onChange={(e) => setForm({ ...form, configuration: e.target.value })}
-              className="room-input w-full"
-            >
-              {FLAT_BHK_OPTIONS.map((opt) => <option key={opt} value={opt}>{tr(opt)}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="vr-occupants" className="block text-[13px] font-bold mb-1">{tr('Total occupants')} *</label>
-            <input
-              id="vr-occupants"
-              type="number"
-              min={1}
-              max={8}
-              value={form.totalBeds}
-              onChange={(e) => setForm({ ...form, totalBeds: e.target.value })}
-              className="room-input w-full"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="vr-vacancies" className="block text-[13px] font-bold mb-1">{tr('Open vacancies')} *</label>
-            <input
-              id="vr-vacancies"
-              type="number"
-              min={0}
-              max={8}
-              value={form.availableBeds}
-              onChange={(e) => setForm({ ...form, availableBeds: e.target.value })}
-              className="room-input w-full"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label htmlFor="vr-type" className="block text-[13px] font-bold mb-1">{tr('Vacancy type')} *</label>
-            <select
-              id="vr-type"
-              value={form.roomType}
-              onChange={(e) => setForm({ ...form, roomType: e.target.value })}
-              className="room-input w-full"
-            >
-              {ROOM_VACANCY_OPTIONS.map((opt) => <option key={opt} value={opt}>{tr(opt)}</option>)}
-            </select>
+          <div className="space-y-2">
+            <p className="text-[13px] font-bold">{tr('Sharing type')} *</p>
+            <div className="flex flex-wrap gap-2">
+              {SHARING_TYPE_OPTIONS.map((opt) => {
+                const on = form.sharingType === opt.value
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setForm({ ...form, sharingType: opt.value })}
+                    className={`chip min-h-[44px] px-4 text-[13px] cursor-pointer ${on ? 'is-on' : ''}`}
+                  >
+                    {on && <Check size={14} />}
+                    {tr(opt.label)}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Step 2: Money & rules */}
+      {/* Step 2: Money per person & shifting rules */}
       {step === 2 && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label htmlFor="vr-rent" className="block text-[13px] font-bold mb-1">{tr('Rent per person (₹/mo)')} *</label>
+              <label htmlFor="vr-rent" className="block text-[13px] font-bold mb-1">
+                {tr('Rent per person (₹)')} *
+              </label>
               <input
                 id="vr-rent"
                 type="number"
                 min={500}
                 value={form.monthlyRent}
                 onChange={(e) => setForm({ ...form, monthlyRent: e.target.value })}
+                placeholder="6500"
                 className="room-input w-full"
               />
             </div>
 
             <div>
-              <label htmlFor="vr-deposit" className="block text-[13px] font-bold mb-1">{tr('Deposit (₹, optional)')}</label>
+              <label htmlFor="vr-deposit" className="block text-[13px] font-bold mb-1">
+                {tr('Deposit per person (₹)')}
+              </label>
               <input
                 id="vr-deposit"
                 type="number"
                 min={0}
                 value={form.deposit}
                 onChange={(e) => setForm({ ...form, deposit: e.target.value })}
+                placeholder="Optional"
                 className="room-input w-full"
               />
             </div>
 
             <div>
-              <label htmlFor="vr-gender" className="block text-[13px] font-bold mb-1">{tr('Gender preference')}</label>
-              <select
-                id="vr-gender"
-                value={form.genderPolicy}
-                onChange={(e) => setForm({ ...form, genderPolicy: e.target.value })}
-                className="room-input w-full"
-              >
-                <option value="Bachelors">{tr('Co-ed / Any')}</option>
-                <option value="Female">{tr('Girls only')}</option>
-                <option value="Male">{tr('Boys only')}</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="vr-date" className="block text-[13px] font-bold mb-1">{tr('Available from')}</label>
+              <label htmlFor="vr-brokerage" className="block text-[13px] font-bold mb-1">
+                {tr('Brokerage per person (₹)')}
+              </label>
               <input
-                id="vr-date"
-                type="date"
-                value={form.moveInAvailable}
-                onChange={(e) => setForm({ ...form, moveInAvailable: e.target.value })}
+                id="vr-brokerage"
+                type="number"
+                min={0}
+                value={form.brokeragePerPerson}
+                onChange={(e) => setForm({ ...form, brokeragePerPerson: e.target.value })}
+                placeholder="0 or blank"
                 className="room-input w-full"
               />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label htmlFor="vr-furnishing" className="block text-[13px] font-bold mb-1">{tr('Furnishing')}</label>
-              <select
-                id="vr-furnishing"
-                value={form.furnishing}
-                onChange={(e) => setForm({ ...form, furnishing: e.target.value })}
-                className="room-input w-full"
-              >
-                {FURNISHING_OPTIONS.map((opt) => <option key={opt} value={opt}>{tr(opt)}</option>)}
-              </select>
             </div>
           </div>
 
+          {looksLikeTotal && (
+            <div
+              role="status"
+              className="rounded-xl border-2 px-3.5 py-2.5 text-[13px] font-bold flex items-start gap-2"
+              style={{
+                background: 'color-mix(in srgb, var(--yellow) 24%, var(--cream))',
+                borderColor: 'var(--yellow)',
+                color: 'var(--ink)',
+              }}
+            >
+              <AlertTriangle size={17} className="shrink-0 mt-0.5" />
+              <span>
+                {tr('Double-check: enter each person’s share, not the total flat rent/deposit/brokerage.')}
+              </span>
+            </div>
+          )}
+
+          {/* Availability chips */}
           <div className="space-y-2">
-            <p className="text-[13px] font-bold">{tr('Amenities')}</p>
+            <p className="text-[13px] font-bold">{tr('Shifting / availability')}</p>
             <div className="flex flex-wrap gap-2">
-              {[
-                { key: 'wifi', label: 'Wi-Fi' },
-                { key: 'ac', label: 'AC' },
-                { key: 'kitchen', label: 'Kitchen' },
-                { key: 'attachedBath', label: 'Attached Bath' },
-              ].map((item) => {
-                const on = Boolean(form[item.key])
+              {AVAILABILITY_OPTIONS.map((opt) => {
+                const on = form.availabilityLabel === opt.value
                 return (
                   <button
-                    key={item.key}
+                    key={opt.value}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => setForm({ ...form, [item.key]: !on })}
-                    className={`chip min-h-[44px] px-3.5 text-[13px] cursor-pointer ${on ? 'is-on' : ''}`}
+                    onClick={() => setForm({ ...form, availabilityLabel: opt.value })}
+                    className={`chip min-h-[44px] px-4 text-[13px] cursor-pointer ${on ? 'is-on' : ''}`}
                   >
                     {on && <Check size={14} />}
-                    {tr(item.label)}
+                    {tr(opt.label)}
                   </button>
                 )
               })}
-              {EXTRA_AMENITIES.map((label) => {
-                const on = form.amenities.includes(label)
+            </div>
+            {form.availabilityLabel === 'custom' && (
+              <input
+                id="vr-custom-date"
+                type="date"
+                aria-label={tr('Custom available date')}
+                value={form.moveInAvailable}
+                onChange={(e) => setForm({ ...form, moveInAvailable: e.target.value })}
+                className="room-input w-full sm:w-auto mt-1"
+              />
+            )}
+          </div>
+
+          {/* Gender chips */}
+          <div className="space-y-2">
+            <p className="text-[13px] font-bold">{tr('Gender preference')}</p>
+            <div className="flex flex-wrap gap-2">
+              {GENDER_CHIPS.map((opt) => {
+                const on = form.genderPolicy === opt.value
                 return (
                   <button
-                    key={label}
+                    key={opt.value}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => toggleExtraAmenity(label)}
+                    onClick={() => setForm({ ...form, genderPolicy: opt.value })}
+                    className={`chip min-h-[44px] px-4 text-[13px] cursor-pointer ${on ? 'is-on' : ''}`}
+                  >
+                    {on && <Check size={14} />}
+                    {tr(opt.label)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Preferred year chips */}
+          <div className="space-y-2">
+            <p className="text-[13px] font-bold">{tr('Preferred year')}</p>
+            <div className="flex flex-wrap gap-2">
+              {PREFERRED_YEAR_OPTIONS.map((yr) => {
+                const on = form.preferredYear === yr
+                return (
+                  <button
+                    key={yr}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setForm({ ...form, preferredYear: yr })}
                     className={`chip min-h-[44px] px-3.5 text-[13px] cursor-pointer ${on ? 'is-on' : ''}`}
                   >
                     {on && <Check size={14} />}
-                    {tr(label)}
+                    {tr(yr)}
                   </button>
                 )
               })}
@@ -561,7 +622,7 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
         </div>
       )}
 
-      {/* Step 3: Photos & description */}
+      {/* Step 3: Photos & details */}
       {step === 3 && (
         <div className="space-y-4">
           <div>
@@ -654,18 +715,18 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
               maxLength={MAX_DESC_LEN}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder={tr('Describe the room, bills split, and house vibe. No phone numbers or @handles.')}
+              placeholder={tr('Quick details on bills, AC, and house vibe. No phone numbers or @handles.')}
               className="room-input w-full py-2.5 resize-none"
             />
           </div>
 
           <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
-            {tr('Students message you inside Pairadox after you accept their connect request.')}
+            {tr('No phone numbers needed — students connect with you via Pairadox chat.')}
           </p>
         </div>
       )}
 
-      {/* Navigation buttons */}
+      {/* Navigation */}
       <div className="flex items-center justify-between gap-2.5 pt-2 border-t-2" style={{ borderColor: 'var(--line)' }}>
         {step > 1 ? (
           <button
@@ -708,7 +769,7 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
             className="btn-seal min-h-[44px] px-5 text-[14px] cursor-pointer"
           >
             {saving && <Loader2 size={16} className="animate-spin" />}
-            {saving ? tr('Publishing…') : tr(editingRoom ? 'Save changes' : 'Publish room')}
+            {saving ? tr('Publishing…') : tr(editingRoom ? 'Save changes' : 'Publish vacancy')}
           </button>
         )}
       </div>
@@ -723,7 +784,7 @@ export function PostListingModal({ isOpen, onClose, editingRoom, onSaved }) {
       isOpen={isOpen}
       onClose={onClose}
       title={tr(editingRoom ? 'Edit room vacancy' : 'Post a room')}
-      subtitle={tr('Leave out phone numbers, @handles, and exact door numbers.')}
+      subtitle={tr('Share a vacancy in under a minute. No phone numbers or @handles.')}
       maxWidth="max-w-2xl"
       bottomSheet
     >
