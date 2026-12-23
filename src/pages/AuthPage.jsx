@@ -79,8 +79,7 @@ export function AuthPage() {
         return
       }
 
-      showToast('Welcome back!', 'success')
-      navigate('landing')
+      navigate('profile')
     } catch (unexpectedError) {
       setError(getFriendlyAuthError(unexpectedError))
     } finally {

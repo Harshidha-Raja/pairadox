@@ -86,7 +86,7 @@ export function SettingsPage() {
           <Flag className="w-5 h-5 text-fire" />
           <div>
             <p className="font-bold text-sm text-slate-900 dark:text-white">{tr("Edit Preferences")}</p>
-            <p className="text-xs text-slate-500">{tr("13 lifestyle habits")}</p>
+            <p className="text-xs text-slate-500">{tr("15 lifestyle habits")}</p>
           </div>
         </button>
         <button

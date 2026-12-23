@@ -22,6 +22,8 @@ const artwork = {
   ac: ['Room temperature', 'fan', 'night', 'ice'],
   groceries: ['Groceries', 'lunch', 'staples', 'cart'],
   chores: ['Chores', 'calendar', 'sponge', 'bucket'],
+  smokeFree: ['Cigarette smoke', 'smokefree', 'breeze', 'chat'],
+  alcoholFree: ['Alcohol at home', 'alcoholfree', 'water', 'handshake'],
 }
 const shortLabels = {
   headphones: 'Quiet', radio: 'Low buzz', boombox: 'Lively', broom: 'Mostly tidy',
@@ -35,7 +37,7 @@ const questions = Object.entries(artwork).map(([id, [title, ...images]]) => {
   const options = question.options.map((opt, i) => ({ ...opt, art: images[i] }))
   return { ...question, title, options: id === 'cleanliness' ? options.reverse() : options }
 })
-const turns = [8, -10, 7, -6, 5, -7, 9, -8, 6, -7, 6, -5, 8]
+const turns = [8, -10, 7, -6, 5, -7, 9, -8, 6, -7, 6, -5, 8, -7, 6]
 
 function Sticker({ art }) {
   return <img alt="" draggable="false" src={'/stickers/' + art + '.webp'} />
@@ -89,11 +91,11 @@ function StickerRow({ question, number, answer, importance, onPick, onPriority, 
   </section>
 }
 
-function Fridge({ door, answers, jump, note, noteError, setNote, expanded, setExpanded, undo, done }) {
+function Fridge({ current, door, answers, jump, note, noteError, setNote, expanded, setExpanded, undo, done }) {
   const { tr } = useLanguage()
   return <aside className="fridge-shell" aria-label={tr("Your sticker fridge")}>
     <div ref={door} className="icebox">
-      <div className="door-grip" />
+      <div className="door-grip" /><div className="freezer" aria-hidden="true"><span>pairadox.</span></div>
       <span className="hinge top-hinge" /><span className="hinge bottom-hinge" />
       <div className="fridge-note">
         <textarea aria-label={tr("Fridge note about you")} maxLength={MAX_NOTE_LENGTH} value={note}
@@ -110,9 +112,9 @@ function Fridge({ door, answers, jump, note, noteError, setNote, expanded, setEx
       <div className="magnet-board">
         {questions.map(({ id, title }, index) => {
           const option = answers[id]
-          const label = title + (option ? ' — ' + option.label : ' — Choose a sticker')
-          return <button key={id} className="magnet" id={'magnet-' + id} title={tr(label)}
-            aria-label={tr(label)} style={{ '--twist': turns[index] + 'deg' }} onClick={() => jump(id)}>
+          const label = tr(title) + ' — ' + tr(option ? option.label : 'Choose a sticker')
+          return <button key={id} className="magnet" aria-current={id === current ? "step" : undefined} id={'magnet-' + id} title={label}
+            aria-label={label} style={{ '--twist': turns[index] + 'deg' }} onClick={() => jump(id)}>
             {option ? <span className="magnet-print" key={option.value}>
               <Sticker art={option.art} />
               <b>{tr(shortLabels[option.art] || option.label)}</b>
@@ -169,6 +171,8 @@ function QuizBoard({ initialProfile }) {
   const [backwards, setBackwards] = useState(false)
   const [advancing, setAdvancing] = useState(false)
   const advanceTimer = useRef(null)
+  // Direct links or a previously scrolled profile must not hide the freezer.
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [])
   const q = questions[index]
   const last = index === questions.length - 1
   const answers = Object.fromEntries(questions.map(q => [q.id, q.options.find(o => o.value === lifestyle[q.id])]))
@@ -249,17 +253,13 @@ function QuizBoard({ initialProfile }) {
     if (sound) popSound(reduced ? 0 : .32)
   }
 
-  // A separate flyer can cross the scroll boundaries of the book and the compact fridge.
+  // Animate across both panels without clipping the flying sticker.
   useLayoutEffect(() => {
     if (!flight.current) return
     const { id, from } = flight.current
     flight.current = null
     const magnet = document.getElementById('magnet-' + id)
     if (!magnet) return
-    const board = magnet.parentElement
-    if (board && getComputedStyle(board).overflowX === 'auto') {
-      board.scrollLeft = magnet.offsetLeft - (board.clientWidth - magnet.offsetWidth) / 2
-    }
     if (reduced) return
     const print = magnet.firstElementChild
     const sticker = flyer.current
@@ -370,7 +370,7 @@ function QuizBoard({ initialProfile }) {
             </button>
           </div>
         </div>
-        <Fridge door={door} answers={answers} jump={jump} note={note} noteError={noteError}
+        <Fridge current={q.id} door={door} answers={answers} jump={jump} note={note} noteError={noteError}
           setNote={(nextNote) => { dirtyRef.current = true; setNote(nextNote) }} expanded={expanded}
           setExpanded={open => { pause(); setExpanded(open) }} undo={history.length ? undo : undefined} done={done} />
       </div>

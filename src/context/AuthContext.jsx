@@ -1,3 +1,4 @@
+import { queryWithOptionalFields } from '../lib/profileDetails'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { isSupabaseConfigured, supabase, supabaseConfigError } from '../lib/supabase'
 import { saveProfileStickers } from '../lib/stickerSync'
@@ -11,6 +12,7 @@ const AuthContext = createContext(null)
  */
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
+  const [reviewRequired, setReviewRequired] = useState(false)
   const [profile, setProfile] = useState(null)
   const [loadedProfileFor, setLoadedProfileFor] = useState(null)
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
@@ -66,21 +68,8 @@ export function AuthProvider({ children }) {
     let isMounted = true
     ;(async () => {
       try {
-        let res = await supabase
-          .from('profiles')
-          .select('id, display_name, stickers, note, paused, avatar_url, photos, created_at')
-          .eq('id', userId)
-          .maybeSingle()
-
-        // Graceful fallback if migration 004 (avatar_url, photos) has not been run yet.
-        if (res.error && /avatar_url|photos|42703/i.test(res.error.message || '')) {
-          res = await supabase
-            .from('profiles')
-            .select('id, display_name, stickers, note, paused, created_at')
-            .eq('id', userId)
-            .maybeSingle()
-        }
-
+        const res = await queryWithOptionalFields(columns => supabase
+          .from('profiles').select(columns).eq('id', userId).maybeSingle())
         if (!isMounted) return
         if (res.error) {
           console.error('Could not load profile:', res.error.message)
@@ -121,10 +110,38 @@ export function AuthProvider({ children }) {
     if (!supabase) {
       return { data: null, error: new Error(supabaseConfigError) }
     }
+    setReviewRequired(true)
     return supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
     })
+  }
+
+  async function saveDetails(details) {
+    const id = session.user.id
+    const fields = { id, display_name: details.name }
+    const shared = {
+      gender: details.gender === 'private' ? null : details.gender,
+      languages: details.languages,
+    }
+    // Do not expose the private questionnaire, age or contact details in public.profiles.
+    const save = () => supabase.from('profiles').upsert({ ...fields, ...shared }).select('id').single()
+    let result = await save()
+    while (['42703', 'PGRST204'].includes(result.error?.code)) {
+      const key = Object.keys(shared).find(field => result.error.message?.includes(field))
+      if (!key) break
+      delete shared[key]
+      result = await save()
+    }
+    if (result.error) throw result.error
+
+    const { data, error } = await supabase.auth.updateUser({
+      data: { display_name: details.name, pairadox_profile: details },
+    })
+    if (error || data?.user?.id !== id) throw error || new Error('Profile update failed')
+    setSession(prev => prev?.user.id === id ? { ...prev, user: data.user } : prev)
+    setProfile(prev => !prev || prev.id === id ? { ...prev, ...fields, ...shared } : prev)
+    return Object.keys(shared).length === 2
   }
 
   // Sign out the current user and clear the session.
@@ -145,7 +162,7 @@ export function AuthProvider({ children }) {
         note,
       })
       if (!result.error && result.data) {
-        setProfile(result.data)
+        setProfile(prev => prev?.id === result.data.id ? { ...prev, ...result.data } : prev)
       }
       return result
     },
@@ -160,7 +177,7 @@ export function AuthProvider({ children }) {
         photos,
       })
       if (!result.error && result.data) {
-        setProfile(result.data)
+        setProfile(prev => prev?.id === result.data.id ? { ...prev, ...result.data } : prev)
       }
       return result
     },
@@ -177,6 +194,9 @@ export function AuthProvider({ children }) {
 
   const value = {
     session,
+    reviewRequired,
+    finishReview: () => setReviewRequired(false),
+    saveDetails,
     user,
     profile,
     profileLoading,

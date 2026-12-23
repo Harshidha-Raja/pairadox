@@ -244,6 +244,12 @@ export function MatchesPage() {
                   </span>
                 </div>
 
+                {candidate.languages?.length > 0 && (
+                  <div className="language-choices" role="group" aria-label={tr('Spoken languages')}>
+                    {candidate.languages.map(language => <span key={language}>{tr(language)}</span>)}
+                  </div>
+                )}
+
                 {match.dealbreaker && (
                   <p className="text-xs font-semibold text-sunset bg-sunset/10 rounded-xl px-3 py-2">
                     {tr("Dealbreaker:")} {tr(match.dealbreakerReason)}
