@@ -4,7 +4,7 @@ import { supabase, supabaseConfigError } from './supabase'
 export function getFriendlyConnectionError(error) {
   const msg = (error?.message || '').toLowerCase()
   if (msg.includes('could not find the table') || msg.includes('does not exist') || msg.includes('42p01')) {
-    return 'Connect requests are not set up in Supabase yet. Run supabase/migrations/002_connections_and_contacts.sql in your Supabase SQL Editor first.'
+    return 'Connect requests are temporarily unavailable. Please try again shortly.'
   }
   if (msg.includes('duplicate key') || msg.includes('23505')) {
     return 'You have already sent a connect request to this student.'

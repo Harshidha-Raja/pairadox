@@ -7,7 +7,7 @@ export function getFriendlyFeedbackError(error) {
     msg.includes('does not exist') ||
     msg.includes('42p01')
   ) {
-    return 'Shared room reviews are not set up in Supabase yet. Run supabase/migrations/003_room_feedback.sql in your Supabase SQL Editor.'
+    return 'Room reviews are temporarily unavailable. Please try again shortly.'
   }
   if (msg.includes('row-level security') || msg.includes('42501')) {
     return 'Please sign in to rate, comment, or vote helpful.'

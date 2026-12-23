@@ -13,6 +13,7 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [reviewRequired, setReviewRequired] = useState(false)
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [profile, setProfile] = useState(null)
   const [loadedProfileFor, setLoadedProfileFor] = useState(null)
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
@@ -41,12 +42,16 @@ export function AuthProvider({ children }) {
     // 2. Listen for login, logout, and token refresh events.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!isMounted) return
       setSession(nextSession)
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true)
+      }
       if (!nextSession) {
         setProfile(null)
         setLoadedProfileFor(null)
+        setPasswordRecovery(false)
       }
       setAuthLoading(false)
     })
@@ -94,15 +99,49 @@ export function AuthProvider({ children }) {
     if (!supabase) {
       return { data: null, error: new Error(supabaseConfigError) }
     }
+    const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined
     return supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
       options: {
+        ...(redirectTo ? { emailRedirectTo: redirectTo } : {}),
         data: {
           display_name: displayName.trim(),
         },
       },
     })
+  }
+
+  async function resendConfirmation(email) {
+    if (!supabase) {
+      return { data: null, error: new Error(supabaseConfigError) }
+    }
+    const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined
+    return supabase.auth.resend({
+      type: 'signup',
+      email: email.trim().toLowerCase(),
+      options: redirectTo ? { emailRedirectTo: redirectTo } : undefined,
+    })
+  }
+
+  async function requestPasswordReset(email) {
+    if (!supabase) {
+      return { data: null, error: new Error(supabaseConfigError) }
+    }
+    const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined
+    return supabase.auth.resetPasswordForEmail(
+      email.trim().toLowerCase(),
+      redirectTo ? { redirectTo } : undefined
+    )
+  }
+
+  async function updatePassword(newPassword) {
+    if (!supabase) {
+      return { data: null, error: new Error(supabaseConfigError) }
+    }
+    const result = await supabase.auth.updateUser({ password: newPassword })
+    if (!result.error) setPasswordRecovery(false)
+    return result
   }
 
   // Sign in an existing user with email and password.
@@ -196,6 +235,8 @@ export function AuthProvider({ children }) {
     session,
     reviewRequired,
     finishReview: () => setReviewRequired(false),
+    passwordRecovery,
+    clearPasswordRecovery: () => setPasswordRecovery(false),
     saveDetails,
     user,
     profile,
@@ -207,6 +248,9 @@ export function AuthProvider({ children }) {
     signUp,
     signIn,
     signOut,
+    resendConfirmation,
+    requestPasswordReset,
+    updatePassword,
     saveStickers,
     updateProfilePhotos,
   }

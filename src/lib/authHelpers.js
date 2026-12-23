@@ -8,11 +8,7 @@ export const MIN_PASSWORD_LENGTH = 8
  */
 export function isSrmEmail(email) {
   const cleaned = (email || '').trim().toLowerCase()
-  return (
-    cleaned.endsWith(SRM_EMAIL_DOMAIN) &&
-    cleaned.length > SRM_EMAIL_DOMAIN.length &&
-    !cleaned.includes(' ')
-  )
+  return /^[^\s@]+@srmist\.edu\.in$/.test(cleaned)
 }
 
 /**

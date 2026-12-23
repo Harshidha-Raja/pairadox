@@ -7,7 +7,7 @@ export function getFriendlyMessageError(error) {
     msg.includes('does not exist') ||
     msg.includes('42p01')
   ) {
-    return 'Live chat is not set up in Supabase yet. Run supabase/migrations/004_avatars_chat_and_realtime.sql in your Supabase SQL Editor.'
+    return 'Live chat is temporarily unavailable. Please try again shortly.'
   }
   if (msg.includes('row-level security') || msg.includes('42501')) {
     return 'Messaging is only available after both students accept a connect request.'

@@ -14,7 +14,6 @@ import {
   MessageSquare,
   RotateCcw,
   Settings,
-  ShieldAlert,
   Sparkles,
   User,
   Users,
@@ -75,7 +74,6 @@ export function MobileNav() {
     { id: 'saved', label: 'Saved Items', icon: Bookmark },
     { id: 'auth', label: 'Login / Sign Up', icon: Lock },
     { id: 'settings', label: 'Settings & Privacy', icon: Settings },
-    { id: 'moderation', label: 'Moderation', icon: ShieldAlert },
   ]
 
   return (

@@ -91,8 +91,87 @@ function PageRouter() {
   )
 }
 
+function SetNewPasswordView() {
+  const { tr } = useLanguage()
+  const { updatePassword } = useAuth()
+  const { showToast, navigate } = useApp()
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleSave = async (e) => {
+    e.preventDefault()
+    setError('')
+    if (newPassword.length < 8) {
+      setError('Password must be at least 8 characters long.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+    setSaving(true)
+    const { error: updateErr } = await updatePassword(newPassword)
+    setSaving(false)
+    if (updateErr) {
+      setError(updateErr.message || 'Could not update your password. Please try again.')
+      return
+    }
+    showToast('Password updated!', 'success')
+    navigate('landing')
+  }
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-14">
+      <form onSubmit={handleSave} className="paper-card p-6 sm:p-8 space-y-4">
+        <h1 className="display-title text-3xl" style={{ color: 'var(--text)' }}>
+          {tr('Set a new')} <span className="hl">{tr('password')}</span>
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          {tr('Choose a strong password (minimum 8 characters).')}
+        </p>
+        <div>
+          <label htmlFor="recover-pass" className="block text-xs font-bold mb-1">{tr('New password')}</label>
+          <input
+            id="recover-pass"
+            type="password"
+            minLength={8}
+            required
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="w-full px-4 py-2.5 rounded-xl border-2 text-sm"
+            style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
+          />
+        </div>
+        <div>
+          <label htmlFor="recover-confirm" className="block text-xs font-bold mb-1">{tr('Confirm password')}</label>
+          <input
+            id="recover-confirm"
+            type="password"
+            minLength={8}
+            required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="w-full px-4 py-2.5 rounded-xl border-2 text-sm"
+            style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
+          />
+        </div>
+        {error && (
+          <p role="alert" className="text-xs font-bold" style={{ color: 'var(--pink-deep)' }}>
+            {tr(error)}
+          </p>
+        )}
+        <button type="submit" disabled={saving} className="btn-seal w-full py-3 text-sm cursor-pointer">
+          {tr(saving ? 'Saving...' : 'Update password')}
+        </button>
+      </form>
+    </div>
+  )
+}
+
 function SessionView() {
-  const { user, profile, authLoading, profileLoading } = useAuth()
+  const { user, profile, authLoading, profileLoading, passwordRecovery } = useAuth()
   const { navigate, route } = useApp()
   const { tr } = useLanguage()
   // Track mandatory first-time fridge onboarding so auto-saving sticker #1 doesn't exit early.
@@ -135,6 +214,15 @@ function SessionView() {
         <LoginHeader />
         {!isSupabaseConfigured && <p role="alert" className="px-5 py-2 text-center text-sm text-sunset">{tr(supabaseConfigError)}</p>}
         <main className="flex-1"><AuthPage /></main>
+      </>
+    )
+  }
+
+  if (passwordRecovery) {
+    return (
+      <>
+        <LoginHeader />
+        <main className="flex-1"><SetNewPasswordView /></main>
       </>
     )
   }

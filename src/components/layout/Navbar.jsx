@@ -2,7 +2,7 @@ import { LanguageSwitch } from '../../i18n/LanguageProvider'
 import { useLanguage } from '../../i18n/useLanguage'
 import { useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, Sun, Moon, ChevronDown, UserRound, LogIn, LayoutDashboard, Settings, Users, Calculator, Home, Shield, ShieldCheck, ListChecks, LogOut, Building2 } from 'lucide-react'
+import { Bell, Sun, Moon, ChevronDown, UserRound, LogIn, LayoutDashboard, Settings, Users, Calculator, Home, ShieldCheck, ListChecks, LogOut, Building2 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { fetchMyConnections } from '../../lib/connections'
@@ -28,7 +28,6 @@ const menu = [
   ['profile','Edit profile',UserRound],
   ['compare','Compare',Users],
   ['living','Household',Home],
-  ['moderation','Moderation',Shield],
   ['settings','Settings',Settings],
 ]
 
