@@ -35,6 +35,9 @@ Pairadox solves this with SRM-verified sign-up, a visual sticker-board lifestyle
   - Phone numbers live only in `public.contacts` (editable from `#/profile`). Row Level Security ensures a phone number is returned **only** to the owner or an accepted connection — otherwise the UI shows `"Contact hidden until you both agree"`.
 - **Additional Demo Features (localStorage / demo data):**
   - Room & PG listings with filters, OpenStreetMap reference map (optional Google Maps live routes/nearby places), expense splitter, compare tray, saved items, and household tools.
+- Optional background music with seamless playback across pages.
+- Direct messaging with listing owners after mutual connection.
+- Automatic campus distance calculation and nearby essentials discovery.
 
 ## Tech Stack
 
@@ -70,6 +73,9 @@ Pairadox solves this with SRM-verified sign-up, a visual sticker-board lifestyle
    - `supabase/migrations/003_room_feedback.sql` — Student ratings, comments and helpful votes.
    - `supabase/migrations/004_avatars_chat_and_realtime.sql` — Profile pictures, real-time messaging and database subscriptions.
    - `supabase/migrations/005_profile_preferences.sql` — Gender preferences and spoken languages.
+   - `supabase/migrations/006_accommodations.sql` — Accommodation listings and management.
+   - `supabase/migrations/007_flats_pipeline_fields.sql` — Flat listing submission workflow.
+   - `supabase/migrations/008_srm_room_vacancy_fields.sql` — Student room vacancy details.
 
 5. Supabase Authentication settings:
    - Enable **Email** provider with **Confirm email** turned **on**.
@@ -89,16 +95,16 @@ Never commit `.env`, `.env.local`, or secret values. Configure these names in `.
 - `VITE_GOOGLE_MAPS_API_KEY` *(optional)*
 - `VITE_GOOGLE_MAP_ID` *(optional)*
 
-## Google Maps, Data & Privacy Notes
+## Maps, Data & Privacy
 
-- Without `VITE_GOOGLE_MAPS_API_KEY`, rooms show an embedded OpenStreetMap reference pin centered on public landmarks (Kattankulathur, Potheri, Guduvanchery, Urapakkam stations, and SRMIST).
-- For live routes, hours, and reviews inside Pairadox, enable **Maps JavaScript API**, **Places API (New)**, and **Routes API** with origin-restricted browser keys.
-- Sample accommodation listings and selected demonstration
-  features use local data.
-- Student ratings, comments and helpful votes are stored
-  in Supabase and support real-time updates.
-- Residential addresses are protected by using nearby
-  public landmarks for map references.
+- Google Maps links are optional for accommodation listings.
+- OpenStreetMap and Overpass API provide nearby amenities.
+- Photon supports location lookup for named places.
+- Distances are calculated using geographical coordinates.
+- Google Maps provides external navigation and directions.
+- Location results depend on available mapping data.
+- Students are encouraged to share nearby public landmarks
+  to protect their residential privacy.
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 ## Screenshots
@@ -155,15 +161,23 @@ and kitchen access.
 
 ### 4. Interactive Maps and Campus Connectivity
 
-Students can explore the neighbourhood surrounding a property,
-estimate its distance from campus and locate nearby restaurants,
-pharmacies, hospitals and hotels.
+Students can optionally provide a Google Maps link while
+posting their accommodation listing.
 
-Public landmarks serve as reference points to protect residential
-privacy. Students can open Google Maps for detailed directions
-and travel estimates.
+Pairadox automatically calculates the straight-line distance
+from SRM Kattankulathur and identifies nearby essentials
+within a 2 km radius.
 
-![Maps and Campus Connectivity](docs/screenshots/map-commute.webp.png)
+- Pharmacies and hospitals
+- Restaurants and grocery stores
+- ATMs and hotels
+- Google Maps directions
+
+When a Google Maps link is unavailable, Pairadox clearly
+indicates that location information has not been submitted,
+preventing misleading distance estimates.
+
+![Maps and Campus Connectivity](docs/screenshots/maps-commute.webp.png)
 
 ### 5. Student Reviews and Safety Awareness
 
@@ -252,10 +266,15 @@ maintaining a consistent visual identity.
   - Saving sticker board answers, importance levels, and fridge notes (with phone/`@handle` privacy filter) to `public.profiles`.
   - Explainable matching (`src/lib/matching.js`, `MatchesPage`), mutual-consent connect requests & contact unlock (`src/lib/connections.js`, `RequestsPage`, `PrivateContactCard`), Vercel deployment, and README.
 - **Sanjay**
-  - Core Pairadox frontend architecture, Cherry Cola & Sticky Notes themes, and responsive UI.
-  - Interactive sticker-fridge lifestyle quiz (step-by-step progression, flying sticker animations, hover effects).
-  - Swipeable roommate discovery deck, smart search, comparison view, dashboard, and living-together UI.
-  - Rooms & PG listings, interactive maps (OpenStreetMap + optional Google Maps), full-screen map view, campus commute calculator, nearby amenities, student ratings, and comments.
+  - Frontend architecture and responsive UI development.
+  - Cherry Cola and Sticky Notes visual themes.
+  - Interactive sticker-fridge lifestyle quiz and animations.
+  - Roommate discovery, filtering and comparison interface.
+  - Room listings, campus distance calculation and nearby essentials.
+  - Student ratings, reviews and commenting interface.
+  - English and Hindi interface support.
+  - Background music and interactive sound controls.
+  - Listing-to-chat navigation and frontend testing.
 
 ## Originality and Acknowledgements
 
@@ -280,3 +299,13 @@ finding roommates, flats and PG accommodation.
 - OpenStreetMap
 - Google Maps Platform
 - Vercel
+
+### Design Inspiration
+
+Selected screenshots of Matchpod were used as visual
+references during the early interface design process.
+
+Pairadox was developed around student accommodation
+challenges at SRM, with features including the interactive
+sticker fridge, roommate comparison, campus connectivity
+and student-driven accommodation reviews.
