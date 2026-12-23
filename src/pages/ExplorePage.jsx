@@ -98,8 +98,14 @@ export function ExplorePage() {
         if (gender !== 'mixed' && profile.gender !== gender) return false
         if (group && profile.lookingFor !== group) return false
         if (filters.maxBudget < 15000 && profile.budgetMin > filters.maxBudget) return false
-        if (filters.locality && profile.locality !== filters.locality) return false
-        if (filters.roomType && profile.roomType !== filters.roomType) return false
+        if (filters.locality) {
+          const locs = profile.localities?.length ? profile.localities : [profile.locality]
+          if (!locs.includes(filters.locality)) return false
+        }
+        if (filters.roomType) {
+          const types = profile.roomTypes?.length ? profile.roomTypes : [profile.roomType]
+          if (!types.includes(filters.roomType)) return false
+        }
         if (filters.moveInBefore && profile.moveInDate > filters.moveInBefore) return false
         if (filters.cleanliness && profile.lifestyle?.cleanliness !== filters.cleanliness) return false
         if (filters.sleep && profile.lifestyle?.sleep !== filters.sleep) return false

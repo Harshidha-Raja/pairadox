@@ -1,26 +1,45 @@
 import { useLanguage } from '../../i18n/useLanguage'
 import { useState } from 'react'
-import { CheckCircle2, Mail, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, Mail, MessageSquarePlus, ShieldCheck } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { Modal } from '../ui/Modal'
 
+const FEEDBACK_TOPICS = ['Matching', 'Rooms & Maps', 'Chat', 'Design', 'Safety', 'Other']
+
 export function InfoModal() {
   const { tr } = useLanguage()
-  const { infoModal, setInfoModal, showToast } = useApp()
+  const { infoModal, setInfoModal, submitReport, showToast } = useApp()
   const [contactMsg, setContactMsg] = useState('')
   const [contactEmail, setContactEmail] = useState('')
+  const [feedbackTopic, setFeedbackTopic] = useState('Matching')
   const [sent, setSent] = useState(false)
 
   const titles = {
     about: 'About Pairadox',
     help: 'Help & Getting Started',
     privacy: 'Privacy & Student Safety',
+    feedback: 'Feedback & Feature Ideas',
     contact: 'Contact the Team',
   }
 
   const handleClose = () => {
     setSent(false)
+    setContactMsg('')
     setInfoModal(null)
+  }
+
+  const handleFeedback = (e) => {
+    e.preventDefault()
+    if (!contactMsg.trim()) return
+    submitReport({
+      targetType: 'feature-request',
+      targetId: `feat-${Date.now()}`,
+      targetTitle: `Feature idea: ${feedbackTopic}`,
+      reason: feedbackTopic,
+      details: contactMsg.trim(),
+    })
+    setSent(true)
+    showToast('Thanks! Your feature idea was saved.', 'success')
   }
 
   const handleContact = (e) => {
@@ -62,6 +81,47 @@ export function InfoModal() {
           <p><strong className="text-slate-900 dark:text-white">{tr("Honest Verification:")}</strong> {tr("Demo profiles never display fake verified badges; college email verification remains marked pending until confirmed by a live backend.")}</p>
           <p><strong className="text-slate-900 dark:text-white">{tr("Score Disclaimer:")}</strong> {tr("Compatibility percentages reflect questionnaire agreement on 5 core categories and cannot guarantee successful shared living.")}</p>
         </div>
+      )}
+
+      {infoModal === 'feedback' && (
+        sent ? (
+          <div className="py-6 text-center space-y-2">
+            <CheckCircle2 className="w-10 h-10 mx-auto" style={{ color: 'var(--pink)' }} />
+            <p className="font-display font-extrabold text-lg" style={{ color: 'var(--text)' }}>{tr("Thanks for the idea!")}</p>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{tr("We review every student suggestion to decide what to build next.")}</p>
+          </div>
+        ) : (
+          <form onSubmit={handleFeedback} className="space-y-4">
+            <p className="text-xs flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
+              <MessageSquarePlus className="w-4 h-4 shrink-0" style={{ color: 'var(--pink)' }} />
+              {tr("Tell us what features, filters, or fixes you’d love to see on Pairadox!")}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {FEEDBACK_TOPICS.map((topic) => (
+                <button
+                  key={topic}
+                  type="button"
+                  onClick={() => setFeedbackTopic(topic)}
+                  className={`chip py-1 px-3 text-xs cursor-pointer ${feedbackTopic === topic ? 'is-on' : ''}`}
+                >
+                  {tr(topic)}
+                </button>
+              ))}
+            </div>
+            <textarea
+              required
+              rows={4}
+              value={contactMsg}
+              onChange={(e) => setContactMsg(e.target.value)}
+              placeholder={tr("What feature would make finding a roommate easier for you?")}
+              className="w-full px-4 py-2.5 rounded-xl border-2 text-sm resize-none"
+              style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
+            />
+            <button type="submit" className="btn-seal w-full py-2.5 text-sm cursor-pointer">
+              {tr("Send Feature Idea")}
+            </button>
+          </form>
+        )
       )}
 
       {infoModal === 'contact' && (

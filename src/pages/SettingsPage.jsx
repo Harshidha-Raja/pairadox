@@ -201,21 +201,24 @@ export function SettingsPage() {
         </div>
       </div>
 
-      {/* Report a Problem */}
+      {/* Feedback & Feature Ideas */}
       <form onSubmit={handleReportProblem} className="paper-card p-6 space-y-3">
         <h2 className="font-display font-extrabold text-lg" style={{ color: 'var(--text)' }}>
-          {tr("Report a Problem")}
+          {tr("Feedback & Feature Ideas")}
         </h2>
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          {tr("Tell us any features you’d love to see on Pairadox, or report a bug or concern.")}
+        </p>
         <textarea
           rows={3}
           value={problemText}
           onChange={(e) => setProblemText(e.target.value)}
-          placeholder={tr("Describe a bug, privacy concern, or suspicious listing...")}
+          placeholder={tr("Share a feature idea, bug, or privacy concern...")}
           className="w-full px-4 py-2.5 rounded-xl border-2 text-sm resize-none"
           style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
         />
         <button type="submit" className="btn-seal px-5 py-2.5 text-xs cursor-pointer">
-          {tr("Submit Report")}
+          {tr("Send Feedback")}
         </button>
       </form>
 

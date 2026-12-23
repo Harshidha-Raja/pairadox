@@ -237,9 +237,9 @@
 .brand img{width:43px;margin:4px 8px 0 0;transition:rotate .3s}
 .brand:hover img{rotate:-10deg}
 .brand span,.intro h1>span{color:var(--pink)}
-.desktop-links{gap:clamp(10px,1.8vw,22px)}
+.desktop-links{gap:clamp(4px,1.2vw,18px)}
 .desktop-links button,.round-tool{position:relative;justify-content:center}
-.desktop-links button{height:38px;padding-inline:16px;border-radius:999px;font-size:14px;color:var(--sub);font-weight:700;gap:5px;z-index:0}
+.desktop-links button{height:38px;padding-inline:clamp(10px,1.2vw,16px);border-radius:999px;font-size:14px;color:var(--sub);font-weight:700;gap:5px;z-index:0;white-space:nowrap}
 .desktop-links button:hover{color:var(--type)}
 .desktop-links button[aria-current]{color:var(--ink)}
 .desktop-links b{position:absolute;inset:0;border-radius:999px;background:var(--pink);border:2px solid var(--ink);box-shadow:0 3px 0 var(--pink-deep);z-index:-1}
@@ -340,7 +340,7 @@
 .swipe-card:hover{box-shadow:0 6px 0 rgba(0,0,0,.45)}
 .swipe-card:active{cursor:grabbing}
 .portrait{border-radius:18px 18px 0 0;height:148px;background-color:var(--wash);background-image:radial-gradient(circle,color-mix(in srgb,var(--tone) 19%,transparent) 1px,transparent 1.3px);background-size:16px 16px;display:grid;place-items:center;position:relative}
-.portrait>span,.portrait>b,.portrait>em{position:absolute;top:14px;left:14px;padding:6px 10px;font-size:12px;font-weight:750;background:var(--surface);border-radius:30px;z-index:1}
+.portrait>span:not(.score-badge):not(.sticker-badge),.portrait>b,.portrait>em{position:absolute;top:14px;left:14px;padding:6px 10px;font-size:12px;font-weight:750;background:var(--surface);border-radius:30px;z-index:1}
 .portrait>b{left:auto;right:14px;background:var(--yellow);color:#231118}
 .portrait>em{inset:35% auto auto 50%;transform:translateX(-50%) rotate(-6deg);font-size:22px;color:var(--tone);border:2px solid currentColor}
 .portrait>div{margin-top:17px;box-shadow:0 0 0 4px var(--surface)}

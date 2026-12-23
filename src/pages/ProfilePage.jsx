@@ -45,14 +45,16 @@ export function ProfilePage({ onComplete }) {
       age: saved.age ?? '',
       gender: saved.gender ?? profile?.gender ?? '',
       languages: saved.languages ?? profile?.languages ?? [],
-      college: saved.college ?? '',
+      college: COLLEGES[0],
       course: saved.course ?? '',
       bio: saved.bio ?? '',
       locality: saved.locality ?? '',
+      localities: saved.localities?.length ? saved.localities : saved.locality ? [saved.locality] : [],
       budgetMin: saved.budgetMin ?? 5000,
       budgetMax: saved.budgetMax ?? 8500,
       moveInDate: saved.moveInDate ?? '',
       roomType: saved.roomType ?? '',
+      roomTypes: saved.roomTypes?.length ? saved.roomTypes : saved.roomType ? [saved.roomType] : [],
       interests: saved.interests ?? [],
       lookingFor: currentUser.searchIntent || saved.lookingFor || 'both',
       photoUrl: photos[0] || '',
@@ -359,35 +361,23 @@ export function ProfilePage({ onComplete }) {
 
         {step === 1 && (
           <div className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-              {tr("College & Personal Introduction")}
+            <h2 className="font-display text-xl font-extrabold" style={{ color: 'var(--text)' }}>
+              {tr("Course & Personal Introduction")}
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="college" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("College / University")} *</label>
-                <select
-                  required id="college" name="college" aria-invalid={invalidField === "college"}
-                  value={draft.college}
-                  onChange={(e) => setDraft({ ...draft, college: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                >
-                  <option value="" disabled>{tr("Select your college")}</option>
-                  {COLLEGES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-                {errorFor("college")}
-              </div>
-              <div>
-                <label htmlFor="course" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Course & Year")} *</label>
-                <input
-                  type="text"
-                  required id="course" name="course" aria-invalid={invalidField === "course"}
-                  value={draft.course}
-                  onChange={(e) => setDraft({ ...draft, course: e.target.value })}
-                  placeholder={tr("e.g. B.Tech CSE · 3rd Year")}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                />
-                {errorFor("course")}
-              </div>
+            <div>
+              <label htmlFor="course" className="block text-xs font-bold mb-1" style={{ color: 'var(--text)' }}>
+                {tr("Course & Year")} * <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({tr("SRM IST Kattankulathur")})</span>
+              </label>
+              <input
+                type="text"
+                required id="course" name="course" aria-invalid={invalidField === "course"}
+                value={draft.course}
+                onChange={(e) => setDraft({ ...draft, course: e.target.value })}
+                placeholder={tr("e.g. B.Tech CSE · 3rd Year")}
+                className="w-full px-4 py-2.5 rounded-xl border-2 text-sm"
+                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
+              />
+              {errorFor("course")}
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -414,21 +404,31 @@ export function ProfilePage({ onComplete }) {
               {tr("Preferred Area, Budget & Room Type")}
             </h2>
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">{tr("Preferred General Locality")} *</label>
+              <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text)' }}>
+                {tr("Preferred Areas")} * <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({tr("choose one or more")})</span>
+              </label>
               {errorFor('locality')}
-              <div id="locality" tabIndex={-1} role="group" aria-label={tr("Preferred General Locality")} className="flex flex-wrap gap-2">
-                {LOCALITIES.map((loc) => (
-                  <button
-                    key={loc}
-                    aria-pressed={draft.locality === loc}
-                    type="button"
-                    onClick={() => setDraft({ ...draft, locality: loc })}
-                    className={`chip py-2 px-4 text-sm cursor-pointer ${draft.locality === loc ? 'is-on' : ''}`}
-                  >
-                    {draft.locality === loc && <Check className="w-3.5 h-3.5" />}
-                    {tr(loc)}
-                  </button>
-                ))}
+              <div id="locality" tabIndex={-1} role="group" aria-label={tr("Preferred Areas")} className="flex flex-wrap gap-2 mt-1.5">
+                {LOCALITIES.map((loc) => {
+                  const selected = draft.localities.includes(loc)
+                  return (
+                    <button
+                      key={loc}
+                      aria-pressed={selected}
+                      type="button"
+                      onClick={() => {
+                        const next = selected
+                          ? draft.localities.filter((l) => l !== loc)
+                          : [...draft.localities, loc]
+                        setDraft({ ...draft, localities: next, locality: next[0] || '' })
+                      }}
+                      className={`chip py-2 px-4 text-sm cursor-pointer ${selected ? 'is-on' : ''}`}
+                    >
+                      {selected && <Check className="w-3.5 h-3.5" />}
+                      {tr(loc)}
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -485,17 +485,32 @@ export function ProfilePage({ onComplete }) {
                 {errorFor("moveInDate")}
               </div>
               <div>
-                <label htmlFor="roomType" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Preferred Room Type")} *</label>
-                <select
-                  required id="roomType" name="roomType" aria-invalid={invalidField === "roomType"}
-                  value={draft.roomType}
-                  onChange={(e) => setDraft({ ...draft, roomType: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                >
-                  <option value="" disabled>{tr("Select a room type")}</option>
-                  {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{tr(rt)}</option>)}
-                </select>
+                <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text)' }}>
+                  {tr("Preferred Room Types")} * <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({tr("choose one or more")})</span>
+                </label>
                 {errorFor("roomType")}
+                <div id="roomType" tabIndex={-1} role="group" aria-label={tr("Preferred Room Types")} className="flex flex-wrap gap-2 mt-1.5">
+                  {ROOM_TYPES.map((rt) => {
+                    const selected = draft.roomTypes.includes(rt)
+                    return (
+                      <button
+                        key={rt}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          const next = selected
+                            ? draft.roomTypes.filter((item) => item !== rt)
+                            : [...draft.roomTypes, rt]
+                          setDraft({ ...draft, roomTypes: next, roomType: next[0] || '' })
+                        }}
+                        className={`chip py-1.5 px-3 text-xs cursor-pointer ${selected ? 'is-on' : ''}`}
+                      >
+                        {selected && <Check className="w-3.5 h-3.5" />}
+                        {tr(rt)}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           </div>

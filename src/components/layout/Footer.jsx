@@ -5,6 +5,6 @@ export function Footer(){
   const { tr } = useLanguage()
   const {setInfoModal,route}=useApp()
   return <footer className={'endlinks '+(route==='landing'?'endhome':'')}>
-    {['about','help','privacy','contact'].map(id=><button key={id} onClick={()=>setInfoModal(id)}>{tr(id)}</button>)}
+    {['about','help','privacy','feedback','contact'].map(id=><button key={id} onClick={()=>setInfoModal(id)}>{tr(id)}</button>)}
   </footer>
 }
