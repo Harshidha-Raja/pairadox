@@ -12,13 +12,15 @@ import {
 export function AuthPage() {
   const { tr } = useLanguage()
   const { navigate, showToast } = useApp()
-  const { signUp, signIn } = useAuth()
+  const { signUp, signIn, resendConfirmation, requestPasswordReset } = useAuth()
 
-  const [mode, setMode] = useState('login') // 'login' | 'signup'
+  const [mode, setMode] = useState('login') // 'login' | 'signup' | 'reset'
   const [showPass, setShowPass] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [resending, setResending] = useState(false)
   const [error, setError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+  const [canResend, setCanResend] = useState(false)
 
   const [form, setForm] = useState({
     displayName: '',
@@ -30,12 +32,50 @@ export function AuthPage() {
     setMode(nextMode)
     setError('')
     setSuccessMessage('')
+    setCanResend(false)
+  }
+
+  async function handleResend() {
+    if (!form.email.trim() || resending) return
+    setResending(true)
+    setError('')
+    const { error: resendErr } = await resendConfirmation(form.email)
+    setResending(false)
+    if (resendErr) {
+      setError(getFriendlyAuthError(resendErr))
+      return
+    }
+    setSuccessMessage('Confirmation email sent again. Check your inbox and spam folder.')
+    showToast('Confirmation email sent!', 'success')
   }
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setSuccessMessage('')
+    setCanResend(false)
+
+    if (mode === 'reset') {
+      if (!form.email.trim()) {
+        setError('Please enter your SRM email address.')
+        return
+      }
+      setSubmitting(true)
+      try {
+        const { error: resetErr } = await requestPasswordReset(form.email)
+        if (resetErr) {
+          setError(getFriendlyAuthError(resetErr))
+          return
+        }
+        setSuccessMessage('If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.')
+        showToast('Password reset email sent!', 'success')
+      } catch (err) {
+        setError(getFriendlyAuthError(err))
+      } finally {
+        setSubmitting(false)
+      }
+      return
+    }
 
     // 1. Validate inputs on the frontend before calling Supabase
     const validationError =
@@ -62,7 +102,8 @@ export function AuthPage() {
           return
         }
 
-        setSuccessMessage('Check your email to confirm your account.')
+        setSuccessMessage('Check your email (and spam folder) to confirm your account.')
+        setCanResend(true)
         setForm((prev) => ({ ...prev, password: '' }))
         showToast('Account created! Check your email to confirm.', 'success')
         return
@@ -75,11 +116,14 @@ export function AuthPage() {
       })
 
       if (signInError) {
+        if ((signInError.message || '').toLowerCase().includes('email not confirmed')) {
+          setCanResend(true)
+        }
         setError(getFriendlyAuthError(signInError))
         return
       }
 
-      navigate('profile')
+      navigate('landing')
     } catch (unexpectedError) {
       setError(getFriendlyAuthError(unexpectedError))
     } finally {
@@ -89,13 +133,23 @@ export function AuthPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
-      <div className="surface-card rounded-[2rem] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <div className="paper-card overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         <aside className="auth-art lg:col-span-5">
-          <h1>{tr(mode === 'signup' ? 'Create an account' : 'Welcome back')}</h1>
+          <h1 className="display-title text-4xl sm:text-5xl">
+            {mode === 'signup' ? (
+              <>{tr("Create an")} <span className="hl">{tr("account")}</span></>
+            ) : mode === 'reset' ? (
+              <>{tr("Reset")} <span className="hl">{tr("password")}</span></>
+            ) : (
+              <>{tr("Welcome")} <span className="hl">{tr("back")}</span></>
+            )}
+          </h1>
           <p>
             {tr(mode === 'signup'
               ? 'Sign up with your @srmist.edu.in email to verify your student account.'
-              : 'Sign in with your SRM email and password to pick your stickers and matches.')}
+              : mode === 'reset'
+                ? 'Enter your SRM email and we will send you a link to pick a new password.'
+                : 'Sign in with your SRM email and password to pick your stickers and matches.')}
           </p>
           <img src="/flatmates.png" alt="" />
         </aside>
@@ -168,41 +222,56 @@ export function AuthPage() {
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="auth-password"
-                className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
-              >
-                {tr("Password")}
-              </label>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="auth-password"
-                  type={showPass ? 'text' : 'password'}
-                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder={tr("Minimum 8 characters")}
-                  className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass((s) => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                  aria-label={tr(showPass ? 'Hide password' : 'Show password')}
-                >
-                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+            {mode !== 'reset' && (
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label
+                    htmlFor="auth-password"
+                    className="block text-xs font-bold text-slate-700 dark:text-slate-300"
+                  >
+                    {tr("Password")}
+                  </label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => switchMode('reset')}
+                      className="text-xs font-bold underline cursor-pointer"
+                      style={{ color: 'var(--pink)' }}
+                    >
+                      {tr("Forgot password?")}
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="auth-password"
+                    type={showPass ? 'text' : 'password'}
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder={tr("Minimum 8 characters")}
+                    className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass((s) => !s)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                    aria-label={tr(showPass ? 'Hide password' : 'Show password')}
+                  >
+                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {successMessage && (
               <div
                 role="status"
-                className="rounded-2xl bg-aqua/15 border border-aqua/35 p-3.5 text-xs font-semibold text-teal-800 dark:text-aqua flex items-center gap-2"
+                className="rounded-2xl border-2 p-3.5 text-xs font-semibold flex items-center gap-2"
+                style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink)', color: 'var(--text)' }}
               >
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--pink)' }} />
                 <span>{tr(successMessage)}</span>
               </div>
             )}
@@ -210,26 +279,53 @@ export function AuthPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-xl bg-sunset/12 border border-sunset/30 px-3.5 py-2.5 text-xs font-semibold text-sunset flex items-center gap-2"
+                className="rounded-xl border-2 px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2"
+                style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink-deep)', color: 'var(--pink-deep)' }}
               >
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{tr(error)}</span>
               </div>
             )}
 
+            {canResend && form.email.trim() && (
+              <button
+                type="button"
+                disabled={resending}
+                onClick={handleResend}
+                className="btn-outline w-full py-2.5 text-xs cursor-pointer"
+              >
+                {tr(resending ? 'Sending confirmation email...' : 'Resend confirmation email')}
+              </button>
+            )}
+
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-2xl font-bold text-sm btn-fire cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="btn-seal w-full py-3 text-sm cursor-pointer"
             >
               {tr(submitting
                 ? mode === 'signup'
                   ? 'Creating account...'
-                  : 'Signing in...'
+                  : mode === 'reset'
+                    ? 'Sending reset link...'
+                    : 'Signing in...'
                 : mode === 'signup'
                   ? 'Create account'
-                  : 'Sign in')}
+                  : mode === 'reset'
+                    ? 'Send reset link'
+                    : 'Sign in')}
             </button>
+
+            {mode === 'reset' && (
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                className="w-full text-center text-xs font-bold underline cursor-pointer pt-1"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                {tr("Back to login")}
+              </button>
+            )}
           </form>
         </div>
       </div>

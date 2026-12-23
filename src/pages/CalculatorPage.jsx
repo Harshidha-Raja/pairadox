@@ -1,7 +1,8 @@
 import { useLanguage } from '../i18n/useLanguage'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Calculator, RotateCcw, Users } from 'lucide-react'
+import { useApp } from '../context/AppContext'
 import { formatINR } from '../services/format'
 
 const PRESETS = [
@@ -11,18 +12,32 @@ const PRESETS = [
 ]
 
 const SEGMENTS = [
-  { key: 'rent', label: 'Monthly Rent', color: '#ff3b6b' },
-  { key: 'groceries', label: 'Groceries', color: '#ffb703' },
-  { key: 'electricity', label: 'Electricity', color: '#FFB347' },
-  { key: 'internet', label: 'Internet / Wi-Fi', color: '#22D3EE' },
-  { key: 'maintenance', label: 'Maintenance', color: '#2DD4BF' },
-  { key: 'other', label: 'Other Shared', color: '#A78BFA' },
+  { key: 'rent', label: 'Monthly Rent', color: 'var(--pink)' },
+  { key: 'groceries', label: 'Groceries', color: 'var(--yellow)' },
+  { key: 'electricity', label: 'Electricity', color: 'var(--pink-deep)' },
+  { key: 'internet', label: 'Internet / Wi-Fi', color: 'color-mix(in srgb, var(--yellow) 60%, var(--cream))' },
+  { key: 'maintenance', label: 'Maintenance', color: 'color-mix(in srgb, var(--pink) 50%, var(--cream))' },
+  { key: 'other', label: 'Other Shared', color: 'var(--text-muted)' },
 ]
 
 export function CalculatorPage() {
   const { tr } = useLanguage()
-  const [values, setValues] = useState(PRESETS[1])
+  const { calcPrefill, clearCalcPrefill } = useApp()
+  const [values, setValues] = useState(() =>
+    calcPrefill
+      ? {
+          ...PRESETS[1],
+          rent: Number(calcPrefill.rent ?? PRESETS[1].rent),
+          deposit: Number(calcPrefill.deposit ?? PRESETS[1].deposit),
+          roommates: Math.max(1, Number(calcPrefill.roommates ?? PRESETS[1].roommates)),
+        }
+      : PRESETS[1]
+  )
   const [hoveredKey, setHoveredKey] = useState(null)
+
+  useEffect(() => {
+    if (calcPrefill) clearCalcPrefill?.()
+  }, [calcPrefill, clearCalcPrefill])
 
   const stats = useMemo(() => {
     const monthlyTotal =
@@ -67,10 +82,11 @@ export function CalculatorPage() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1 flex items-center gap-2.5">
-            <Calculator className="w-8 h-8 text-ocean dark:text-cyan" />
-            {tr("Split your bills")}
-          </h1><p className="text-sm text-slate-500 mt-2">{tr("See what each person pays monthly and on move-in day.")}</p>
+          <h1 className="display-title text-4xl sm:text-5xl mt-1 flex items-center gap-2.5" style={{ color: 'var(--text)' }}>
+            <Calculator className="w-8 h-8" style={{ color: 'var(--pink)' }} />
+            <span>{tr("Split your")} <span className="hl">{tr("bills")}</span></span>
+          </h1>
+          <p className="text-sm mt-2" style={{ color: 'var(--text-muted)' }}>{tr("See what each person pays monthly and on move-in day.")}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -79,7 +95,7 @@ export function CalculatorPage() {
               key={p.label}
               type="button"
               onClick={() => setValues(p)}
-              className="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-navy-card text-slate-700 dark:text-slate-200 hover:bg-ocean/10 hover:text-ocean dark:hover:text-cyan transition-colors cursor-pointer"
+              className="chip py-1.5 px-3 text-xs cursor-pointer"
             >
               {tr(p.label)}
             </button>
@@ -89,16 +105,17 @@ export function CalculatorPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Inputs */}
-        <div className="lg:col-span-7 surface-card rounded-3xl p-6 space-y-5">
+        <div className="lg:col-span-7 paper-card p-6 space-y-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-ocean dark:text-cyan" />
+            <h2 className="font-display font-extrabold text-lg flex items-center gap-2" style={{ color: 'var(--text)' }}>
+              <Users className="w-5 h-5" style={{ color: 'var(--pink)' }} />
               {tr("Split between how many roommates?")}
             </h2>
             <button
               type="button"
               onClick={() => setValues(PRESETS[1])}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-fire cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold cursor-pointer hover:underline"
+              style={{ color: 'var(--pink)' }}
             >
               <RotateCcw className="w-3.5 h-3.5" /> {tr("Reset")}
             </button>
@@ -110,10 +127,8 @@ export function CalculatorPage() {
                 key={n}
                 type="button"
                 onClick={() => setValues({ ...values, roommates: n })}
-                className={`py-2.5 rounded-xl font-display font-bold text-sm border transition-all cursor-pointer ${
-                  values.roommates === n
-                    ? 'btn-fire border-transparent'
-                    : 'bg-slate-50 dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                className={`py-2.5 text-sm font-display font-extrabold cursor-pointer ${
+                  values.roommates === n ? 'btn-seal' : 'btn-outline'
                 }`}
               >
                 {n}
@@ -132,18 +147,19 @@ export function CalculatorPage() {
               { key: 'deposit', label: 'Refundable Security Deposit (₹)' },
             ].map((field) => (
               <div key={field.key} className={field.key === 'deposit' ? 'sm:col-span-2' : ''}>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text)' }}>
                   {tr(field.label)}
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₹</span>
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-sm" style={{ color: 'var(--text-muted)' }}>₹</span>
                   <input
                     type="number"
                     min={0}
                     step={100}
                     value={values[field.key]}
                     onChange={(e) => setValues({ ...values, [field.key]: Math.max(0, Number(e.target.value) || 0) })}
-                    className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm font-semibold"
+                    className="w-full pl-8 pr-4 py-2.5 rounded-xl border-2 text-sm font-semibold"
+                    style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
                   />
                 </div>
               </div>
@@ -153,29 +169,29 @@ export function CalculatorPage() {
 
         {/* Interactive Results & Donut Chart */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="surface-card rounded-3xl p-6 space-y-5">
+          <div className="paper-card p-6 space-y-5">
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-fire/12 to-sunset/10 border border-fire/20">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-fire">{tr("Your Monthly Share")}</p>
-                <p className="font-display text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+              <div className="p-4 rounded-2xl border-2" style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink)' }}>
+                <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--pink)' }}>{tr("Your Monthly Share")}</p>
+                <p className="font-display text-2xl font-extrabold mt-1" style={{ color: 'var(--text)' }}>
                   {formatINR(stats.perPersonMonthly)}
                 </p>
               </div>
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-ocean/12 to-cyan/10 border border-ocean/20">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-ocean dark:text-cyan">{tr("Initial Move-In")}</p>
-                <p className="font-display text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+              <div className="p-4 rounded-2xl border-2" style={{ background: 'var(--yellow-soft)', borderColor: 'var(--yellow)' }}>
+                <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--yellow)' }}>{tr("Initial Move-In")}</p>
+                <p className="font-display text-2xl font-extrabold mt-1" style={{ color: 'var(--text)' }}>
                   {formatINR(stats.moveInTotal)}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-card">
-              <span className="text-slate-500">{tr("Total monthly (all")} {values.roommates})</span>
-              <span className="font-bold text-slate-900 dark:text-white">{formatINR(stats.monthlyTotal)}</span>
+            <div className="flex items-center justify-between text-xs px-3 py-2.5 rounded-xl border" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
+              <span style={{ color: 'var(--text-muted)' }}>{tr("Total monthly (all")} {values.roommates})</span>
+              <span className="font-bold" style={{ color: 'var(--text)' }}>{formatINR(stats.monthlyTotal)}</span>
             </div>
-            <div className="flex items-center justify-between text-xs px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-card">
-              <span className="text-slate-500">{tr("Refundable deposit (your share / total)")}</span>
-              <span className="font-bold text-teal-600 dark:text-aqua">
+            <div className="flex items-center justify-between text-xs px-3 py-2.5 rounded-xl border" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
+              <span style={{ color: 'var(--text-muted)' }}>{tr("Refundable deposit (your share / total)")}</span>
+              <span className="font-bold" style={{ color: 'var(--pink)' }}>
                 {formatINR(stats.perPersonDeposit)} / {formatINR(stats.refundableTotal)}
               </span>
             </div>
@@ -184,7 +200,7 @@ export function CalculatorPage() {
             <div className="flex flex-col items-center pt-2">
               <div className="relative w-52 h-52">
                 <svg viewBox="0 0 220 220" className="w-full h-full -rotate-90" role="img" aria-label={tr("Monthly expense breakdown donut chart")}>
-                  <circle cx="110" cy="110" r={radius} stroke="currentColor" strokeWidth="26" fill="none" className="text-slate-100 dark:text-slate-800" />
+                  <circle cx="110" cy="110" r={radius} stroke="var(--surface-2)" strokeWidth="26" fill="none" />
                   {slices.map((slice) => (
                     <motion.circle
                       key={slice.key}
@@ -206,13 +222,13 @@ export function CalculatorPage() {
                   ))}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                     {tr(activeSlice ? activeSlice.label : 'Monthly Total')}
                   </span>
-                  <span className="font-display text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+                  <span className="font-display text-xl font-extrabold mt-0.5" style={{ color: 'var(--text)' }}>
                     {activeSlice ? formatINR(activeSlice.amount) : formatINR(stats.monthlyTotal)}
                   </span>
-                  <span className="text-[11px] font-semibold text-ocean dark:text-cyan">
+                  <span className="text-[11px] font-semibold" style={{ color: 'var(--pink)' }}>
                     {tr(activeSlice ? `${Math.round(activeSlice.pct * 100)}% of total` : `÷ ${values.roommates} roommates`)}
                   </span>
                 </div>
@@ -225,15 +241,14 @@ export function CalculatorPage() {
                     key={slice.key}
                     onMouseEnter={() => setHoveredKey(slice.key)}
                     onMouseLeave={() => setHoveredKey(null)}
-                    className={`flex items-center justify-between gap-2 px-2 py-1 rounded-lg cursor-pointer transition-colors ${
-                      hoveredKey === slice.key ? 'bg-slate-100 dark:bg-slate-800' : ''
-                    }`}
+                    className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg cursor-pointer transition-colors"
+                    style={hoveredKey === slice.key ? { background: 'var(--surface-2)' } : undefined}
                   >
                     <span className="flex items-center gap-1.5 truncate">
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: slice.color }} />
-                      <span className="truncate text-slate-600 dark:text-slate-300">{tr(slice.label)}</span>
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: slice.color }} />
+                      <span className="truncate" style={{ color: 'var(--text-muted)' }}>{tr(slice.label)}</span>
                     </span>
-                    <span className="font-bold text-slate-900 dark:text-white shrink-0">
+                    <span className="font-bold shrink-0" style={{ color: 'var(--text)' }}>
                       {Math.round(slice.pct * 100)}%
                     </span>
                   </div>

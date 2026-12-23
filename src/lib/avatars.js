@@ -8,7 +8,7 @@ export function getFriendlyAvatarError(error) {
     msg.includes('column') && msg.includes('photos') ||
     msg.includes('42703')
   ) {
-    return 'Profile photo storage is not set up in Supabase yet. Run supabase/migrations/004_avatars_chat_and_realtime.sql in your Supabase SQL Editor.'
+    return 'Profile photo storage is temporarily unavailable. Please try again shortly.'
   }
   if (msg.includes('row-level security') || msg.includes('42501')) {
     return 'Please sign in again to update your profile photos.'

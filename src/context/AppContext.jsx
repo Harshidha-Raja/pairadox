@@ -3,7 +3,7 @@ import { getDetails, profileIssue } from '../lib/profileDetails'
 import { stickersToQuizState } from '../lib/stickerSync'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { INITIAL_PROFILES } from '../data/mockProfiles'
-import { INITIAL_ROOMS } from '../data/mockRooms'
+import { INITIAL_ROOMS, LEGACY_ROOM_IDS } from '../data/mockRooms'
 import {
   INITIAL_LIVING_DATA,
   INITIAL_MESSAGES,
@@ -34,6 +34,11 @@ const VALID_ROUTES = new Set([
   'explore',
   'compare',
   'rooms',
+  'my-listings',
+  'admin-listings',
+  'admin/listings',
+  'submit',
+  'list-property',
   'calculator',
   'messages',
   'living',
@@ -63,7 +68,7 @@ function buildSeedState() {
     messages: INITIAL_MESSAGES,
     notifications: INITIAL_NOTIFICATIONS,
     savedProfileIds: ['u-meera', 'u-rohan'],
-    savedRoomIds: ['r-amber-bay', 'r-aqua-studio'],
+    savedRoomIds: [],
     recentlyViewedIds: ['u-rohan', 'u-devansh', 'u-meera'],
     savedSearches: [
       { id: 'ss-1', query: 'Quiet roommate near SRM under ₹7500', createdAt: '2026-12-20T12:00:00Z' },
@@ -88,6 +93,7 @@ export function AppProvider({ children }) {
   const [theme, setTheme] = useState(loadThemePreference)
   const [route, setRoute] = useState(getInitialRoute)
   const [pendingSmartQuery, setPendingSmartQuery] = useState('')
+  const [calcPrefill, setCalcPrefill] = useState(null)
   const [thread,setThread]=useState(null)
   const [pendingIntent,setPendingIntent] = useState(null)
   const [toasts, setToasts] = useState([])
@@ -99,11 +105,49 @@ export function AppProvider({ children }) {
     if (persisted && persisted.profiles?.length) {
       // Upgrade only the original demo profiles. An explicit opt-out stays empty.
       const profiles = persisted.profiles.map(profile => {
-        if ('gender' in profile) return profile
         const seed = INITIAL_PROFILES.find(item => item.id === profile.id)
-        return seed ? { ...profile, gender: seed.gender } : profile
+        if (!seed) return profile
+        const nextLifestyle = {
+          ...(profile.lifestyle || {}),
+          ...(!('smokeFree' in (profile.lifestyle || {})) && seed.lifestyle?.smokeFree
+            ? { smokeFree: seed.lifestyle.smokeFree }
+            : {}),
+          ...(!('alcoholFree' in (profile.lifestyle || {})) && seed.lifestyle?.alcoholFree
+            ? { alcoholFree: seed.lifestyle.alcoholFree }
+            : {}),
+        }
+        return {
+          ...profile,
+          ...('gender' in profile ? {} : { gender: seed.gender }),
+          lifestyle: nextLifestyle,
+        }
       })
-      return { ...buildSeedState(), ...persisted, profiles }
+      // Replace legacy seeded demo rooms while preserving user edits and custom listings.
+      const savedRooms = Array.isArray(persisted.rooms) ? persisted.rooms : []
+      const hasLegacyRooms = savedRooms.some(room => LEGACY_ROOM_IDS.includes(room.id))
+      const rooms = (hasLegacyRooms || !savedRooms.length
+        ? [
+            ...INITIAL_ROOMS,
+            ...savedRooms.filter(
+              room => !LEGACY_ROOM_IDS.includes(room.id) && !INITIAL_ROOMS.some(seed => seed.id === room.id)
+            ),
+          ]
+        : savedRooms
+      ).map((room) => {
+        const seed = INITIAL_ROOMS.find(item => item.id === room.id)
+        if (!seed) return room
+        return {
+          ...room,
+          ...('useGooglePhotos' in room ? {} : { useGooglePhotos: seed.useGooglePhotos }),
+          ...('googlePlaceQuery' in room ? {} : { googlePlaceQuery: seed.googlePlaceQuery }),
+          ...('coordinates' in room ? {} : { coordinates: seed.coordinates }),
+          ...('googleMapsUrl' in room ? {} : { googleMapsUrl: seed.googleMapsUrl }),
+        }
+      })
+      const savedRoomIds = Array.isArray(persisted.savedRoomIds)
+        ? persisted.savedRoomIds.filter(id => !LEGACY_ROOM_IDS.includes(id))
+        : []
+      return { ...buildSeedState(), ...persisted, profiles, rooms, savedRoomIds }
     }
     return buildSeedState()
   })
@@ -162,8 +206,17 @@ export function AppProvider({ children }) {
     if (!VALID_ROUTES.has(nextRoute)) return
     setThread(options.thread || null)
     if(options.intent) setPendingIntent(options.intent)
+    if (options.calcPrefill) {
+      setCalcPrefill(options.calcPrefill)
+    }
     setRoute(nextRoute)
-    const targetHash = nextRoute === 'landing' ? '#/' : `#/${nextRoute}`
+    const baseHash = nextRoute === 'landing' ? '#/' : `#/${nextRoute}`
+    const targetHash = nextRoute === 'rooms' && options.roomId
+      ? `${baseHash}?${new URLSearchParams({
+          ...(options.roomKind ? { type: options.roomKind === 'flat' ? 'flats' : 'rooms' } : {}),
+          room: options.roomId,
+        }).toString()}`
+      : baseHash
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash
     }
@@ -831,6 +884,8 @@ export function AppProvider({ children }) {
     thread,
     pendingSmartQuery,
     setPendingSmartQuery,
+    calcPrefill,
+    clearCalcPrefill: () => setCalcPrefill(null),
     toasts,
     showToast,
     dismissToast,

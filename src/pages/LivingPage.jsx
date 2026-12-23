@@ -16,7 +16,6 @@ import {
 import { useApp } from '../context/AppContext'
 import { calculateGroupCompatibility } from '../services/compatibility'
 import { formatINR } from '../services/format'
-import { CompatibilityRing } from '../components/ui/CompatibilityRing'
 
 const TABS = [
   { id: 'agreement', label: 'Agreement', icon: ClipboardCheck },
@@ -139,7 +138,10 @@ export function LivingPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">{tr("Living together")}</h1><p className="text-sm text-slate-500 mt-2">{tr("Plan chores, bills and house rules with your flatmates.")}</p>
+        <h1 className="display-title text-4xl sm:text-5xl mt-1" style={{ color: 'var(--text)' }}>
+          {tr("Living")} <span className="hl">{tr("together")}</span>
+        </h1>
+        <p className="text-sm mt-2" style={{ color: 'var(--text-muted)' }}>{tr("Plan chores, bills and house rules with your flatmates.")}</p>
       </div>
 
       {/* 6 Tabs */}
@@ -152,11 +154,7 @@ export function LivingPage() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
-                active
-                  ? 'btn-fire border-transparent'
-                  : 'bg-white dark:bg-navy-card border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-              }`}
+              className={`chip shrink-0 py-2.5 px-4 text-xs cursor-pointer ${active ? 'is-on' : ''}`}
             >
               <Icon className="w-4 h-4" />
               {tr(t.label)}
@@ -167,18 +165,18 @@ export function LivingPage() {
 
       {/* 1. Agreement Generator */}
       {tab === 'agreement' && (
-        <div className="surface-card rounded-3xl p-6 space-y-5">
+        <div className="paper-card p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-extrabold" style={{ color: 'var(--text)' }}>
                 {tr("Roommate Agreement Generator")}
               </h2>
-              <p className="text-xs text-slate-500">{tr("Toggle clauses to customize your shared house charter.")}</p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("Toggle clauses to customize your shared house charter.")}</p>
             </div>
             <button
               type="button"
               onClick={handleCopyAgreement}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold btn-water cursor-pointer"
+              className="btn-seal px-4 py-2 text-xs cursor-pointer"
             >
               <Copy className="w-4 h-4" /> {tr("Copy Summary")}
             </button>
@@ -188,11 +186,12 @@ export function LivingPage() {
             {living.agreement.map((item) => (
               <label
                 key={item.id}
-                className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-colors ${
+                className={`flex items-start gap-3 p-3.5 rounded-2xl border-2 cursor-pointer ${item.checked ? '' : 'opacity-70'}`}
+                style={
                   item.checked
-                    ? 'bg-ocean/[0.05] dark:bg-cyan/[0.07] border-ocean/25'
-                    : 'bg-slate-50 dark:bg-navy-card border-slate-200 dark:border-slate-700 opacity-75'
-                }`}
+                    ? { background: 'var(--pink-soft)', borderColor: 'var(--pink)' }
+                    : { background: 'var(--surface-2)', borderColor: 'var(--line)' }
+                }
               >
                 <input
                   type="checkbox"
@@ -205,13 +204,17 @@ export function LivingPage() {
                       ),
                     }))
                   }
-                  className="mt-0.5 accent-ocean w-4 h-4"
+                  className="mt-0.5 w-4 h-4"
+                  style={{ accentColor: 'var(--pink)' }}
                 />
                 <div className="flex-1 text-sm">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-ocean dark:text-cyan mr-2">
+                  <span
+                    className="sticker-badge text-[10px] uppercase tracking-wider mr-2"
+                    style={{ '--tilt': '-1deg', background: 'var(--yellow)', color: 'var(--ink)' }}
+                  >
                     {tr(item.section)}
                   </span>
-                  <span className="text-slate-800 dark:text-slate-100">{item.section === 'Custom' ? item.text : tr(item.text)}</span>
+                  <span style={{ color: 'var(--text)' }}>{item.section === 'Custom' ? item.text : tr(item.text)}</span>
                 </div>
               </label>
             ))}
@@ -223,9 +226,10 @@ export function LivingPage() {
               value={newClause}
               onChange={(e) => setNewClause(e.target.value)}
               placeholder={tr("Add custom agreement clause...")}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+              className="flex-1 px-4 py-2.5 rounded-xl border-2 text-sm"
+              style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
             />
-            <button type="submit" className="inline-flex items-center gap-1 px-4 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer">
+            <button type="submit" className="btn-seal px-4 py-2.5 text-xs cursor-pointer">
               <Plus className="w-4 h-4" /> {tr("Add")}
             </button>
           </form>
@@ -234,13 +238,13 @@ export function LivingPage() {
 
       {/* 2. Chore Rotation */}
       {tab === 'chores' && (
-        <div className="surface-card rounded-3xl p-6 space-y-5">
+        <div className="paper-card p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-extrabold" style={{ color: 'var(--text)' }}>
                 {tr("Weekly Chore Rotation (Week")} {living.choreRotationOffset + 1})
               </h2>
-              <p className="text-xs text-slate-500">{tr("Click Rotate Week to automatically reassign every task fairly.")}</p>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("Click Rotate Week to automatically reassign every task fairly.")}</p>
             </div>
             <button
               type="button"
@@ -252,7 +256,7 @@ export function LivingPage() {
                 }))
                 showToast('Chores rotated for the next week!', 'success')
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold btn-water cursor-pointer"
+              className="btn-seal px-4 py-2 text-xs cursor-pointer"
             >
               <RotateCw className="w-4 h-4" /> {tr("Rotate Week")}
             </button>
@@ -273,22 +277,26 @@ export function LivingPage() {
                       ),
                     }))
                   }
-                  className={`text-left p-4 rounded-2xl border transition-all cursor-pointer space-y-2 ${
+                  className="text-left p-4 rounded-2xl border-2 cursor-pointer space-y-2"
+                  style={
                     chore.done
-                      ? 'bg-aqua/12 border-aqua/40'
-                      : 'bg-slate-50 dark:bg-navy-card border-slate-200 dark:border-slate-700'
-                  }`}
+                      ? { background: 'var(--pink-soft)', borderColor: 'var(--pink)' }
+                      : { background: 'var(--surface-2)', borderColor: 'var(--line)' }
+                  }
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-800 text-fire">
+                    <span
+                      className="sticker-badge text-[11px]"
+                      style={{ '--tilt': `${((idx % 3) - 1) * 1.5}deg`, background: 'var(--yellow)', color: 'var(--ink)' }}
+                    >
                       {assignee}
                     </span>
-                    <CheckCircle2 className={`w-5 h-5 ${chore.done ? 'text-teal-600 dark:text-aqua' : 'text-slate-300'}`} />
+                    <CheckCircle2 className="w-5 h-5" style={{ color: chore.done ? 'var(--pink)' : 'var(--text-muted)' }} />
                   </div>
-                  <p className={`font-display font-bold text-sm ${chore.done ? 'line-through text-slate-500' : 'text-slate-900 dark:text-white'}`}>
+                  <p className={`font-display font-extrabold text-sm ${chore.done ? 'line-through opacity-70' : ''}`} style={{ color: 'var(--text)' }}>
                     {tr(chore.task)}
                   </p>
-                  <p className="text-[11px] text-slate-500">{tr(chore.day)}</p>
+                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{tr(chore.day)}</p>
                 </button>
               )
             })}
@@ -299,9 +307,9 @@ export function LivingPage() {
       {/* 3. Shared Expense Tracker */}
       {tab === 'expenses' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 surface-card rounded-3xl p-6 space-y-4">
+          <div className="lg:col-span-7 paper-card p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-extrabold" style={{ color: 'var(--text)' }}>
                 {tr("Recorded Expenses (")}{formatINR(totalSpent)})
               </h2>
             </div>
@@ -312,7 +320,8 @@ export function LivingPage() {
                 placeholder={tr("Item (e.g. Water cans)")}
                 value={newExpense.title}
                 onChange={(e) => setNewExpense({ ...newExpense, title: e.target.value })}
-                className="sm:col-span-5 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs"
+                className="sm:col-span-5 px-3.5 py-2.5 rounded-xl border-2 text-xs"
+                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
               />
               <input
                 type="number"
@@ -320,29 +329,31 @@ export function LivingPage() {
                 placeholder={tr("₹ Amount")}
                 value={newExpense.amount}
                 onChange={(e) => setNewExpense({ ...newExpense, amount: e.target.value })}
-                className="sm:col-span-3 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs"
+                className="sm:col-span-3 px-3.5 py-2.5 rounded-xl border-2 text-xs"
+                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
               />
               <select
                 value={newExpense.paidBy}
                 onChange={(e) => setNewExpense({ ...newExpense, paidBy: e.target.value })}
-                className="sm:col-span-2 px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs"
+                className="sm:col-span-2 px-2.5 py-2.5 rounded-xl border-2 text-xs"
+                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
               >
                 {members.map((m) => <option key={m} value={m}>{m}</option>)}
               </select>
-              <button type="submit" className="sm:col-span-2 py-2.5 rounded-xl text-xs font-bold btn-fire cursor-pointer">
+              <button type="submit" className="btn-seal sm:col-span-2 py-2.5 text-xs cursor-pointer">
                 {tr("Add")}
               </button>
             </form>
 
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y" style={{ borderColor: 'var(--line)' }}>
               {living.expenses.map((ex) => (
                 <div key={ex.id} className="py-3 flex items-center justify-between gap-3 text-sm">
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-white">{/^ex-\d$/.test(ex.id) ? tr(ex.title) : ex.title}</p>
-                    <p className="text-xs text-slate-500">{tr("Paid by")} {ex.paidBy} · {ex.date} {tr("· Split equally")}</p>
+                    <p className="font-semibold" style={{ color: 'var(--text)' }}>{/^ex-\d$/.test(ex.id) ? tr(ex.title) : ex.title}</p>
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("Paid by")} {ex.paidBy} · {ex.date} {tr("· Split equally")}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="font-display font-bold text-slate-900 dark:text-white">{formatINR(ex.amount)}</span>
+                    <span className="font-display font-extrabold" style={{ color: 'var(--text)' }}>{formatINR(ex.amount)}</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -351,7 +362,8 @@ export function LivingPage() {
                           expenses: prev.expenses.filter((item) => item.id !== ex.id),
                         }))
                       }
-                      className="p-1.5 text-slate-400 hover:text-sunset cursor-pointer"
+                      className="p-1.5 cursor-pointer"
+                      style={{ color: 'var(--pink-deep)' }}
                       aria-label={tr(`Delete ${ex.title}`)}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -362,18 +374,18 @@ export function LivingPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 surface-card rounded-3xl p-6 space-y-4">
-            <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+          <div className="lg:col-span-5 paper-card p-6 space-y-4">
+            <h3 className="font-display font-extrabold text-lg" style={{ color: 'var(--text)' }}>
               {tr("Live Split Balances")}
             </h3>
-            <p className="text-xs text-slate-500">{tr("Equal split per person:")} <strong>{formatINR(totalSpent / members.length)}</strong></p>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("Equal split per person:")} <strong style={{ color: 'var(--text)' }}>{formatINR(totalSpent / members.length)}</strong></p>
             <div className="space-y-2.5">
               {members.map((m) => {
                 const net = Math.round(balances[m] || 0)
                 return (
-                  <div key={m} className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-card">
-                    <span className="font-bold text-sm text-slate-800 dark:text-white">{m}</span>
-                    <span className={`text-xs font-extrabold ${net >= 0 ? 'text-teal-600 dark:text-aqua' : 'text-fire'}`}>
+                  <div key={m} className="flex items-center justify-between p-3.5 rounded-2xl border" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
+                    <span className="font-bold text-sm" style={{ color: 'var(--text)' }}>{m}</span>
+                    <span className="text-xs font-extrabold" style={{ color: net >= 0 ? 'var(--pink)' : 'var(--yellow)' }}>
                       {tr(net >= 0 ? `Gets back ${formatINR(net)}` : `Owes ${formatINR(Math.abs(net))}`)}
                     </span>
                   </div>
@@ -386,19 +398,26 @@ export function LivingPage() {
 
       {/* 4. House Rules Checklist */}
       {tab === 'rules' && (
-        <div className="surface-card rounded-3xl p-6 space-y-5">
-          <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+        <div className="paper-card p-6 space-y-5">
+          <h2 className="font-display text-xl font-extrabold" style={{ color: 'var(--text)' }}>
             {tr("House Rules Consensus")}
           </h2>
           <div className="space-y-3">
-            {living.houseRules.map((hr) => {
+            {living.houseRules.map((hr, idx) => {
               const agreedCount = members.filter((m) => hr.votes?.[m]).length
               const pct = Math.round((agreedCount / members.length) * 100)
               return (
-                <div key={hr.id} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+                <div key={hr.id} className="p-4 rounded-2xl border-2 space-y-3" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">{/^hr-\d$/.test(hr.id) ? tr(hr.rule) : hr.rule}</p>
-                    <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${pct === 100 ? 'bg-aqua/15 text-teal-700 dark:text-aqua' : 'bg-gold/20 text-amber-800 dark:text-gold'}`}>
+                    <p className="text-sm font-bold" style={{ color: 'var(--text)' }}>{/^hr-\d$/.test(hr.id) ? tr(hr.rule) : hr.rule}</p>
+                    <span
+                      className="sticker-badge text-xs"
+                      style={{
+                        '--tilt': `${((idx % 3) - 1) * 1.2}deg`,
+                        background: pct === 100 ? 'var(--pink)' : 'var(--yellow)',
+                        color: 'var(--ink)',
+                      }}
+                    >
                       {pct}{tr("% agree (")}{agreedCount}/{members.length})
                     </span>
                   </div>
@@ -419,11 +438,7 @@ export function LivingPage() {
                               ),
                             }))
                           }
-                          className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
-                            yes
-                              ? 'bg-ocean text-white border-ocean'
-                              : 'bg-slate-50 dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-500'
-                          }`}
+                          className={`chip py-1.5 px-3 text-xs cursor-pointer ${yes ? 'is-on' : ''}`}
                         >
                           {yes ? '✓ ' : '○ '}{m}
                         </button>
@@ -440,9 +455,10 @@ export function LivingPage() {
               value={newRule}
               onChange={(e) => setNewRule(e.target.value)}
               placeholder={tr("Propose a new house rule...")}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+              className="flex-1 px-4 py-2.5 rounded-xl border-2 text-sm"
+              style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
             />
-            <button type="submit" className="px-4 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer">
+            <button type="submit" className="btn-seal px-4 py-2.5 text-xs cursor-pointer">
               {tr("Add Rule")}
             </button>
           </form>
@@ -451,23 +467,31 @@ export function LivingPage() {
 
       {/* 5. Schedule Overlap */}
       {tab === 'schedule' && (
-        <div className="surface-card rounded-3xl p-6 space-y-5">
+        <div className="paper-card p-6 space-y-5">
           <div>
-            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+            <h2 className="font-display text-xl font-extrabold" style={{ color: 'var(--text)' }}>
               {tr("Flatmate Daily Schedule Overlap")}
             </h2>
-            <p className="text-xs text-slate-500">{tr("Visual overlap across")} {existingGroup.map((m) => m.name.split(' ')[0]).join(', ')}.</p>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{tr("Visual overlap across")} {existingGroup.map((m) => m.name.split(' ')[0]).join(', ')}.</p>
           </div>
           <div className="space-y-3">
             {existingGroup.map((member) => (
               <div key={member.id} className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-                <span className="sm:col-span-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                <span className="sm:col-span-2 text-xs font-bold" style={{ color: 'var(--text)' }}>
                   {member.name.split(' ')[0]}
                 </span>
-                <div className="sm:col-span-10 relative h-9 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div className="sm:col-span-10 relative h-9 rounded-xl overflow-hidden border" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
                   {(member.dailySchedule || []).map((block, i) => {
-                    const color =
-                      block.type === 'sleep' ? 'bg-ocean/70 text-white' : block.type === 'study' ? 'bg-lavender/80 text-white' : block.type === 'active' ? 'bg-aqua/85 text-navy' : block.type === 'chill' ? 'bg-fire/80 text-white' : 'bg-slate-400/75 text-white'
+                    const blockStyle =
+                      block.type === 'sleep'
+                        ? { background: 'var(--ink)', color: 'var(--cream)' }
+                        : block.type === 'study'
+                          ? { background: 'var(--yellow)', color: 'var(--ink)' }
+                          : block.type === 'active'
+                            ? { background: 'var(--pink)', color: 'var(--ink)' }
+                            : block.type === 'chill'
+                              ? { background: 'var(--pink-deep)', color: 'var(--cream)' }
+                              : { background: 'var(--text-muted)', color: 'var(--cream)' }
                     const segments = block.start <= block.end
                       ? [{ left: (block.start / 24) * 100, width: ((block.end - block.start) / 24) * 100 }]
                       : [
@@ -477,9 +501,9 @@ export function LivingPage() {
                     return segments.map((s, si) => (
                       <div
                         key={`${i}-${si}`}
-                        style={{ left: `${s.left}%`, width: `${Math.max(s.width, 2)}%` }}
+                        style={{ left: `${s.left}%`, width: `${Math.max(s.width, 2)}%`, ...blockStyle }}
                         title={tr(`${block.label}: ${block.start}:00–${block.end}:00`)}
-                        className={`absolute top-1 bottom-1 rounded-lg px-2 flex items-center text-[10px] font-bold truncate ${color}`}
+                        className="absolute top-1 bottom-1 rounded-lg px-2 flex items-center text-[10px] font-bold truncate"
                       >
                         {tr(s.width > 12 ? block.label : '')}
                       </div>
@@ -489,7 +513,7 @@ export function LivingPage() {
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-300 bg-ocean/[0.06] dark:bg-cyan/[0.08] p-3.5 rounded-2xl">
+          <p className="text-xs p-3.5 rounded-2xl border" style={{ background: 'var(--pink-soft)', borderColor: 'var(--line)', color: 'var(--text)' }}>
             {tr("Tip: Look for moments where one roommate's")} <strong>{tr("Sleep")}</strong> {tr("window overlaps with another's")} <strong>{tr("Study")}</strong> {tr("or")} <strong>{tr("Hangout")}</strong> {tr("block — agree on desk lamps & headphones early!")}
           </p>
         </div>
@@ -497,13 +521,13 @@ export function LivingPage() {
 
       {/* 6. Group Matching */}
       {tab === 'group' && (
-        <div className="surface-card rounded-3xl p-6 space-y-5">
+        <div className="paper-card p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-extrabold" style={{ color: 'var(--text)' }}>
                 {tr("Evaluate a 4th Roommate Candidate")}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 {tr("Existing group:")} {existingGroup.map((m) => m.name.split(' ')[0]).join(', ')}
               </p>
             </div>
@@ -511,7 +535,8 @@ export function LivingPage() {
               <select
                 value={candidateId}
                 onChange={(e) => setCandidateId(e.target.value)}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                className="px-3.5 py-2.5 rounded-xl border-2 text-xs font-bold"
+                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
               >
                 {otherProfiles
                   .filter((p) => !existingGroup.some((m) => m.id === p.profile.id))
@@ -521,30 +546,35 @@ export function LivingPage() {
                     </option>
                   ))}
               </select>
-              <CompatibilityRing percentage={groupResult.averageScore} size={56} strokeWidth={5} />
+              <span className="score-badge shrink-0">{groupResult.averageScore}%</span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {groupResult.pairs.map((pair, idx) => (
-              <div key={idx} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <div key={idx} className="p-4 rounded-2xl border-2 space-y-1.5" style={{ borderColor: 'var(--line)', background: 'var(--surface-2)' }}>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white">
+                  <span className="text-xs font-bold" style={{ color: 'var(--text)' }}>
                     {pair.a.name.split(' ')[0]} + {pair.b.name.split(' ')[0]}
                   </span>
-                  <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
-                    pair.result.percentage >= 80 ? 'bg-aqua/15 text-teal-700 dark:text-aqua' : pair.result.percentage >= 60 ? 'bg-ocean/12 text-ocean dark:text-cyan' : 'bg-fire/12 text-fire'
-                  }`}>
+                  <span
+                    className="sticker-badge text-xs"
+                    style={{
+                      '--tilt': `${((idx % 3) - 1) * 1.5}deg`,
+                      background: pair.result.percentage >= 80 ? 'var(--yellow)' : pair.result.percentage >= 60 ? 'var(--pink)' : 'var(--pink-deep)',
+                      color: pair.result.percentage >= 60 ? 'var(--ink)' : 'var(--cream)',
+                    }}
+                  >
                     {pair.result.percentage}%
                   </span>
                 </div>
                 {pair.result.mustHaveConflicts.length > 0 ? (
-                  <p className="text-[11px] font-semibold text-sunset flex items-center gap-1">
+                  <p className="text-[11px] font-semibold flex items-center gap-1" style={{ color: 'var(--pink-deep)' }}>
                     <AlertTriangle className="w-3.5 h-3.5" />
                     {tr("Clash:")} {pair.result.mustHaveConflicts.map((c) => tr(c.category)).join(', ')}
                   </p>
                 ) : (
-                  <p className="text-[11px] text-teal-600 dark:text-aqua">{tr("No must-have conflicts")}</p>
+                  <p className="text-[11px] font-semibold" style={{ color: 'var(--pink)' }}>{tr("No must-have conflicts")}</p>
                 )}
               </div>
             ))}

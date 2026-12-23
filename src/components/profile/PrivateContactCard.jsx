@@ -68,14 +68,14 @@ export function PrivateContactCard() {
   }
 
   return (
-    <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-3">
+    <section className="paper-card p-5 sm:p-6 space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Phone className="w-4 h-4 text-ocean dark:text-cyan" />
+          <h2 className="font-display text-lg font-extrabold flex items-center gap-2" style={{ color: 'var(--text)' }}>
+            <Phone className="w-4 h-4" style={{ color: 'var(--pink)' }} />
             {tr("Private Contact Number")}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
+          <p className="text-xs mt-1 flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
             <Lock className="w-3.5 h-3.5 shrink-0" />
             {tr("Stored in Supabase contacts table. Hidden until both students accept a connect request.")}
           </p>
@@ -92,26 +92,27 @@ export function PrivateContactCard() {
             setPhone(e.target.value)
           }}
           placeholder={tr("e.g. +91 98765 43210")}
-          className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+          className="flex-1 px-4 py-2.5 rounded-xl border-2 text-sm"
+          style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
         />
         <button
           type="submit"
           disabled={loading || saving}
-          className="px-5 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer disabled:opacity-50"
+          className="btn-seal px-5 py-2.5 text-xs cursor-pointer"
         >
           {tr(saving ? 'Saving…' : 'Save number')}
         </button>
       </form>
 
       {saved && (
-        <p role="status" className="text-xs font-semibold text-teal-700 dark:text-aqua flex items-center gap-1.5">
+        <p role="status" className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--pink)' }}>
           <CheckCircle2 className="w-4 h-4" />
           {tr("Saved securely. Only accepted connections can see this number.")}
         </p>
       )}
 
       {error && (
-        <p role="alert" className="text-xs font-semibold text-sunset flex items-start gap-1.5">
+        <p role="alert" className="text-xs font-semibold flex items-start gap-1.5" style={{ color: 'var(--pink-deep)' }}>
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{tr(error)}</span>
         </p>

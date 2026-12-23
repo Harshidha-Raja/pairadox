@@ -30,7 +30,7 @@ export function LandingPage(){
   const [choice,setChoice]=useState(currentUser.searchIntent || 'room')
   const start=()=>{
     updateProfile({lookingFor:choice,searchIntent:choice})
-    navigate('explore')
+    navigate('matches')
   }
   return <>
     <section className="intro">

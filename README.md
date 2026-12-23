@@ -17,20 +17,24 @@ Pairadox solves this with SRM-verified sign-up, a visual sticker-board lifestyle
   - Email confirmation required before login (`signInWithPassword`), friendly errors for wrong domain, wrong password, and unconfirmed email.
   - Persistent sessions (`getSession` + `onAuthStateChange`), logout, and protected routes for the sticker board, matches, and connect requests.
 - **Sticker Board Lifestyle Quiz (`#/quiz`):**
-  - 13 lifestyle questions with importance levels (`Flexible`, `Important`, `Must-have`) and a 120-character fridge note.
+  - 15 lifestyle questions with importance levels (`Flexible`, `Important`, `Must-have`) and a 120-character fridge note.
   - Saved directly to Supabase `public.profiles` (`stickers` and `note`) with auto-save (1-second debounce) and status feedback.
   - Blocks phone numbers and `@handles` inside the fridge note to prevent accidental contact leaks.
 - **Roommate Matching (`#/matches`):**
-  - Ranks other active student profiles using a simple, explainable formula in `src/lib/matching.js`:
-    - `score = round((shared stickers / larger sticker count) * 100)`
-    - Dealbreaker check scores `0` if both students differ in a dealbreaker section (e.g. `smoking`).
-  - Displays `"Why you match"` chips for shared stickers, must-have difference notices, their stickers, and their fridge note.
+  - Compatibility is calculated using shared lifestyle stickers
+  and the importance assigned to each preference.
+  - Base score = (Shared stickers / Larger sticker count) × 100
+  - Flexible differences carry no additional penalty.
+  - Important differences deduct 8 points.
+  - Must-have differences deduct 35 points.
+  - Opposite must-have preferences result in 0% compatibility.
+  - The final score cannot fall below zero.
 - **Mutual-Consent Connect Requests & Contact Unlock (`#/requests`):**
   - Send a connect request from any match card (`public.connections`).
   - Receivers see pending requests and can **Accept** or **Decline**.
   - Phone numbers live only in `public.contacts` (editable from `#/profile`). Row Level Security ensures a phone number is returned **only** to the owner or an accepted connection — otherwise the UI shows `"Contact hidden until you both agree"`.
 - **Additional Demo Features (localStorage / demo data):**
-  - Room & PG listings with filters, OpenStreetMap reference map (optional Google Maps live routes/nearby places), student ratings/comments, expense splitter, compare tray, saved items, and household tools.
+  - Room & PG listings with filters, OpenStreetMap reference map (optional Google Maps live routes/nearby places), expense splitter, compare tray, saved items, and household tools.
 
 ## Tech Stack
 
@@ -63,6 +67,9 @@ Pairadox solves this with SRM-verified sign-up, a visual sticker-board lifestyle
 4. Database setup — run the SQL migrations in your Supabase SQL Editor (in order):
    - `supabase/migrations/001_initial_schema.sql` (`profiles` table, RLS, `handle_new_user()`, `enforce_srm_email()`)
    - `supabase/migrations/002_connections_and_contacts.sql` (`connections` and `contacts` tables with RLS policies)
+   - `supabase/migrations/003_room_feedback.sql` — Student ratings, comments and helpful votes.
+   - `supabase/migrations/004_avatars_chat_and_realtime.sql` — Profile pictures, real-time messaging and database subscriptions.
+   - `supabase/migrations/005_profile_preferences.sql` — Gender preferences and spoken languages.
 
 5. Supabase Authentication settings:
    - Enable **Email** provider with **Confirm email** turned **on**.
@@ -86,7 +93,12 @@ Never commit `.env`, `.env.local`, or secret values. Configure these names in `.
 
 - Without `VITE_GOOGLE_MAPS_API_KEY`, rooms show an embedded OpenStreetMap reference pin centered on public landmarks (Kattankulathur, Potheri, Guduvanchery, Urapakkam stations, and SRMIST).
 - For live routes, hours, and reviews inside Pairadox, enable **Maps JavaScript API**, **Places API (New)**, and **Routes API** with origin-restricted browser keys.
-- Sample flats, room ratings, comments, and moderation flags are browser-local demo data. Keep real residential addresses out of listings and comments.
+- Sample accommodation listings and selected demonstration
+  features use local data.
+- Student ratings, comments and helpful votes are stored
+  in Supabase and support real-time updates.
+- Residential addresses are protected by using nearby
+  public landmarks for map references.
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 ## Screenshots
@@ -102,6 +114,130 @@ On an accepted connection (**Connected**), the other student's phone number unlo
 ![Accepted connection showing unlocked phone (redacted for privacy) alongside a pending request with contact hidden](docs/screenshots/matches-contact-unlock.png)
 
 *(The phone number in the screenshot above is redacted before publishing to GitHub to protect student privacy.)*
+
+## Application Walkthrough
+
+### 1. Interactive Lifestyle Quiz
+
+Finding a compatible roommate begins with understanding everyday
+habits. Pairadox turns a traditional questionnaire into an
+interactive experience where students answer 15 lifestyle
+questions using illustrated stickers that land on a virtual fridge.
+
+Students can specify how important each preference is,
+covering sleep schedules, cleanliness, food preferences,
+study routines and household expectations.
+
+![Interactive Lifestyle Quiz](docs/screenshots/lifestyle-quiz.webp.png)
+
+### 2. Smart Roommate Discovery
+
+Students can discover potential roommates based on compatibility,
+budget, location, accommodation requirements and gender preferences.
+
+Interactive profile cards display shared lifestyle stickers,
+compatibility percentages and personal introductions, helping
+students make informed decisions before connecting.
+
+![Roommate Discovery](docs/screenshots/roommate-discovery.webp.png)
+
+### 3. Rooms and PG Finder
+
+A centralised accommodation search platform that helps students
+explore flats, shared apartments and paying guest accommodations
+around their campus.
+
+Students can filter listings by monthly rent, locality, room type,
+available beds and amenities such as Wi-Fi, air conditioning
+and kitchen access.
+
+![Rooms and PG Finder](docs/screenshots/room-finder.webp.png)
+
+### 4. Interactive Maps and Campus Connectivity
+
+Students can explore the neighbourhood surrounding a property,
+estimate its distance from campus and locate nearby restaurants,
+pharmacies, hospitals and hotels.
+
+Public landmarks serve as reference points to protect residential
+privacy. Students can open Google Maps for detailed directions
+and travel estimates.
+
+![Maps and Campus Connectivity](docs/screenshots/map-commute.webp.png)
+
+### 5. Student Reviews and Safety Awareness
+
+Students can independently rate accommodation across three
+important categories — food quality, hygiene and safety.
+
+A shared commenting system allows students to exchange
+first-hand experiences and practical advice. Emergency and
+anti-ragging resources are also accessible within the interface.
+
+![Student Ratings and Reviews](docs/screenshots/room-reviews.webp.png)
+
+### 6. Responsive Mobile Experience
+
+The lifestyle quiz adapts to smaller screens through a compact
+sticker fridge that displays all 15 lifestyle choices alongside
+touch-friendly controls.
+
+Students can review their selections, undo answers, expand
+the fridge and navigate questions individually without
+compromising the interactive experience.
+
+<img src="docs/screenshots/mobile-fridge.webp.jpeg" width="320" alt="Mobile Sticker Fridge">
+
+### 7. Personalised Student Profiles
+
+Students can build their profiles through a guided onboarding
+process covering personal details, academic information,
+accommodation preferences, budget and interests.
+
+Multiple spoken languages can be selected to help students
+identify potential roommates with whom they can communicate
+comfortably. Contact information remains private until a
+connection is mutually accepted.
+
+![Student Profile](docs/screenshots/profile.webp.png)
+
+### 8. Real-Time Communication
+
+Pairadox enables students who have mutually accepted connection
+requests to communicate through an integrated real-time
+messaging system powered by Supabase.
+
+Students can discuss rent, accommodation availability,
+household expectations and move-in arrangements before
+making a decision.
+
+![Real-Time Chat](docs/screenshots/live-chat.webp.png)
+
+### 9. Side-by-Side Roommate Comparison
+
+Choosing between multiple potential roommates can be difficult.
+Pairadox allows students to compare up to three profiles
+side by side.
+
+The comparison highlights differences in monthly budgets,
+estimated rent, commute, cleanliness, sleep schedules,
+study routines and other lifestyle preferences.
+
+This helps students understand where their expectations align
+and which differences may require further discussion.
+
+![Roommate Comparison](docs/screenshots/roommate-comparison.webp.png)
+
+### 10. Multilingual Interface and Adaptive Themes
+
+Pairadox supports English and Hindi, allowing students to
+navigate the platform in their preferred language.
+
+Two visual themes, Cherry Cola for dark mode and Sticky Notes
+for light mode, provide a personalised experience while
+maintaining a consistent visual identity.
+
+![Hindi Interface and Light Mode](docs/screenshots/hindi-mode.webp.png)
 
 ## Demo Login
 
@@ -120,3 +256,27 @@ On an accepted connection (**Connected**), the other student's phone number unlo
   - Interactive sticker-fridge lifestyle quiz (step-by-step progression, flying sticker animations, hover effects).
   - Swipeable roommate discovery deck, smart search, comparison view, dashboard, and living-together UI.
   - Rooms & PG listings, interactive maps (OpenStreetMap + optional Google Maps), full-screen map view, campus commute calculator, nearby amenities, student ratings, and comments.
+
+## Originality and Acknowledgements
+
+Pairadox addresses student accommodation challenges identified
+through conversations with students about their experiences
+finding roommates, flats and PG accommodation.
+
+### AI-Assisted Development
+
+- Google Antigravity for frontend scaffolding and prototyping.
+- ChatGPT and OpenAI Codex for implementation assistance,
+  debugging, interface refinement and testing.
+- AI-generated illustrations for selected lifestyle stickers.
+
+### Technologies and External Resources
+
+- React and Vite
+- Tailwind CSS
+- Lucide React
+- Framer Motion
+- Supabase
+- OpenStreetMap
+- Google Maps Platform
+- Vercel

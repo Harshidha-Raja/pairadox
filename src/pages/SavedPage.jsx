@@ -1,40 +1,81 @@
-import { useLanguage } from '../i18n/useLanguage'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bookmark, Building2, Clock, Search, Trash2, Users } from 'lucide-react'
+import { useLanguage } from '../i18n/useLanguage'
+import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { resolveRoomPhoto } from '../assets/rooms'
-import { formatINR, formatRelativeTime } from '../services/format'
+import { formatRelativeTime } from '../services/format'
+import { fetchListings, fetchSavedListingIds, toggleSavedListing, getFriendlyListingError } from '../lib/listings'
+import { formatListingRent, normalizeListingRow } from '../components/rooms/listingUtils'
 import { ProfileCard } from '../components/discovery/ProfileCard'
 import { ProfileDetailModal } from '../components/discovery/ProfileDetailModal'
 
 export function SavedPage() {
   const { tr, locale } = useLanguage()
+  const { user } = useAuth()
+  const userId = user?.id ?? null
   const {
     otherProfiles,
-    rooms,
-    savedProfileIds,
-    savedRoomIds,
     recentlyViewedIds,
+    savedProfileIds,
     savedSearches,
     removeSavedSearch,
-    toggleSaveRoom,
     recordProfileView,
     navigate,
+    showToast,
   } = useApp()
 
   const [tab, setTab] = useState('roommates')
   const [selectedProfile, setSelectedProfile] = useState(null)
+  const [savedRooms, setSavedRooms] = useState([])
+  const [loadingRooms, setLoadingRooms] = useState(false)
+
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    ;(async () => {
+      setLoadingRooms(true)
+      const [idsRes, listingsRes] = await Promise.all([
+        fetchSavedListingIds(userId),
+        fetchListings({ includeFilled: true }),
+      ])
+      if (!active) return
+      if (!idsRes.error && !listingsRes.error) {
+        const idSet = new Set(idsRes.data || [])
+        const matched = (listingsRes.data || [])
+          .filter((row) => idSet.has(row.id))
+          .map(normalizeListingRow)
+        setSavedRooms(matched)
+      }
+      setLoadingRooms(false)
+    })()
+    return () => { active = false }
+  }, [userId])
+
+  const handleUnsaveRoom = async (roomId) => {
+    if (!userId) return
+    const prev = savedRooms
+    setSavedRooms((curr) => curr.filter((r) => r.id !== roomId))
+    const { error } = await toggleSavedListing({ userId, listingId: roomId, shouldSave: false })
+    if (error) {
+      setSavedRooms(prev)
+      showToast(getFriendlyListingError(error), 'warning')
+      return
+    }
+    showToast('Removed from saved listings.', 'info')
+  }
 
   const savedProfiles = otherProfiles.filter((o) => savedProfileIds.includes(o.profile.id))
-  const savedRooms = rooms.filter((r) => savedRoomIds.includes(r.id))
   const recentProfiles = recentlyViewedIds
     .map((id) => otherProfiles.find((o) => o.profile.id === id))
     .filter(Boolean)
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-14 pb-10 space-y-6">
       <div>
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">{tr("Saved")}</h1>
+        <h1 className="display-title text-4xl sm:text-5xl pt-1" style={{ color: 'var(--text)' }}>
+          <span className="hl">{tr('Saved')}</span>
+        </h1>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -45,16 +86,13 @@ export function SavedPage() {
           { id: 'searches', label: `Saved Searches (${savedSearches.length})`, icon: Search },
         ].map((t) => {
           const Icon = t.icon
+          const isActive = tab === t.id
           return (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-                tab === t.id
-                  ? 'btn-water border-transparent'
-                  : 'bg-white dark:bg-navy-card border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-              }`}
+              className={`chip min-h-[44px] px-4 text-[13px] cursor-pointer ${isActive ? 'is-on' : ''}`}
             >
               <Icon className="w-4 h-4" />
               {tr(t.label)}
@@ -65,8 +103,8 @@ export function SavedPage() {
 
       {tab === 'roommates' && (
         savedProfiles.length === 0 ? (
-          <div className="surface-card rounded-3xl p-10 text-center text-sm text-slate-500">
-            {tr("No saved roommates yet. Bookmark profiles in Explore to compare them later.")}
+          <div className="paper-card p-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+            {tr('No saved roommates yet. Bookmark profiles in Explore to compare them later.')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -86,51 +124,63 @@ export function SavedPage() {
       )}
 
       {tab === 'rooms' && (
-        savedRooms.length === 0 ? (
-          <div className="surface-card rounded-3xl p-10 text-center text-sm text-slate-500">
-            {tr("No saved rooms yet. Explore Find Rooms to shortlist your favorites.")}
+        loadingRooms ? (
+          <div className="paper-card p-10 text-center text-[14px]" style={{ color: 'var(--text-muted)' }}>
+            {tr('Loading saved places…')}
+          </div>
+        ) : savedRooms.length === 0 ? (
+          <div className="paper-card p-10 text-center text-[14px]" style={{ color: 'var(--text-muted)' }}>
+            {tr('No saved rooms yet. Bookmark listings in Find a place to shortlist your favorites.')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {savedRooms.map((room) => (
-              <div key={room.id} className="surface-card rounded-3xl overflow-hidden flex flex-col">
-                <img
-                  src={resolveRoomPhoto(room.imageSlots?.[0])}
-                  alt={room.title}
-                  className="aspect-[16/10] w-full object-cover"
-                />
-                <div className="p-4 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="font-display font-bold text-base text-slate-900 dark:text-white truncate">{room.title}</h3>
-                    <p className="text-xs text-slate-500">{tr(room.locality)} · {formatINR(room.monthlyRent)}{tr("/mo")}</p>
-                  </div>
-                  <div className="flex gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => navigate('rooms')}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-ocean/10 text-ocean dark:text-cyan cursor-pointer"
-                    >
-                      {tr("Open")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleSaveRoom(room.id)}
-                      className="p-1.5 rounded-xl text-fire hover:bg-fire/10 cursor-pointer"
-                      aria-label={tr("Remove saved room")}
-                    >
-                      <Bookmark className="w-4 h-4" fill="currentColor" />
-                    </button>
+            {savedRooms.map((room) => {
+              const rent = formatListingRent(room, tr)
+              return (
+                <div key={room.id} className="paper-card overflow-hidden flex flex-col">
+                  <img
+                    src={resolveRoomPhoto(room.imageSlots?.[0])}
+                    alt={room.title}
+                    className="aspect-[4/3] w-full object-cover"
+                  />
+                  <div className="p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="font-display font-extrabold text-base truncate" style={{ color: 'var(--text)' }}>
+                        {room.title}
+                      </h3>
+                      <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+                        {tr(room.locality)} · {rent.main}
+                      </p>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => navigate('rooms', { roomId: room.id, roomKind: room.listingKind })}
+                        className="btn-outline min-h-[44px] px-3.5 text-[13px] cursor-pointer"
+                      >
+                        {tr('Open')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUnsaveRoom(room.id)}
+                        className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
+                        style={{ color: 'var(--pink)', background: 'var(--pink-soft)' }}
+                        aria-label={tr('Remove saved room')}
+                      >
+                        <Bookmark className="w-4 h-4" fill="currentColor" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )
       )}
 
       {tab === 'recent' && (
         recentProfiles.length === 0 ? (
-          <div className="surface-card rounded-3xl p-10 text-center text-sm text-slate-500">
+          <div className="paper-card p-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
             {tr("You haven't viewed any student profiles yet.")}
           </div>
         ) : (
@@ -150,29 +200,32 @@ export function SavedPage() {
       {tab === 'searches' && (
         <div className="space-y-3">
           {savedSearches.length === 0 ? (
-            <div className="surface-card rounded-3xl p-10 text-center text-sm text-slate-500">
-              {tr("No saved searches yet. Click Save inside the Smart Search bar!")}
+            <div className="paper-card p-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+              {tr('No saved searches yet. Click Save inside the Smart Search bar!')}
             </div>
           ) : (
             savedSearches.map((s) => (
-              <div key={s.id} className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div key={s.id} className="paper-card p-4 flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-bold text-sm text-slate-900 dark:text-white">&ldquo;{s.query}&rdquo;</p>
-                  <p className="text-[11px] text-slate-400">{tr("Saved")} {tr(formatRelativeTime(s.createdAt, locale))}</p>
+                  <p className="font-bold text-sm" style={{ color: 'var(--text)' }}>&ldquo;{s.query}&rdquo;</p>
+                  <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+                    {tr('Saved')} {tr(formatRelativeTime(s.createdAt, locale))}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => navigate('explore', { smartQuery: s.query })}
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold btn-water cursor-pointer"
+                    className="btn-seal min-h-[44px] px-4 text-[13px] cursor-pointer"
                   >
-                    {tr("Run Search")}
+                    {tr('Run Search')}
                   </button>
                   <button
                     type="button"
                     onClick={() => removeSavedSearch(s.id)}
-                    className="p-2 rounded-xl text-slate-400 hover:text-sunset cursor-pointer"
-                    aria-label={tr("Delete saved search")}
+                    className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer"
+                    style={{ color: 'var(--pink-deep)' }}
+                    aria-label={tr('Delete saved search')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

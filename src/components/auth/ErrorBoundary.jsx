@@ -26,18 +26,18 @@ export class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-svh flex items-center justify-center p-6 bg-softwhite dark:bg-navy text-slate-900 dark:text-slate-100">
-          <div className="max-w-md w-full rounded-3xl p-6 bg-white dark:bg-navy-soft border border-sunset/30 shadow-xl space-y-4">
-            <h1 className="font-display text-2xl font-extrabold text-sunset">
+        <div className="min-h-svh flex items-center justify-center p-6" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
+          <div className="paper-card max-w-md w-full p-6 space-y-4" style={{ borderColor: 'var(--pink-deep)' }}>
+            <h1 className="display-title text-2xl sm:text-3xl" style={{ color: 'var(--pink-deep)' }}>
               {this.context.tr('Something went wrong')}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
               {this.context.tr(this.state.errorMessage)}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="w-full py-2.5 rounded-xl text-sm font-bold btn-fire cursor-pointer"
+              className="btn-seal w-full py-2.5 text-sm cursor-pointer"
             >
               {this.context.tr('Reload page')}
             </button>

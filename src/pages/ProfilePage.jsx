@@ -45,14 +45,16 @@ export function ProfilePage({ onComplete }) {
       age: saved.age ?? '',
       gender: saved.gender ?? profile?.gender ?? '',
       languages: saved.languages ?? profile?.languages ?? [],
-      college: saved.college ?? '',
+      college: COLLEGES[0],
       course: saved.course ?? '',
       bio: saved.bio ?? '',
       locality: saved.locality ?? '',
+      localities: saved.localities?.length ? saved.localities : saved.locality ? [saved.locality] : [],
       budgetMin: saved.budgetMin ?? 5000,
       budgetMax: saved.budgetMax ?? 8500,
       moveInDate: saved.moveInDate ?? '',
       roomType: saved.roomType ?? '',
+      roomTypes: saved.roomTypes?.length ? saved.roomTypes : saved.roomType ? [saved.roomType] : [],
       interests: saved.interests ?? [],
       lookingFor: currentUser.searchIntent || saved.lookingFor || 'both',
       photoUrl: photos[0] || '',
@@ -180,22 +182,25 @@ export function ProfilePage({ onComplete }) {
   return (
     <div className="profile-form max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
       {/* Header Banner */}
-      <div className="surface-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div className="paper-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="flex items-center gap-4">
           <Avatar profile={{ ...currentUser, ...draft }} size={72} />
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+              <h1 className="display-title text-3xl sm:text-4xl" style={{ color: 'var(--text)' }}>
                 {draft.name || tr('Your Profile')}
               </h1>
               {draft.age !== '' && Number(draft.age) < 18 && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lavender/20 text-lavender">
-                  <ShieldAlert className="w-3 h-3" />
+                <span
+                  className="sticker-badge text-[11px]"
+                  style={{ '--tilt': '-1.5deg', background: 'var(--pink-soft)', color: 'var(--text)' }}
+                >
+                  <ShieldAlert className="w-3 h-3" style={{ color: 'var(--pink)' }} />
                   {tr("Guardian-Managed Flow")}
                 </span>
               )}
             </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
               {tr("Fields marked * are required. Photos and bio are optional.")}
             </p>
           </div>
@@ -205,7 +210,7 @@ export function ProfilePage({ onComplete }) {
           <button
             type="button"
             onClick={() => navigate('quiz')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold btn-water cursor-pointer shrink-0"
+            className="btn-seal px-4 py-2 text-xs cursor-pointer shrink-0"
           >
             <Sparkles className="w-4 h-4" />
             {tr("Lifestyle Quiz")}
@@ -227,15 +232,25 @@ export function ProfilePage({ onComplete }) {
                 type="button"
                 disabled={saving || uploadingPhoto} aria-current={active ? "step" : undefined}
                 onClick={() => goStep(s.id)}
-                className={`flex flex-col sm:flex-row items-center gap-2 px-1 sm:px-3 py-2.5 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+                className="flex flex-col sm:flex-row items-center gap-2 px-1 sm:px-3 py-2.5 rounded-2xl text-xs font-bold border-2 cursor-pointer"
+                style={
                   active
-                    ? 'bg-ocean/10 border-ocean/40 text-ocean dark:text-cyan'
+                    ? { background: 'var(--pink)', borderColor: 'var(--ink)', color: 'var(--ink)' }
                     : done
-                      ? 'bg-aqua/10 border-aqua/30 text-teal-700 dark:text-aqua'
-                      : 'bg-white dark:bg-navy-card border-slate-200 dark:border-slate-700 text-slate-500'
-                }`}
+                      ? { background: 'var(--pink-soft)', borderColor: 'var(--pink)', color: 'var(--text)' }
+                      : { background: 'var(--surface)', borderColor: 'var(--line)', color: 'var(--text-muted)' }
+                }
               >
-                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${done ? 'bg-aqua text-navy' : active ? 'bg-ocean text-white' : 'bg-slate-200 dark:bg-slate-700'}`}>
+                <span
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold"
+                  style={
+                    done
+                      ? { background: 'var(--pink)', color: 'var(--ink)' }
+                      : active
+                        ? { background: 'var(--ink)', color: 'var(--cream)' }
+                        : { background: 'var(--surface-2)', color: 'var(--text-muted)' }
+                  }
+                >
                   {done ? <Check className="w-3 h-3" /> : s.id + 1}
                 </span>
                 <span className="truncate">{tr(s.title)}</span>
@@ -243,7 +258,7 @@ export function ProfilePage({ onComplete }) {
             )
           })}
         </div>
-        <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+        <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: 'var(--surface-2)' }}>
           <div
             className="h-full rounded-full transition-all duration-300"
             style={{
@@ -255,28 +270,29 @@ export function ProfilePage({ onComplete }) {
       </div>
 
       {/* Form Card */}
-      <div key={step} className="step-card surface-card rounded-3xl p-5 sm:p-8 space-y-6">
+      <div key={step} className="step-card paper-card p-5 sm:p-8 space-y-6">
         {step === 0 && (
           <div className="space-y-5">
-            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <User className="w-5 h-5 text-fire" />
+            <h2 className="font-display text-xl font-extrabold flex items-center gap-2" style={{ color: 'var(--text)' }}>
+              <User className="w-5 h-5" style={{ color: 'var(--pink)' }} />
               {tr("Identity & Profile Picture")}
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label htmlFor="name" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Display Name")} *</label>
+                <label htmlFor="name" className="block text-xs font-bold mb-1" style={{ color: 'var(--text)' }}>{tr("Display Name")} *</label>
                 <input
                   type="text"
                   required id="name" name="name" aria-invalid={invalidField === "name"}
                   value={draft.name}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl border-2 text-sm"
+                  style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
                 />
                 {errorFor("name")}
               </div>
               <div>
-                <label htmlFor="age" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Age")} *</label>
+                <label htmlFor="age" className="block text-xs font-bold mb-1" style={{ color: 'var(--text)' }}>{tr("Age")} *</label>
                 <input
                   type="number"
                   min={15}
@@ -284,7 +300,8 @@ export function ProfilePage({ onComplete }) {
                   required id="age" name="age" aria-invalid={invalidField === "age"}
                   value={draft.age}
                   onChange={(e) => setDraft({ ...draft, age: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl border-2 text-sm"
+                  style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
                 />
                 {errorFor("age")}
               </div>
@@ -293,7 +310,10 @@ export function ProfilePage({ onComplete }) {
             <RoommateDetails draft={draft} setDraft={setDraft} errorFor={errorFor} invalidField={invalidField} />
 
             {draft.age !== '' && Number(draft.age) < 18 && (
-              <div className="rounded-2xl bg-lavender/15 border border-lavender/35 p-4 text-xs text-slate-800 dark:text-slate-100 leading-relaxed">
+              <div
+                className="rounded-2xl border-2 p-4 text-xs leading-relaxed"
+                style={{ background: 'var(--pink-soft)', borderColor: 'var(--pink)', color: 'var(--text)' }}
+              >
                 <strong>{tr("Under-18 Protection Active:")}</strong> {tr("Your account shows guardian- or institution-managed accommodation options and blocks direct contact with unknown adults.")}
               </div>
             )}
@@ -341,35 +361,23 @@ export function ProfilePage({ onComplete }) {
 
         {step === 1 && (
           <div className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-              {tr("College & Personal Introduction")}
+            <h2 className="font-display text-xl font-extrabold" style={{ color: 'var(--text)' }}>
+              {tr("Course & Personal Introduction")}
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="college" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("College / University")} *</label>
-                <select
-                  required id="college" name="college" aria-invalid={invalidField === "college"}
-                  value={draft.college}
-                  onChange={(e) => setDraft({ ...draft, college: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                >
-                  <option value="" disabled>{tr("Select your college")}</option>
-                  {COLLEGES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-                {errorFor("college")}
-              </div>
-              <div>
-                <label htmlFor="course" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Course & Year")} *</label>
-                <input
-                  type="text"
-                  required id="course" name="course" aria-invalid={invalidField === "course"}
-                  value={draft.course}
-                  onChange={(e) => setDraft({ ...draft, course: e.target.value })}
-                  placeholder={tr("e.g. B.Tech CSE · 3rd Year")}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                />
-                {errorFor("course")}
-              </div>
+            <div>
+              <label htmlFor="course" className="block text-xs font-bold mb-1" style={{ color: 'var(--text)' }}>
+                {tr("Course & Year")} * <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({tr("SRM IST Kattankulathur")})</span>
+              </label>
+              <input
+                type="text"
+                required id="course" name="course" aria-invalid={invalidField === "course"}
+                value={draft.course}
+                onChange={(e) => setDraft({ ...draft, course: e.target.value })}
+                placeholder={tr("e.g. B.Tech CSE · 3rd Year")}
+                className="w-full px-4 py-2.5 rounded-xl border-2 text-sm"
+                style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
+              />
+              {errorFor("course")}
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -396,33 +404,40 @@ export function ProfilePage({ onComplete }) {
               {tr("Preferred Area, Budget & Room Type")}
             </h2>
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">{tr("Preferred General Locality")} *</label>
+              <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text)' }}>
+                {tr("Preferred Areas")} * <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({tr("choose one or more")})</span>
+              </label>
               {errorFor('locality')}
-              <div id="locality" tabIndex={-1} role="group" aria-label={tr("Preferred General Locality")} className="flex flex-wrap gap-2">
-                {LOCALITIES.map((loc) => (
-                  <button
-                    key={loc}
-                    aria-pressed={draft.locality === loc}
-                    type="button"
-                    onClick={() => setDraft({ ...draft, locality: loc })}
-                    className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${
-                      draft.locality === loc
-                        ? 'bg-ocean text-white border-ocean shadow-sm'
-                        : 'bg-slate-50 dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    {tr(loc)}
-                  </button>
-                ))}
+              <div id="locality" tabIndex={-1} role="group" aria-label={tr("Preferred Areas")} className="flex flex-wrap gap-2 mt-1.5">
+                {LOCALITIES.map((loc) => {
+                  const selected = draft.localities.includes(loc)
+                  return (
+                    <button
+                      key={loc}
+                      aria-pressed={selected}
+                      type="button"
+                      onClick={() => {
+                        const next = selected
+                          ? draft.localities.filter((l) => l !== loc)
+                          : [...draft.localities, loc]
+                        setDraft({ ...draft, localities: next, locality: next[0] || '' })
+                      }}
+                      className={`chip py-2 px-4 text-sm cursor-pointer ${selected ? 'is-on' : ''}`}
+                    >
+                      {selected && <Check className="w-3.5 h-3.5" />}
+                      {tr(loc)}
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
                 <div className="flex justify-between text-xs font-bold mb-2">
-                  <span className="text-slate-700 dark:text-slate-300">{tr("Min Monthly Budget")}</span>
+                  <span style={{ color: 'var(--text)' }}>{tr("Min Monthly Budget")}</span>
                   {errorFor("budgetMin")}
-                  <span className="text-ocean dark:text-cyan">{formatINR(draft.budgetMin)}</span>
+                  <span style={{ color: 'var(--pink)' }}>{formatINR(draft.budgetMin)}</span>
                 </div>
                 <input
                   type="range"
@@ -439,8 +454,8 @@ export function ProfilePage({ onComplete }) {
               </div>
               <div>
                 <div className="flex justify-between text-xs font-bold mb-2">
-                  <span className="text-slate-700 dark:text-slate-300">{tr("Max Monthly Budget")}</span>
-                  <span className="text-fire">{formatINR(draft.budgetMax)}</span>
+                  <span style={{ color: 'var(--text)' }}>{tr("Max Monthly Budget")}</span>
+                  <span style={{ color: 'var(--pink)' }}>{formatINR(draft.budgetMax)}</span>
                 </div>
                 <input
                   type="range"
@@ -470,17 +485,32 @@ export function ProfilePage({ onComplete }) {
                 {errorFor("moveInDate")}
               </div>
               <div>
-                <label htmlFor="roomType" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Preferred Room Type")} *</label>
-                <select
-                  required id="roomType" name="roomType" aria-invalid={invalidField === "roomType"}
-                  value={draft.roomType}
-                  onChange={(e) => setDraft({ ...draft, roomType: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-navy border border-slate-200 dark:border-slate-700 text-sm"
-                >
-                  <option value="" disabled>{tr("Select a room type")}</option>
-                  {ROOM_TYPES.map((rt) => <option key={rt} value={rt}>{tr(rt)}</option>)}
-                </select>
+                <label className="block text-xs font-bold mb-1" style={{ color: 'var(--text)' }}>
+                  {tr("Preferred Room Types")} * <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({tr("choose one or more")})</span>
+                </label>
                 {errorFor("roomType")}
+                <div id="roomType" tabIndex={-1} role="group" aria-label={tr("Preferred Room Types")} className="flex flex-wrap gap-2 mt-1.5">
+                  {ROOM_TYPES.map((rt) => {
+                    const selected = draft.roomTypes.includes(rt)
+                    return (
+                      <button
+                        key={rt}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          const next = selected
+                            ? draft.roomTypes.filter((item) => item !== rt)
+                            : [...draft.roomTypes, rt]
+                          setDraft({ ...draft, roomTypes: next, roomType: next[0] || '' })
+                        }}
+                        className={`chip py-1.5 px-3 text-xs cursor-pointer ${selected ? 'is-on' : ''}`}
+                      >
+                        {selected && <Check className="w-3.5 h-3.5" />}
+                        {tr(rt)}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           </div>
@@ -504,10 +534,8 @@ export function ProfilePage({ onComplete }) {
                     key={opt.id}
                     type="button"
                     onClick={() => setDraft({ ...draft, lookingFor: opt.id })}
-                    className={`py-3 rounded-2xl text-sm font-bold border transition-all cursor-pointer ${
-                      draft.lookingFor === opt.id
-                        ? 'bg-fire text-white border-fire shadow-md'
-                        : 'bg-slate-50 dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                    className={`py-3 rounded-2xl text-sm font-bold cursor-pointer ${
+                      draft.lookingFor === opt.id ? 'btn-seal' : 'btn-outline'
                     }`}
                   >
                     {tr(opt.label)}
@@ -517,7 +545,7 @@ export function ProfilePage({ onComplete }) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+              <label className="block text-xs font-bold mb-2" style={{ color: 'var(--text)' }}>
                 {tr("Select up to 7 hobbies & interests (")}{draft.interests.length}/7)
               </label>
               <div className="flex flex-wrap gap-2">
@@ -528,13 +556,10 @@ export function ProfilePage({ onComplete }) {
                       key={tag}
                       type="button"
                       onClick={() => toggleInterest(tag)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                        selected
-                          ? 'bg-ocean/12 border-ocean text-ocean dark:bg-cyan/15 dark:border-cyan dark:text-cyan'
-                          : 'bg-white dark:bg-navy border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300'
-                      }`}
+                      className={`chip py-1.5 px-3.5 text-xs cursor-pointer ${selected ? 'is-on' : ''}`}
                     >
-                      {selected ? '✓ ' : ''}{tr(tag)}
+                      {selected && <Check className="w-3.5 h-3.5" />}
+                      {tr(tag)}
                     </button>
                   )
                 })}
@@ -545,12 +570,12 @@ export function ProfilePage({ onComplete }) {
 
         {errorFor('')}
         {/* Navigation Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t" style={{ borderColor: 'var(--line)' }}>
           <button
             type="button"
             disabled={step === 0 || saving || uploadingPhoto}
             onClick={() => goStep(step - 1)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 disabled:opacity-40 cursor-pointer"
+            className="btn-outline px-4 py-2 text-sm cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             {tr("Previous")}
@@ -559,7 +584,7 @@ export function ProfilePage({ onComplete }) {
             {!onComplete && <button
               type="button" disabled={saving || uploadingPhoto}
               onClick={() => handleSave(false)}
-              className="px-4 py-2.5 rounded-xl text-sm font-bold text-ocean dark:text-cyan bg-ocean/10 dark:bg-cyan/10 hover:bg-ocean/20 transition-colors cursor-pointer"
+              className="btn-outline px-4 py-2 text-sm cursor-pointer"
             >
               {tr("Save Changes")}
             </button>}
@@ -567,7 +592,7 @@ export function ProfilePage({ onComplete }) {
               <button
                 type="button"
                 disabled={saving || uploadingPhoto} onClick={() => goStep(step + 1)}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold btn-fire cursor-pointer"
+                className="btn-seal px-5 py-2 text-sm cursor-pointer"
               >
                 {tr("Next")}
                 <ArrowRight className="w-4 h-4" />
@@ -576,7 +601,7 @@ export function ProfilePage({ onComplete }) {
               <button
                 type="button"
                 disabled={saving || uploadingPhoto} onClick={() => handleSave(!onComplete)}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold btn-water cursor-pointer"
+                className="btn-seal px-5 py-2 text-sm cursor-pointer"
               >
                 {tr(saving ? "Saving…" : onComplete ? "Continue" : "Save & Take Quiz")}
                 <ArrowRight size={16} />

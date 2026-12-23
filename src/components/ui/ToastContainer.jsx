@@ -22,10 +22,10 @@ export function ToastContainer() {
                 : Info
           const iconColor =
             toast.variant === 'success'
-              ? 'text-aqua'
+              ? 'var(--pink)'
               : toast.variant === 'warning'
-                ? 'text-fire'
-                : 'text-cyan'
+                ? 'var(--yellow)'
+                : 'var(--cream)'
           return (
             <motion.div
               key={toast.id}
@@ -33,9 +33,15 @@ export function ToastContainer() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.95 }}
               transition={{ duration: 0.2 }}
-              className="pointer-events-auto flex items-start gap-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-navy px-4 py-3 shadow-xl border border-white/10 dark:border-slate-200"
+              className="pointer-events-auto flex items-start gap-3 rounded-2xl px-4 py-3 border-2"
+              style={{
+                background: 'var(--ink)',
+                color: 'var(--cream)',
+                borderColor: 'var(--cream)',
+                boxShadow: '0 4px 0 rgba(0, 0, 0, 0.5)',
+              }}
             >
-              <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${iconColor}`} />
+              <Icon className="w-5 h-5 shrink-0 mt-0.5" style={{ color: iconColor }} />
               <p className="text-sm font-medium flex-1 leading-snug">{tr(toast.message)}</p>
               <button
                 type="button"

@@ -4,13 +4,14 @@ import { useState } from 'react'
 import { AnimatePresence, motion, useMotionValue, useTransform, useReducedMotion } from 'framer-motion'
 import { X, Bookmark, Undo2, Heart, MapPin, ArrowUpRight, MessageCircle, Check, ArrowRight, Repeat2 } from 'lucide-react'
 import { Avatar } from '../ui/Avatar'
+import { StickerStrip } from '../ui/StickerStrip'
 import { useApp } from '../../context/AppContext'
 import { formatINR } from '../../services/format'
 import { getOptionLabel } from '../../data/quizQuestions'
 
 const status = {roommate:'Has a room',room:'Needs a room',both:'Flexible'}
 
-function SwipeCard({item,open,onSwipe}) {
+function SwipeCard({item,currentUser,open,onSwipe}) {
   const { tr } = useLanguage()
   const {profile:p,compatibility:c}=item
   const x=useMotionValue(0)
@@ -20,11 +21,20 @@ function SwipeCard({item,open,onSwipe}) {
   const reduced=useReducedMotion()
   const shared=c.secondaryBreakdown.filter(q=>q.isMatch).length
   const bars=[['Daily habits',c.percentage],['Other preferences',Math.round(100*shared/c.secondaryBreakdown.length)]]
+  const stickerItems = Object.entries(p.lifestyle || {})
+    .filter(([, val]) => Boolean(val))
+    .map(([questionId, value]) => ({
+      questionId,
+      value,
+      label: tr(getOptionLabel(questionId, value)),
+      shared: Boolean(currentUser?.lifestyle?.[questionId] && currentUser.lifestyle[questionId] === value),
+    }))
   return <motion.article className="swipe-card" drag="x" dragConstraints={{left:0,right:0}} dragElastic={.85}
     style={{x,rotate:reduced?0:rotate,touchAction:'pan-y'}}
     onDragEnd={(_,info)=>{if(Math.abs(info.offset.x)>82)onSwipe(info.offset.x>0)}}>
     <div className="portrait">
-      <span>{tr(status[p.lookingFor])}</span><b>{c.percentage}{tr("% match")}</b>
+      <span className="sticker-badge" style={{ '--tilt': '-2deg', background: 'var(--cream)', color: 'var(--ink)' }}>{tr(status[p.lookingFor])}</span>
+      <span className="score-badge" style={{ position: 'absolute', top: 12, right: 14, left: 'auto', '--tilt': '4deg' }}>{c.percentage}%</span>
       <Avatar profile={p} size={94} showRing={false}/>
       <motion.em style={{opacity:left}}>{tr("Skip")}</motion.em>
       <motion.em style={{opacity:right}}>{tr("Save")}</motion.em>
@@ -32,7 +42,7 @@ function SwipeCard({item,open,onSwipe}) {
     <div className="match-copy">
       <button className="match-title" onClick={()=>open(p)}>{p.name}, {p.age}<ArrowUpRight size={22}/></button>
       <div className="place"><MapPin size={15}/>{tr(p.locality)} · {formatINR(p.budgetMin)}–{formatINR(p.budgetMax)}</div>
-      <div className="habits">{['sleep','cleanliness','noise'].map(k=><span key={k}>{tr(getOptionLabel(k,p.lifestyle[k]))}</span>)}</div>
+      <div className="my-3"><StickerStrip items={stickerItems} max={5} /></div>
       <p>{profileBio(p, tr)}</p>
       {bars.map(([label,pct])=><div className="stat" key={label}><span>{tr(label)}</span><div><motion.b initial={{width:0}} animate={{width:pct+'%'}} transition={{duration:.48}}/></div><strong>{pct}%</strong></div>)}
       <button className="more-about" onClick={()=>open(p)}>{tr("View profile & match details")} <ArrowRight size={16}/></button>
@@ -76,7 +86,7 @@ export function MatchDeck({matches,open}){
       <AnimatePresence mode="wait" initial={false} custom={direction}>
         {p?<motion.div key={p.id} custom={direction} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit="out"
           variants={{out:d=>({x:reduced?0:d*85,opacity:0,rotate:reduced?0:d*4})}} transition={{duration:.16}}>
-          <SwipeCard item={top} open={open} onSwipe={move}/>
+          <SwipeCard item={top} currentUser={currentUser} open={open} onSwipe={move}/>
           <div className="deck-tools">
             <button title={tr("Skip")} aria-label={tr("Skip profile")} onClick={()=>move(false)}><X/></button>
             <button disabled={restricted||req?.status==='declined'} onClick={()=>req?navigate('messages',{thread:p.id}):sendMatchRequest(p.id)}>

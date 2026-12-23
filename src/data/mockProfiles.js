@@ -43,6 +43,8 @@ export const INITIAL_PROFILES = [
       ac: 'night-ac',
       groceries: 'shared',
       chores: 'scheduled',
+      smokeFree: 'home',
+      alcoholFree: 'events',
     },
     importance: {
       sleep: 'important',
@@ -99,6 +101,8 @@ export const INITIAL_PROFILES = [
       ac: 'night-ac',
       groceries: 'shared',     // match (+20)
       chores: 'scheduled',
+      smokeFree: 'home',
+      alcoholFree: 'home',
     },
     importance: {
       sleep: 'important',
@@ -152,6 +156,8 @@ export const INITIAL_PROFILES = [
       ac: 'always-cool',
       groceries: 'shared',     // match (+20)
       chores: 'as-needed',
+      smokeFree: 'balcony',
+      alcoholFree: 'discuss',
     },
     importance: {
       sleep: 'flexible',
@@ -204,6 +210,8 @@ export const INITIAL_PROFILES = [
       ac: 'night-ac',
       groceries: 'shared',
       chores: 'scheduled',
+      smokeFree: 'home',
+      alcoholFree: 'home',
     },
     importance: {
       sleep: 'important',
@@ -256,6 +264,8 @@ export const INITIAL_PROFILES = [
       ac: 'night-ac',
       groceries: 'separate',
       chores: 'scheduled',
+      smokeFree: 'home',
+      alcoholFree: 'events',
     },
     importance: {
       sleep: 'must-have',
@@ -308,6 +318,8 @@ export const INITIAL_PROFILES = [
       ac: 'always-cool',
       groceries: 'shared',
       chores: 'maid',
+      smokeFree: 'discuss',
+      alcoholFree: 'discuss',
     },
     importance: {
       sleep: 'flexible',
@@ -361,6 +373,8 @@ export const INITIAL_PROFILES = [
       ac: 'night-ac',
       groceries: 'basics-only',
       chores: 'scheduled',
+      smokeFree: 'home',
+      alcoholFree: 'home',
     },
     importance: {
       sleep: 'important',
@@ -412,6 +426,8 @@ export const INITIAL_PROFILES = [
       ac: 'fan-only',
       groceries: 'basics-only',
       chores: 'scheduled',
+      smokeFree: 'home',
+      alcoholFree: 'home',
     },
     importance: {
       sleep: 'important',
@@ -463,6 +479,8 @@ export const INITIAL_PROFILES = [
       ac: 'fan-only',
       groceries: 'shared',
       chores: 'as-needed',
+      smokeFree: 'balcony',
+      alcoholFree: 'events',
     },
     importance: {
       sleep: 'flexible',
@@ -515,6 +533,8 @@ export const INITIAL_PROFILES = [
       ac: 'always-cool',
       groceries: 'shared',
       chores: 'maid',
+      smokeFree: 'home',
+      alcoholFree: 'events',
     },
     importance: {
       sleep: 'flexible',
@@ -566,6 +586,8 @@ export const INITIAL_PROFILES = [
       ac: 'fan-only',
       groceries: 'separate',
       chores: 'as-needed',
+      smokeFree: 'balcony',
+      alcoholFree: 'discuss',
     },
     importance: {
       sleep: 'important',
@@ -617,6 +639,8 @@ export const INITIAL_PROFILES = [
       ac: 'night-ac',
       groceries: 'basics-only',
       chores: 'maid',
+      smokeFree: 'home',
+      alcoholFree: 'events',
     },
     importance: {
       sleep: 'important',
@@ -668,6 +692,8 @@ export const INITIAL_PROFILES = [
       ac: 'fan-only',
       groceries: 'separate',
       chores: 'scheduled',
+      smokeFree: 'home',
+      alcoholFree: 'home',
     },
     importance: {
       sleep: 'important',
@@ -719,6 +745,8 @@ export const INITIAL_PROFILES = [
       ac: 'night-ac',
       groceries: 'shared',
       chores: 'as-needed',
+      smokeFree: 'home',
+      alcoholFree: 'events',
     },
     importance: {
       sleep: 'flexible',
