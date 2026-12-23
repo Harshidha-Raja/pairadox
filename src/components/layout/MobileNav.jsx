@@ -12,7 +12,6 @@ import {
   LogOut,
   Menu,
   MessageSquare,
-  RotateCcw,
   Settings,
   Sparkles,
   User,
@@ -22,8 +21,6 @@ import {
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { getFriendlyAuthError } from '../../lib/authHelpers'
-import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
-import { Avatar } from '../ui/Avatar'
 
 export function MobileNav() {
   const { tr } = useLanguage()
@@ -33,10 +30,6 @@ export function MobileNav() {
     showToast,
     unreadMessagesCount,
     incomingRequestsCount,
-    profiles,
-    currentUser,
-    switchDemoAccount,
-    resetDemo,
   } = useApp()
   const { user, signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -53,7 +46,6 @@ export function MobileNav() {
   }
 
   const badge = unreadMessagesCount + incomingRequestsCount
-  const demoAccounts = profiles.filter((p) => DEMO_ACCOUNT_IDS.includes(p.id))
 
   const tabs = [
     { id: 'landing', label: 'Home', icon: Home },
@@ -191,45 +183,6 @@ export function MobileNav() {
                     </button>
                   )
                 })}
-              </div>
-
-              <div className="pt-3 border-t" style={{ borderColor: 'var(--line)' }}>
-                <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>
-                  {tr("Switch Demo Account")}
-                </p>
-                <div className="grid grid-cols-2 gap-2 mb-3">
-                  {demoAccounts.map((acc) => (
-                    <button
-                      key={acc.id}
-                      type="button"
-                      onClick={() => {
-                        switchDemoAccount(acc.id)
-                        setMenuOpen(false)
-                      }}
-                      className="flex items-center gap-2 p-2 rounded-xl text-xs font-semibold border-2 cursor-pointer"
-                      style={
-                        acc.id === currentUser?.id
-                          ? { borderColor: 'var(--pink)', background: 'var(--pink-soft)', color: 'var(--pink)' }
-                          : { borderColor: 'var(--line)', color: 'var(--text-muted)' }
-                      }
-                    >
-                      <Avatar profile={acc} size={24} showRing={false} />
-                      <span className="truncate">{acc.name.split(' ')[0]}</span>
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetDemo()
-                    setMenuOpen(false)
-                  }}
-                  className="btn-outline w-full py-2.5 text-sm cursor-pointer"
-                  style={{ color: 'var(--pink-deep)', borderColor: 'var(--pink-deep)' }}
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  {tr("Reset Demo Data")}
-                </button>
               </div>
             </motion.div>
           </div>

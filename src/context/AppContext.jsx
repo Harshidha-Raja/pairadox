@@ -1,18 +1,10 @@
 import { useAuth } from './AuthContext'
-import { getDetails, profileIssue } from '../lib/profileDetails'
+import { getDetails } from '../lib/profileDetails'
 import { stickersToQuizState } from '../lib/stickerSync'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { INITIAL_PROFILES } from '../data/mockProfiles'
 import { INITIAL_ROOMS, LEGACY_ROOM_IDS } from '../data/mockRooms'
-import {
-  INITIAL_LIVING_DATA,
-  INITIAL_MESSAGES,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_REPORTS,
-  INITIAL_REQUESTS,
-} from '../data/mockSocial'
+import { INITIAL_LIVING_DATA, INITIAL_REPORTS } from '../data/mockSocial'
 import { simulateReplyText } from '../services/api'
-import { calculateCompatibility } from '../services/compatibility'
 import {
   clearPersistedState,
   loadPersistedState,
@@ -20,6 +12,38 @@ import {
   savePersistedState,
   saveThemePreference,
 } from '../services/storage'
+
+const GUEST_USER = {
+  id: 'guest',
+  name: 'Student',
+  college: 'SRM Institute of Science and Technology (KTR)',
+  course: 'SRM KTR',
+  locality: '',
+  localities: [],
+  roomType: '',
+  roomTypes: [],
+  budgetMin: undefined,
+  budgetMax: undefined,
+  moveInDate: '',
+  bio: '',
+  interests: [],
+  languages: [],
+  lifestyle: {},
+  importance: {},
+  isMinor: false,
+  guardianManaged: false,
+  avatar: {
+    bg: '#FFE0EB',
+    ring: '#ff3b6b',
+    skin: '#D49A6A',
+    hair: '#1E293B',
+    hairStyle: 'short-wave',
+    shirt: '#ff3b6b',
+    accessory: 'none',
+  },
+}
+
+const isLegacyDemoId = (id) => typeof id === 'string' && id.startsWith('u-')
 
 const AppContext = createContext(null)
 
@@ -59,22 +83,19 @@ function makePairKey(idA, idB) {
 
 function buildSeedState() {
   return {
-    isAuthenticated: true,
-    activeUserId: 'u-aarav',
-    profiles: INITIAL_PROFILES,
+    isAuthenticated: false,
+    activeUserId: null,
+    profiles: [],
     rooms: INITIAL_ROOMS,
     roomFeedback: {},
-    requests: INITIAL_REQUESTS,
-    messages: INITIAL_MESSAGES,
-    notifications: INITIAL_NOTIFICATIONS,
-    savedProfileIds: ['u-meera', 'u-rohan'],
+    requests: [],
+    messages: [],
+    notifications: [],
+    savedProfileIds: [],
     savedRoomIds: [],
-    recentlyViewedIds: ['u-rohan', 'u-devansh', 'u-meera'],
-    savedSearches: [
-      { id: 'ss-1', query: 'Quiet roommate near SRM under ₹7500', createdAt: '2026-12-20T12:00:00Z' },
-      { id: 'ss-2', query: 'Twin sharing Potheri AC wifi', createdAt: '2026-12-21T10:15:00Z' },
-    ],
-    compareIds: ['u-rohan', 'u-devansh'],
+    recentlyViewedIds: [],
+    savedSearches: [],
+    compareIds: [],
     blockedUserIds: [],
     living: INITIAL_LIVING_DATA,
     reports: INITIAL_REPORTS,
@@ -102,27 +123,8 @@ export function AppProvider({ children }) {
 
   const [state, setState] = useState(() => {
     const persisted = loadPersistedState()
-    if (persisted && persisted.profiles?.length) {
-      // Upgrade only the original demo profiles. An explicit opt-out stays empty.
-      const profiles = persisted.profiles.map(profile => {
-        const seed = INITIAL_PROFILES.find(item => item.id === profile.id)
-        if (!seed) return profile
-        const nextLifestyle = {
-          ...(profile.lifestyle || {}),
-          ...(!('smokeFree' in (profile.lifestyle || {})) && seed.lifestyle?.smokeFree
-            ? { smokeFree: seed.lifestyle.smokeFree }
-            : {}),
-          ...(!('alcoholFree' in (profile.lifestyle || {})) && seed.lifestyle?.alcoholFree
-            ? { alcoholFree: seed.lifestyle.alcoholFree }
-            : {}),
-        }
-        return {
-          ...profile,
-          ...('gender' in profile ? {} : { gender: seed.gender }),
-          lifestyle: nextLifestyle,
-        }
-      })
-      // Replace legacy seeded demo rooms while preserving user edits and custom listings.
+    if (persisted) {
+      // Strip all legacy demo profiles and references from previously cached local state.
       const savedRooms = Array.isArray(persisted.rooms) ? persisted.rooms : []
       const hasLegacyRooms = savedRooms.some(room => LEGACY_ROOM_IDS.includes(room.id))
       const rooms = (hasLegacyRooms || !savedRooms.length
@@ -144,10 +146,28 @@ export function AppProvider({ children }) {
           ...('googleMapsUrl' in room ? {} : { googleMapsUrl: seed.googleMapsUrl }),
         }
       })
-      const savedRoomIds = Array.isArray(persisted.savedRoomIds)
-        ? persisted.savedRoomIds.filter(id => !LEGACY_ROOM_IDS.includes(id))
+      const cleanIds = (list) => (Array.isArray(list) ? list.filter((id) => !isLegacyDemoId(id)) : [])
+      const requests = Array.isArray(persisted.requests)
+        ? persisted.requests.filter((r) => !isLegacyDemoId(r.fromId) && !isLegacyDemoId(r.toId))
         : []
-      return { ...buildSeedState(), ...persisted, profiles, rooms, savedRoomIds }
+      const messages = Array.isArray(persisted.messages)
+        ? persisted.messages.filter((m) => !isLegacyDemoId(m.senderId))
+        : []
+      return {
+        ...buildSeedState(),
+        ...persisted,
+        profiles: [],
+        rooms,
+        requests,
+        messages,
+        savedProfileIds: cleanIds(persisted.savedProfileIds),
+        recentlyViewedIds: cleanIds(persisted.recentlyViewedIds),
+        compareIds: cleanIds(persisted.compareIds),
+        blockedUserIds: cleanIds(persisted.blockedUserIds),
+        savedRoomIds: Array.isArray(persisted.savedRoomIds)
+          ? persisted.savedRoomIds.filter(id => !LEGACY_ROOM_IDS.includes(id))
+          : [],
+      }
     }
     return buildSeedState()
   })
@@ -232,31 +252,30 @@ export function AppProvider({ children }) {
 
   const { user, profile } = useAuth()
   const currentUser = useMemo(() => {
-    const base = state.profiles.find(p => p.id === state.activeUserId) || state.profiles[0]
+    if (!user) return GUEST_USER
     const saved = getDetails(user)
-    if (profileIssue(saved)) return base
-    const isMinor = saved.age < 18
+    const isMinor = Number.isInteger(saved.age) && saved.age < 18
     const color = saved.avatarColor
     return {
-      ...base, ...saved, isMinor, guardianManaged: isMinor,
-      gender: saved.gender === 'private' ? null : saved.gender,
-      avatar: color ? { ...base.avatar, ring: color, shirt: color } : base.avatar,
-      photos: profile?.photos || [], photoUrl: profile?.avatar_url || '',
-      lookingFor: base.searchIntent || saved.lookingFor,
+      ...GUEST_USER,
+      ...saved,
+      id: user.id,
+      name: profile?.display_name || saved.name || user.email?.split('@')[0] || 'Student',
+      bio: profile?.note || saved.bio || '',
+      isMinor,
+      guardianManaged: isMinor,
+      gender: saved.gender === 'private' ? null : (profile?.gender || saved.gender || null),
+      languages: Array.isArray(profile?.languages) && profile.languages.length ? profile.languages : (saved.languages || []),
+      avatar: color ? { ...GUEST_USER.avatar, ring: color, shirt: color } : GUEST_USER.avatar,
+      photos: profile?.photos || [],
+      photoUrl: profile?.avatar_url || '',
+      lookingFor: saved.lookingFor || '',
       ...stickersToQuizState(profile?.stickers),
     }
-  }, [state.profiles, state.activeUserId, user, profile])
+  }, [user, profile])
 
-  const otherProfiles = useMemo(
-    () =>
-      state.profiles
-        .filter((p) => p.id !== state.activeUserId && !state.blockedUserIds.includes(p.id))
-        .map((profile) => ({
-          profile,
-          compatibility: calculateCompatibility(currentUser, profile),
-        })),
-    [state.profiles, state.activeUserId, state.blockedUserIds, currentUser]
-  )
+  // Demo profiles are fully removed; pages load real students directly from Supabase.
+  const otherProfiles = useMemo(() => [], [])
 
   const unreadNotificationsCount = useMemo(
     () => state.notifications.filter((n) => !n.read).length,
@@ -322,10 +341,14 @@ export function AppProvider({ children }) {
         email && p.name.toLowerCase().includes(email.split('@')[0].toLowerCase())
       )
       const chosen = match || state.profiles[0]
+      if (!chosen) {
+        navigate('auth')
+        return
+      }
       setState(prev=>({...prev,isAuthenticated:true,activeUserId:chosen.id,profiles:pendingIntent?
         prev.profiles.map(p=>p.id===chosen.id?{...p,lookingFor:pendingIntent,searchIntent:pendingIntent}:p):prev.profiles}))
       setPendingIntent(null)
-      showToast(`Welcome back, ${chosen.name}! (Demo session)`, 'success')
+      showToast(`Welcome back, ${chosen.name}!`, 'success')
       navigate('dashboard')
     },
     [state.profiles, showToast, navigate, pendingIntent]

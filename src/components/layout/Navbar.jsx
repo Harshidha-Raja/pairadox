@@ -10,7 +10,6 @@ import { checkIsAdmin } from '../../lib/listings'
 import { getFriendlyAuthError } from '../../lib/authHelpers'
 import { Avatar } from '../ui/Avatar'
 import { MusicButton } from './BackgroundMusic'
-import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
 
 const links = [
   ['landing','Home'],
@@ -34,7 +33,7 @@ const menu = [
 
 export function Navbar() {
   const { tr } = useLanguage()
-  const {route,navigate,theme,toggleTheme,currentUser,profiles,switchDemoAccount,showToast,
+  const {route,navigate,theme,toggleTheme,currentUser,showToast,
     unreadMessagesCount,incomingRequestsCount,unreadNotificationsCount,setNotifOpen} = useApp()
   const { user, displayName, avatarUrl, signOut } = useAuth()
   const [open,setOpen] = useState(false)
@@ -131,9 +130,6 @@ export function Navbar() {
             {user
               ? <button onClick={handleLogout}><LogOut size={17}/>{tr("Log out")}</button>
               : <button onClick={()=>go('auth')}><LogIn size={17}/>{tr("Login or sign up")}</button>}
-            <label>{tr("Demo profile")}<select value={currentUser.id} onChange={e=>{switchDemoAccount(e.target.value);setOpen(false);navigate('dashboard')}}>
-              {profiles.filter(p=>DEMO_ACCOUNT_IDS.includes(p.id)||p.id===currentUser.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-            </select></label>
           </motion.div>}</AnimatePresence>
         </div>
       </div>

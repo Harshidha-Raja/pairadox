@@ -3,6 +3,7 @@ import { Bookmark, Building2, Clock, Search, Trash2, Users } from 'lucide-react'
 import { useLanguage } from '../i18n/useLanguage'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
+import { useLiveStudents } from '../hooks/useLiveStudents'
 import { resolveRoomPhoto } from '../assets/rooms'
 import { formatRelativeTime } from '../services/format'
 import { fetchListings, fetchSavedListingIds, toggleSavedListing, getFriendlyListingError } from '../lib/listings'
@@ -15,7 +16,6 @@ export function SavedPage() {
   const { user } = useAuth()
   const userId = user?.id ?? null
   const {
-    otherProfiles,
     recentlyViewedIds,
     savedProfileIds,
     savedSearches,
@@ -24,6 +24,15 @@ export function SavedPage() {
     navigate,
     showToast,
   } = useApp()
+
+  const {
+    viewerProfile,
+    studentItems,
+    contactsByUser,
+    sendingTo,
+    getConnectionWith,
+    handleConnect,
+  } = useLiveStudents({ showToast })
 
   const [tab, setTab] = useState('roommates')
   const [selectedProfile, setSelectedProfile] = useState(null)
@@ -65,9 +74,9 @@ export function SavedPage() {
     showToast('Removed from saved listings.', 'info')
   }
 
-  const savedProfiles = otherProfiles.filter((o) => savedProfileIds.includes(o.profile.id))
+  const savedProfiles = studentItems.filter((o) => savedProfileIds.includes(o.profile.id))
   const recentProfiles = recentlyViewedIds
-    .map((id) => otherProfiles.find((o) => o.profile.id === id))
+    .map((id) => studentItems.find((o) => o.profile.id === id))
     .filter(Boolean)
 
   return (
@@ -117,6 +126,11 @@ export function SavedPage() {
                   recordProfileView(p.id)
                   setSelectedProfile(p)
                 }}
+                viewerOverride={viewerProfile}
+                connectionOverride={getConnectionWith(profile.id)}
+                onConnectOverride={handleConnect}
+                showCompare={false}
+                sending={sendingTo === profile.id}
               />
             ))}
           </div>
@@ -236,7 +250,14 @@ export function SavedPage() {
         </div>
       )}
 
-      <ProfileDetailModal profile={selectedProfile} onClose={() => setSelectedProfile(null)} />
+      <ProfileDetailModal
+        profile={selectedProfile}
+        onClose={() => setSelectedProfile(null)}
+        viewerOverride={viewerProfile}
+        connectionOverride={selectedProfile ? getConnectionWith(selectedProfile.id) : null}
+        onConnectOverride={handleConnect}
+        unlockedPhone={selectedProfile ? contactsByUser[selectedProfile.id] || null : null}
+      />
     </div>
   )
 }

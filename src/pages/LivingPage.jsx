@@ -14,6 +14,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { useLiveStudents } from '../hooks/useLiveStudents'
 import { calculateGroupCompatibility } from '../services/compatibility'
 import { formatINR } from '../services/format'
 
@@ -28,12 +29,13 @@ const TABS = [
 
 export function LivingPage() {
   const { tr } = useLanguage()
-  const { living, updateLiving, currentUser, otherProfiles, showToast } = useApp()
+  const { living, updateLiving, showToast } = useApp()
+  const { viewerProfile: currentUser, studentItems: otherProfiles } = useLiveStudents({ showToast })
   const [tab, setTab] = useState('agreement')
   const [newClause, setNewClause] = useState('')
   const [newRule, setNewRule] = useState('')
-  const [newExpense, setNewExpense] = useState({ title: '', amount: '', paidBy: 'Aarav' })
-  const [candidateId, setCandidateId] = useState(otherProfiles[0]?.profile?.id || '')
+  const [newExpense, setNewExpense] = useState({ title: '', amount: '', paidBy: currentUser?.name?.split(' ')[0] || 'You' })
+  const [candidateId, setCandidateId] = useState('')
 
   const members = useMemo(() => living.choreMembers || ['Aarav', 'Kabir', 'Meera'], [living.choreMembers])
 
@@ -117,17 +119,11 @@ export function LivingPage() {
     setNewRule('')
   }
 
-  // Group Matching evaluation: Current user + Kabir + Meera + selected candidate
-  const existingGroup = useMemo(() => {
-    const base = [currentUser]
-    ;['u-kabir', 'u-meera'].forEach((id) => {
-      const found = otherProfiles.find((p) => p.profile.id === id)?.profile
-      if (found) base.push(found)
-    })
-    return base.filter(Boolean)
-  }, [currentUser, otherProfiles])
+  // Group Matching evaluation: current user + selected live student candidate
+  const existingGroup = useMemo(() => [currentUser].filter(Boolean), [currentUser])
 
-  const candidateProfile = otherProfiles.find((p) => p.profile.id === candidateId)?.profile
+  const activeCandidateId = candidateId || otherProfiles[0]?.profile?.id || ''
+  const candidateProfile = otherProfiles.find((p) => p.profile.id === activeCandidateId)?.profile
   const groupResult = useMemo(() => {
     const full = candidateProfile && !existingGroup.some((m) => m.id === candidateProfile.id)
       ? [...existingGroup, candidateProfile]
@@ -533,18 +529,23 @@ export function LivingPage() {
             </div>
             <div className="flex items-center gap-3">
               <select
-                value={candidateId}
+                value={activeCandidateId}
                 onChange={(e) => setCandidateId(e.target.value)}
+                disabled={otherProfiles.length === 0}
                 className="px-3.5 py-2.5 rounded-xl border-2 text-xs font-bold"
                 style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text)' }}
               >
-                {otherProfiles
-                  .filter((p) => !existingGroup.some((m) => m.id === p.profile.id))
-                  .map(({ profile }) => (
-                    <option key={profile.id} value={profile.id}>
-                      {tr("Add candidate:")} {profile.name}
-                    </option>
-                  ))}
+                {otherProfiles.length === 0 ? (
+                  <option value="">{tr("No other students yet")}</option>
+                ) : (
+                  otherProfiles
+                    .filter((p) => !existingGroup.some((m) => m.id === p.profile.id))
+                    .map(({ profile }) => (
+                      <option key={profile.id} value={profile.id}>
+                        {tr("Add candidate:")} {profile.name}
+                      </option>
+                    ))
+                )}
               </select>
               <span className="score-badge shrink-0">{groupResult.averageScore}%</span>
             </div>

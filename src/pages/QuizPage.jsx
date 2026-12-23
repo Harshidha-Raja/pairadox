@@ -86,6 +86,11 @@ function StickerRow({ question, number, answer, importance, mustHaveCount, onPri
           tabIndex={0}
           aria-pressed={picked}
           className={'sticker-option-card' + (picked || isFreeDragging ? ' slot-peeled' : '')}
+          onClick={e => {
+            // Allow tapping the label/card area directly on mobile & desktop without interfering with peel canvas.
+            if (e.target.closest('.sf-peel-host')) return
+            onPick(id, option, e.currentTarget.querySelector('.sticker-art'))
+          }}
           onKeyDown={e => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault()
@@ -358,9 +363,10 @@ function QuizBoard({ initialProfile, onComplete }) {
 
   // Full-viewport unclipped drag handoff after a full peel-off (~78%):
   // Unfolds smoothly from curled side -> front-facing with a gentle spin settle (just like dovvstudio.com).
-  function startFreeDrag({ id, option, art, rect, clientX, clientY, direction }) {
+  function startFreeDrag({ id, option, art, rect, clientX, clientY, direction, pointerId = null }) {
     pause()
     let lastX = clientX
+    let lastPos = { x: clientX, y: clientY }
     const spinStart = (direction?.x ?? 1) >= 0 ? -24 : 24
     const dragInfo = {
       id,
@@ -379,23 +385,24 @@ function QuizBoard({ initialProfile, onComplete }) {
     freeDragRef.current = dragInfo
     setFreeDrag(dragInfo)
 
-    const onMove = (e) => {
+    const updateDragPos = (px, py) => {
       const current = freeDragRef.current
       if (!current) return
-      const vx = e.clientX - lastX
-      lastX = e.clientX
+      const vx = px - lastX
+      lastX = px
+      lastPos = { x: px, y: py }
       const doorRect = door.current?.getBoundingClientRect()
       const overFridge = Boolean(
         doorRect &&
-        e.clientX >= doorRect.left - 36 &&
-        e.clientX <= doorRect.right + 36 &&
-        e.clientY >= doorRect.top - 36 &&
-        e.clientY <= doorRect.bottom + 36
+        px >= doorRect.left - 36 &&
+        px <= doorRect.right + 36 &&
+        py >= doorRect.top - 36 &&
+        py <= doorRect.bottom + 36
       )
       const next = {
         ...current,
-        x: e.clientX,
-        y: e.clientY,
+        x: px,
+        y: py,
         tilt: Math.max(-16, Math.min(16, vx * 1.15)),
         overFridge,
       }
@@ -403,28 +410,40 @@ function QuizBoard({ initialProfile, onComplete }) {
       setFreeDrag(next)
     }
 
-    const onUp = (e) => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onUp)
+    const cleanupDrag = () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('touchcancel', onTouchEnd)
+    }
+
+    const finishDrag = (px, py) => {
+      cleanupDrag()
       const current = freeDragRef.current
       freeDragRef.current = null
       setFreeDrag(null)
       if (!current) return
 
+      const x = Number.isFinite(px) ? px : lastPos.x
+      const y = Number.isFinite(py) ? py : lastPos.y
       const doorRect = door.current?.getBoundingClientRect()
       const droppedOnFridge = Boolean(
         doorRect &&
-        e.clientX >= doorRect.left - 48 &&
-        e.clientX <= doorRect.right + 48 &&
-        e.clientY >= doorRect.top - 48 &&
-        e.clientY <= doorRect.bottom + 48
+        x >= doorRect.left - 48 &&
+        x <= doorRect.right + 48 &&
+        y >= doorRect.top - 48 &&
+        y <= doorRect.bottom + 48
       )
-      // Once fully peeled off, dropping on/near the fridge OR right of the slot sticks it!
-      if (droppedOnFridge || e.clientX > rect.right + 40) {
+      // On desktop the fridge sits to the right; on mobile it sits above the sticker book.
+      const draggedTowardFridge = window.innerWidth <= 790
+        ? y < rect.top - 24
+        : x > rect.right + 40
+      if (droppedOnFridge || draggedTowardFridge) {
         const dropRect = {
-          left: e.clientX - current.width / 2,
-          top: e.clientY - current.height / 2,
+          left: x - current.width / 2,
+          top: y - current.height / 2,
           width: current.width,
           height: current.height,
         }
@@ -432,9 +451,33 @@ function QuizBoard({ initialProfile, onComplete }) {
       }
     }
 
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onUp)
+    const onPointerMove = (e) => {
+      if (pointerId !== null && e.pointerId !== pointerId) return
+      updateDragPos(e.clientX, e.clientY)
+    }
+
+    const onTouchMove = (e) => {
+      if (!e.touches?.length) return
+      e.preventDefault()
+      updateDragPos(e.touches[0].clientX, e.touches[0].clientY)
+    }
+
+    const onPointerUp = (e) => {
+      if (pointerId !== null && e.pointerId !== pointerId) return
+      finishDrag(e.clientX, e.clientY)
+    }
+
+    const onTouchEnd = (e) => {
+      const t = e.changedTouches?.[0]
+      finishDrag(t?.clientX, t?.clientY)
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('touchend', onTouchEnd)
+    window.addEventListener('touchcancel', onTouchEnd)
   }
 
   // Run incoming (board → fridge) and/or returning (fridge → board) peel flights!

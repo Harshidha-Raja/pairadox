@@ -254,7 +254,7 @@ export function MatchesPage() {
             {tr("No other student profiles yet")}
           </h2>
           <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--text-muted)' }}>
-            {tr("Create 2 or 3 real SRM student accounts (or add demo profiles in Supabase) with different stickers to see ranked matches here.")}
+            {tr("As soon as more SRM students sign up and add their lifestyle stickers, they will appear right here.")}
           </p>
         </div>
       ) : (

@@ -85,6 +85,11 @@
   box-shadow:0 5px 0 var(--shadow);
   padding:clamp(18px,2.4vw,36px);
   container-type:size;
+  position:relative;
+}
+.sticker-book:has(.is-peeling) {
+  overflow:visible;
+  z-index:20;
 }
 .dark .sticker-book {background:#1c171a}
 .book-title,.sticker-heading,.book-end {justify-content:space-between}
@@ -517,6 +522,7 @@
   position: fixed;
   z-index: 9999;
   pointer-events: none;
+  touch-action: none;
   filter: drop-shadow(6px 18px 16px rgba(18, 6, 12, 0.42));
   transition: transform 0.05s linear, filter 0.16s ease;
   will-change: left, top, transform;
@@ -560,6 +566,10 @@
   position: relative;
   border-radius: 12px;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   animation: sticker-entry .34s cubic-bezier(.25,1.45,.5,1) backwards;
 }
 .sticker-option-card:nth-child(2) { animation-delay: .045s; }
@@ -666,9 +676,9 @@
   color: var(--pink-deep);
 }
 
-/* Desktop-only hand-drawn peel hint doodle (hidden on touch/mobile) */
+/* Hand-drawn peel hint doodle (shown on both desktop and mobile) */
 .peel-doodle {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--tone);
@@ -680,8 +690,17 @@
   transform: rotate(-3deg);
   display: inline-block;
 }
-@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+@media (max-width: 790px) {
   .peel-doodle {
-    display: inline-flex;
+    margin: 0 0 2px;
+    gap: 4px;
+  }
+  .peel-doodle .hand-note {
+    font-size: 15px;
+    line-height: 1.05;
+  }
+  .peel-doodle svg {
+    width: 26px;
+    height: 15px;
   }
 }
