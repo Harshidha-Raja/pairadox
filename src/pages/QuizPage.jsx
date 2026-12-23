@@ -654,7 +654,7 @@ function QuizBoard({ initialProfile, onComplete }) {
           </div>
           <div className="quiz-position">
             <span aria-live="polite" aria-atomic="true">{tr("Question")} {index + 1} {tr("of")} {questions.length}<span className="sr-only">. {tr(q.prompt)}</span></span>
-            <button onClick={() => { remember(); dirtyRef.current = true; setLifestyle({}); move(0) }}
+            <button onClick={() => { remember(); setFreeDrag(null); freeDragRef.current = null; dirtyRef.current = true; setLifestyle({}); move(0) }}
               disabled={!count}><RotateCcw size={13} /> {tr("Clear stickers")}</button>
           </div>
           <div className={'question-stage' + (backwards ? ' reverse' : '') + (advancing ? ' advancing' : '')}>

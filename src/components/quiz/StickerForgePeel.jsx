@@ -99,50 +99,71 @@ export function StickerForgePeel({
     let cleanupListeners = () => {}
     let instance = null
 
-    loadStickerForge()
-      .then(async (mod) => {
-        if (disposed || !host) return
-        const createSticker = mod.createSticker
-        if (typeof createSticker !== 'function') return
+    // Defer creation by one frame so destroyed WebGL contexts finish releasing GPU slots first
+    // (fixes blank stickers after rapid question jumps or clicking "Clear stickers").
+    const rafId = requestAnimationFrame(() => {
+      if (disposed || !host) return
+      host.innerHTML = ''
+      loadStickerForge()
+        .then(async (mod) => {
+          if (disposed || !host) return
+          const createSticker = mod.createSticker
+          if (typeof createSticker !== 'function') return
 
-        instance = await createSticker(host, {
-          source: { type: 'image', src, name: art },
-          outline: { width: 0 },
-          edge: { width: 1.5, strength: 0.42 },
-          shadow: { color: '#14060d', opacity: 0.36, blur: 10, distance: 5 },
-          back: { color: '#f7f4ef', gloss: 0.34, roughness: 0.62 },
-          material: { type: 'original' },
-          peel: {
-            radius: 0.13,
-            stiffness: 0.56,
-            grabWidth: 58,
-            maxAngle: Math.PI,
-            release: 'reset',
-          },
-          sound: {
-            enabled: sound,
-            volume: 0.62,
-          },
-          quality: 'medium',
-          tilt: 0,
-        })
+          instance = await createSticker(host, {
+            source: { type: 'image', src, name: art },
+            outline: { width: 0 },
+            edge: { width: 1.5, strength: 0.42 },
+            shadow: { color: '#14060d', opacity: 0.36, blur: 10, distance: 5 },
+            back: { color: '#f7f4ef', gloss: 0.34, roughness: 0.62 },
+            material: { type: 'original' },
+            peel: {
+              radius: 0.13,
+              stiffness: 0.56,
+              grabWidth: 58,
+              maxAngle: Math.PI,
+              release: 'reset',
+            },
+            sound: {
+              enabled: sound,
+              volume: 0.62,
+            },
+            quality: 'medium',
+            tilt: 0,
+          })
 
-        if (disposed) {
-          instance?.destroy?.()
-          return
-        }
+          if (disposed) {
+            instance?.destroy?.()
+            return
+          }
 
-        instanceRef.current = instance
-        setReady(true)
+          const glCanvas = host.querySelector('canvas')
+          const gl = glCanvas?.getContext('webgl2') || glCanvas?.getContext('webgl')
+          const contextLost =
+            !glCanvas || !gl || (typeof gl.isContextLost === 'function' && gl.isContextLost())
 
-        // Android Chrome / mobile Safari can drop WebGL contexts after several questions;
-        // fall back immediately to the crisp static sticker image instead of showing blank space.
-        const glCanvas = host.querySelector('canvas')
-        const onContextLost = (e) => {
-          e.preventDefault()
-          if (!disposed) setReady(false)
-        }
-        glCanvas?.addEventListener('webglcontextlost', onContextLost, false)
+          if (contextLost) {
+            instance?.destroy?.()
+            instance = null
+            instanceRef.current = null
+            if (!disposed) setReady(false)
+            return
+          }
+
+          instanceRef.current = instance
+          setReady(true)
+
+          // Android Chrome / mobile Safari / rapid resets can drop WebGL contexts;
+          // fall back immediately to the crisp static sticker image instead of showing blank space.
+          const onContextLost = (e) => {
+            e.preventDefault()
+            if (!disposed) setReady(false)
+          }
+          const onForgeError = () => {
+            if (!disposed) setReady(false)
+          }
+          glCanvas.addEventListener('webglcontextlost', onContextLost, false)
+          host.addEventListener('error', onForgeError, true)
 
         let downPoint = null
         let lastPoint = null
@@ -263,7 +284,8 @@ export function StickerForgePeel({
         host.addEventListener('peelend', onPeelEnd)
 
         cleanupListeners = () => {
-          glCanvas?.removeEventListener('webglcontextlost', onContextLost, false)
+          glCanvas.removeEventListener('webglcontextlost', onContextLost, false)
+          host.removeEventListener('error', onForgeError, true)
           host.removeEventListener('pointerdown', onPointerDown)
           window.removeEventListener('pointermove', onWindowPointerMove)
           window.removeEventListener('touchmove', onWindowTouchMove)
@@ -277,9 +299,11 @@ export function StickerForgePeel({
       .catch(() => {
         if (!disposed) setReady(false)
       })
+    })
 
     return () => {
       disposed = true
+      cancelAnimationFrame(rafId)
       cleanupListeners()
       if (instanceRef.current) {
         instanceRef.current.destroy?.()

@@ -677,6 +677,10 @@
   width: 100% !important;
   height: 100% !important;
 }
+.sf-peel-wrap:not(.is-ready) .sf-peel-host canvas {
+  opacity: 0;
+  pointer-events: none;
+}
 /* Clean, subtle empty die-cut recess left behind on the sheet (no dots, no dark blob) */
 .sticker-sheet-recess {
   position: absolute;
