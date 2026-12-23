@@ -46,11 +46,19 @@ const STEPS = [
   { id: 4, label: 'Consent' },
 ]
 
+function readInviteCodeFromUrl() {
+  if (typeof window === 'undefined') return ''
+  const fromHash = (readRoomsQueryParams().get('code') || '').trim()
+  const fromSearch = (new URLSearchParams(window.location.search).get('code') || '').trim()
+  return (fromHash || fromSearch).replace(/[.,;:!?)]+$/, '')
+}
+
 export function SubmitPropertyPage() {
   const { tr } = useLanguage()
-  const [inviteCode] = useState(() => (readRoomsQueryParams().get('code') || '').trim())
+  const [inviteCode, setInviteCode] = useState(readInviteCodeFromUrl)
   const [checkingCode, setCheckingCode] = useState(true)
   const [codeValid, setCodeValid] = useState(false)
+  const [checkError, setCheckError] = useState('')
 
   const [step, setStep] = useState(1)
   const [form, setForm] = useState({
@@ -84,10 +92,22 @@ export function SubmitPropertyPage() {
   const uploading = Boolean(uploadProgress)
 
   useEffect(() => {
+    const syncCode = () => setInviteCode(readInviteCodeFromUrl())
+    window.addEventListener('hashchange', syncCode)
+    return () => window.removeEventListener('hashchange', syncCode)
+  }, [])
+
+  useEffect(() => {
     let active = true
-    checkInviteCode(inviteCode).then(({ valid }) => {
+    checkInviteCode(inviteCode).then(({ valid, error: rpcErr }) => {
       if (!active) return
-      setCodeValid(Boolean(valid))
+      if (rpcErr) {
+        setCheckError(getFriendlyListingError(rpcErr))
+        setCodeValid(false)
+      } else {
+        setCheckError('')
+        setCodeValid(Boolean(valid))
+      }
       setCheckingCode(false)
     })
     return () => { active = false }
@@ -260,10 +280,10 @@ export function SubmitPropertyPage() {
       <div className="max-w-xl mx-auto px-4 py-14">
         <div className="paper-card p-8 text-center space-y-3" role="alert">
           <h1 className="display-title text-3xl" style={{ color: 'var(--text)' }}>
-            {tr('This link is invalid or has expired.')}
+            {tr(checkError ? 'Could not verify link' : 'This link is invalid or has expired.')}
           </h1>
           <p className="text-[14px]" style={{ color: 'var(--text-muted)' }}>
-            {tr('Please request a fresh one-time submission link from the Pairadox team.')}
+            {tr(checkError || 'Please request a fresh one-time submission link from the Pairadox team.')}
           </p>
         </div>
       </div>

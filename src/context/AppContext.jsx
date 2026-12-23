@@ -73,7 +73,7 @@ const VALID_ROUTES = new Set([
 
 function getInitialRoute() {
   if (typeof window === 'undefined') return 'landing'
-  const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0]
+  const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\/+$/, '')
   return VALID_ROUTES.has(hash) ? hash : 'landing'
 }
 
