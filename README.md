@@ -244,3 +244,27 @@ maintaining a consistent visual identity.
   - Interactive sticker-fridge lifestyle quiz (step-by-step progression, flying sticker animations, hover effects).
   - Swipeable roommate discovery deck, smart search, comparison view, dashboard, and living-together UI.
   - Rooms & PG listings, interactive maps (OpenStreetMap + optional Google Maps), full-screen map view, campus commute calculator, nearby amenities, student ratings, and comments.
+
+## Originality and Acknowledgements
+
+Pairadox addresses student accommodation challenges identified
+through conversations with students about their experiences
+finding roommates, flats and PG accommodation.
+
+### AI-Assisted Development
+
+- Google Antigravity for frontend scaffolding and prototyping.
+- ChatGPT and OpenAI Codex for implementation assistance,
+  debugging, interface refinement and testing.
+- AI-generated illustrations for selected lifestyle stickers.
+
+### Technologies and External Resources
+
+- React and Vite
+- Tailwind CSS
+- Lucide React
+- Framer Motion
+- Supabase
+- OpenStreetMap
+- Google Maps Platform
+- Vercel
