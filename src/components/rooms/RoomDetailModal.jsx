@@ -17,6 +17,7 @@ import {
   Share2,
   ShieldCheck,
   Snowflake,
+  Trash2,
   Utensils,
   Wifi,
 } from 'lucide-react'
@@ -50,6 +51,7 @@ export function RoomDetailModal({
   onClose,
   onEdit,
   onToggleFilled,
+  onDelete,
   isSaved = false,
   onToggleSave,
   posterProfile = null,
@@ -71,7 +73,12 @@ export function RoomDetailModal({
   const [mapView, setMapView] = useState(null)
   const [contact, setContact] = useState(null)
   const [connection, setConnection] = useState(null)
+  const [loadingConnection, setLoadingConnection] = useState(() =>
+    Boolean(room && !room.isDemo && user?.id && room.listingKind !== 'flat' && room.ownerId && room.ownerId !== user.id)
+  )
   const [connecting, setConnecting] = useState(false)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [showPosterProfile, setShowPosterProfile] = useState(false)
   const touchStartX = useRef(null)
   const menuWrapRef = useRef(null)
@@ -86,14 +93,17 @@ export function RoomDetailModal({
       }).catch(() => {})
     } else if (room.ownerId && room.ownerId !== user.id) {
       fetchMyConnections(user.id).then(({ data }) => {
-        if (!active || !data) return
-        const found = data.find(
+        if (!active) return
+        const found = (data || []).find(
           (c) =>
             (c.requester === user.id && c.receiver === room.ownerId) ||
             (c.requester === room.ownerId && c.receiver === user.id)
         )
         setConnection(found || null)
-      }).catch(() => {})
+        setLoadingConnection(false)
+      }).catch(() => {
+        if (active) setLoadingConnection(false)
+      })
     }
     return () => { active = false }
   }, [room, user?.id])
@@ -228,7 +238,7 @@ export function RoomDetailModal({
       return
     }
     setConnecting(true)
-    const { data, error } = await sendConnectionRequest({
+    const { data, error, alreadyExists } = await sendConnectionRequest({
       requesterId: user.id,
       receiverId: room.ownerId,
     })
@@ -248,6 +258,15 @@ export function RoomDetailModal({
       return
     }
     setConnection(data)
+    if (alreadyExists) {
+      if (data?.status === 'accepted') {
+        onClose?.()
+        navigate('messages', { thread: data.id })
+      } else {
+        showToast('You already have a connection request with this student.', 'info')
+      }
+      return
+    }
     showToast('Connect request sent!', 'success')
   }
 
@@ -373,6 +392,17 @@ export function RoomDetailModal({
         </button>
       )
     }
+    if (loadingConnection) {
+      return (
+        <button
+          type="button"
+          disabled
+          className="btn-outline flex-1 min-h-[44px] px-4 text-[13px] opacity-70 cursor-not-allowed"
+        >
+          {tr('Checking…')}
+        </button>
+      )
+    }
     return (
       <button
         type="button"
@@ -449,6 +479,20 @@ export function RoomDetailModal({
                   <Check size={16} />
                   {tr(room.isFilled ? 'Mark active' : 'Mark filled')}
                 </button>
+                {onDelete && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setConfirmDeleteOpen(true)
+                    }}
+                    style={{ color: 'var(--pink-deep)' }}
+                  >
+                    <Trash2 size={16} />
+                    {tr('Delete listing')}
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -757,7 +801,7 @@ export function RoomDetailModal({
         )}
 
         {/* Location & Map */}
-        <section className="space-y-2">
+        <section className={mapView ? 'room-map-section' : 'space-y-2'}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[13px] inline-flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
               <MapPin size={15} style={{ color: 'var(--pink)' }} />
@@ -799,6 +843,47 @@ export function RoomDetailModal({
         </section>
       </div>
     </Modal>
+
+    {confirmDeleteOpen && (
+      <Modal
+        isOpen={confirmDeleteOpen}
+        onClose={() => !deleting && setConfirmDeleteOpen(false)}
+        title={tr('Delete this listing?')}
+        subtitle={tr('This permanently removes your listing from Pairadox.')}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            <strong style={{ color: 'var(--text)' }}>{room.title}</strong> ({tr(room.locality)})
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => setConfirmDeleteOpen(false)}
+              className="btn-outline min-h-[44px] px-4 text-sm cursor-pointer"
+            >
+              {tr('Cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={async () => {
+                setDeleting(true)
+                await onDelete?.(room)
+                setDeleting(false)
+                setConfirmDeleteOpen(false)
+              }}
+              className="btn-seal min-h-[44px] px-5 text-sm cursor-pointer"
+              style={{ background: 'var(--pink-deep)', color: 'var(--cream)' }}
+            >
+              <Trash2 size={16} />
+              {tr(deleting ? 'Deleting…' : 'Delete listing')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    )}
 
     {showPosterProfile && posterProfile && (() => {
       const posterQuiz = stickersToQuizState(posterProfile.stickers || [])

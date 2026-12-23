@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ExternalLink, ImagePlus, Loader2, MapPin, X } from 'lucide-react'
 import { useLanguage } from '../../i18n/useLanguage'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
@@ -24,6 +24,7 @@ import {
 const MAX_PHOTOS = 6
 const MAX_NOTE_LEN = 280
 const MAX_DESC_LEN = 600
+const OTHER_LOCALITY = '__other__'
 
 // Matches @handles/emails and phone numbers (7+ digits with optional separators).
 const HANDLE_RE = /@[a-zA-Z0-9._-]+/
@@ -54,7 +55,8 @@ function buildAutoTitle(form) {
   const sharing = getSharingTypeLabel(form.sharingType) || 'Shared room'
   const bldg = form.buildingName.trim()
   if (bldg) return `${bldg} — ${sharing}`.slice(0, 120)
-  return `${sharing} in ${form.locality || 'Kattankulathur'}`.slice(0, 120)
+  const area = form.locality === OTHER_LOCALITY ? form.customLocality.trim() : form.locality
+  return `${sharing} in ${area || 'Kattankulathur'}`.slice(0, 120)
 }
 
 function toStoragePath(value) {
@@ -72,11 +74,28 @@ function sharingToRoomType(sharingType) {
   return 'Twin Sharing'
 }
 
+function parseCoordsFromMapsUrl(input = '') {
+  const str = String(input || '').trim()
+  if (!str) return null
+  const atMatch = str.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
+  const qMatch = str.match(/[?&](?:q|ll)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
+  const rawMatch = str.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/)
+  const m = atMatch || qMatch || rawMatch
+  if (!m) return null
+  const lat = Number(m[1])
+  const lng = Number(m[2])
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
+  return { lat, lng }
+}
+
 function buildInitialForm(editingRoom) {
   if (!editingRoom) {
     return {
       buildingName: '',
       locality: LOCALITIES[0],
+      customLocality: '',
+      publicLandmark: '',
+      mapsLink: '',
       sharingType: 'two_sharing',
       availableBeds: 1,
       monthlyRent: '',
@@ -94,9 +113,18 @@ function buildInitialForm(editingRoom) {
     }
   }
 
+  const existingCoords =
+    editingRoom.coordinates?.lat != null && editingRoom.coordinates?.lng != null
+      ? `${editingRoom.coordinates.lat},${editingRoom.coordinates.lng}`
+      : ''
+  const isKnownLocality = LOCALITIES.includes(editingRoom.locality)
+
   return {
     buildingName: editingRoom.buildingName || '',
-    locality: LOCALITIES.includes(editingRoom.locality) ? editingRoom.locality : LOCALITIES[0],
+    locality: isKnownLocality ? editingRoom.locality : OTHER_LOCALITY,
+    customLocality: isKnownLocality ? '' : (editingRoom.locality || ''),
+    publicLandmark: editingRoom.publicLandmark || '',
+    mapsLink: editingRoom.googleMapsUrl || existingCoords,
     sharingType: editingRoom.sharingType || 'two_sharing',
     availableBeds: editingRoom.availableBeds ?? 1,
     monthlyRent: editingRoom.monthlyRent ?? '',
@@ -196,6 +224,14 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
 
   const validateStep = (targetStep) => {
     if (targetStep === 1) {
+      if (form.locality === OTHER_LOCALITY) {
+        const areaText = form.customLocality.trim()
+        if (areaText.length < 2) {
+          return tr('Enter your area / location name (at least 2 characters).')
+        }
+        const areaErr = validateFreeText(areaText, 80, 'Location')
+        if (areaErr) return tr(areaErr)
+      }
       const vacancies = Number(form.availableBeds)
       if (!Number.isInteger(vacancies) || vacancies < 0 || vacancies > 8) {
         return tr('Enter open vacancies between 0 and 8.')
@@ -222,6 +258,10 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
       if (effectiveTitle.trim().length < 2) return tr('Enter a title (at least 2 characters).')
       const descErr = validateFreeText(form.description, MAX_DESC_LEN, 'Description')
       if (descErr) return tr(descErr)
+      if (form.publicLandmark.trim()) {
+        const lmErr = validateFreeText(form.publicLandmark, 140, 'Landmark')
+        if (lmErr) return tr(lmErr)
+      }
     }
     return null
   }
@@ -237,13 +277,14 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
     setStep((s) => Math.min(3, s + 1))
   }
 
-  const handleSubmit = async (e) => {
+  const handleFormSubmit = (e) => {
     e.preventDefault()
-    if (saving || uploading) return
-    if (step < 3) {
-      goNext()
-      return
-    }
+    // Never auto-publish on Enter or step transitions; publishing happens only from the Step 3 button.
+    if (step < 3) goNext()
+  }
+
+  const handlePublish = async () => {
+    if (saving || uploading || step !== 3) return
 
     for (const s of [1, 2, 3]) {
       const err = validateStep(s)
@@ -273,6 +314,12 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
             ? Math.max(3, availableBeds)
             : Math.max(2, availableBeds)
 
+    const parsedCoords = parseCoordsFromMapsUrl(form.mapsLink)
+    const resolvedLocality = form.locality === OTHER_LOCALITY
+      ? form.customLocality.trim()
+      : form.locality
+    const landmarkText = form.publicLandmark.trim() || form.buildingName.trim() || null
+
     // owner_id is always the logged-in user (enforced here and by DB trigger).
     const payload = {
       title: effectiveTitle.trim(),
@@ -283,10 +330,13 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
       brokerage_per_person:
         form.brokeragePerPerson !== '' ? Math.max(0, Math.round(Number(form.brokeragePerPerson))) : null,
       property_type: 'Shared Room',
-      locality: form.locality,
-      area_note: form.buildingName.trim()
-        ? `${form.buildingName.trim()}, ${form.locality}`
-        : `${form.locality} (general area)`,
+      locality: resolvedLocality,
+      public_landmark: landmarkText,
+      lat: parsedCoords?.lat ?? null,
+      lng: parsedCoords?.lng ?? null,
+      area_note: landmarkText
+        ? `${landmarkText}, ${resolvedLocality}`
+        : `${resolvedLocality} (general area)`,
       room_type: sharingToRoomType(form.sharingType),
       total_beds: totalBeds,
       available_beds: availableBeds,
@@ -324,8 +374,13 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
     onClose?.()
   }
 
+  const resolvedArea = form.locality === OTHER_LOCALITY ? form.customLocality.trim() : form.locality
+  const mapsQuery = [form.publicLandmark.trim() || form.buildingName.trim(), resolvedArea, 'Tamil Nadu'].filter(Boolean).join(', ')
+  const mapsPreviewUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`
+  const detectedCoords = parseCoordsFromMapsUrl(form.mapsLink)
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleFormSubmit} className="space-y-5">
       {/* Stepper */}
       <div className="grid grid-cols-3 gap-2" role="tablist" aria-label={tr('Post a room steps')}>
         {STEPS.map((s) => {
@@ -419,8 +474,25 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
                 className="room-input w-full"
               >
                 {LOCALITIES.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
+                <option value={OTHER_LOCALITY}>{tr('Other (type location)')}</option>
               </select>
             </div>
+
+            {form.locality === OTHER_LOCALITY && (
+              <div className="sm:col-span-2">
+                <label htmlFor="vr-custom-locality" className="block text-[13px] font-bold mb-1">
+                  {tr('Enter area / location')} *
+                </label>
+                <input
+                  id="vr-custom-locality"
+                  maxLength={80}
+                  value={form.customLocality}
+                  onChange={(e) => setForm({ ...form, customLocality: e.target.value })}
+                  placeholder={tr('e.g. Maraimalai Nagar, Tambaram, Singaperumal Koil')}
+                  className="room-input w-full"
+                />
+              </div>
+            )}
 
             <div>
               <label htmlFor="vr-vacancies" className="block text-[13px] font-bold mb-1">{tr('Vacancies left')} *</label>
@@ -702,6 +774,56 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
             )}
           </div>
 
+          {/* Public landmark & Google Maps location */}
+          <div className="rounded-2xl border-2 p-3.5 space-y-3" style={{ background: 'var(--surface-2)', borderColor: 'var(--line)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[13px] font-bold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+                <MapPin size={16} style={{ color: 'var(--pink)' }} />
+                {tr('Location on Google Maps')}
+              </p>
+              <a
+                href={mapsPreviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-bold hover:underline"
+                style={{ color: 'var(--pink)' }}
+              >
+                {tr('Find on Google Maps')}
+                <ExternalLink size={13} />
+              </a>
+            </div>
+            <div>
+              <label htmlFor="vr-landmark" className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
+                {tr('Nearby public landmark (shown on map — keep flat number private)')}
+              </label>
+              <input
+                id="vr-landmark"
+                maxLength={140}
+                value={form.publicLandmark}
+                onChange={(e) => setForm({ ...form, publicLandmark: e.target.value })}
+                placeholder={tr('e.g. Abode Valley main gate, Potheri')}
+                className="room-input w-full"
+              />
+            </div>
+            <div>
+              <label htmlFor="vr-maps-link" className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
+                {tr('Optional: paste Google Maps link or lat,lng coordinates')}
+              </label>
+              <input
+                id="vr-maps-link"
+                value={form.mapsLink}
+                onChange={(e) => setForm({ ...form, mapsLink: e.target.value })}
+                placeholder={tr('e.g. https://www.google.com/maps/@12.8236,80.0444,17z')}
+                className="room-input w-full"
+              />
+              {detectedCoords && (
+                <p className="text-[11px] font-bold mt-1" style={{ color: 'var(--pink)' }}>
+                  {tr('Pin detected:')} {detectedCoords.lat.toFixed(4)}, {detectedCoords.lng.toFixed(4)}
+                </p>
+              )}
+            </div>
+          </div>
+
           <div>
             <div className="flex items-center justify-between mb-1">
               <label htmlFor="vr-desc" className="text-[13px] font-bold">{tr('Description')}</label>
@@ -754,6 +876,7 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
 
         {step < 3 ? (
           <button
+            key="wizard-next"
             type="button"
             disabled={saving || uploading}
             onClick={goNext}
@@ -764,7 +887,9 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
           </button>
         ) : (
           <button
-            type="submit"
+            key="wizard-publish"
+            type="button"
+            onClick={handlePublish}
             disabled={saving || uploading}
             className="btn-seal min-h-[44px] px-5 text-[14px] cursor-pointer"
           >

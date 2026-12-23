@@ -80,9 +80,26 @@ export async function fetchMyConnections(myUserId) {
 
 /**
  * Sends a pending connect request from requesterId to receiverId.
+ * Always checks for an existing connection in EITHER direction first so reverse duplicates
+ * (e.g., B requesting A when A->B is already accepted or pending) are never created.
  */
 export async function sendConnectionRequest({ requesterId, receiverId }) {
   if (!supabase) return { data: null, error: new Error(supabaseConfigError) }
+
+  const existingRes = await supabase
+    .from('connections')
+    .select('id, requester, receiver, status, created_at')
+    .or(
+      `and(requester.eq.${requesterId},receiver.eq.${receiverId}),and(requester.eq.${receiverId},receiver.eq.${requesterId})`
+    )
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (!existingRes.error && existingRes.data) {
+    return { data: existingRes.data, error: null, alreadyExists: true }
+  }
+
   return supabase
     .from('connections')
     .insert({

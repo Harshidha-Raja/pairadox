@@ -135,6 +135,15 @@ export function StickerForgePeel({
         instanceRef.current = instance
         setReady(true)
 
+        // Android Chrome / mobile Safari can drop WebGL contexts after several questions;
+        // fall back immediately to the crisp static sticker image instead of showing blank space.
+        const glCanvas = host.querySelector('canvas')
+        const onContextLost = (e) => {
+          e.preventDefault()
+          if (!disposed) setReady(false)
+        }
+        glCanvas?.addEventListener('webglcontextlost', onContextLost, false)
+
         let downPoint = null
         let lastPoint = null
         let activePointerId = null
@@ -254,6 +263,7 @@ export function StickerForgePeel({
         host.addEventListener('peelend', onPeelEnd)
 
         cleanupListeners = () => {
+          glCanvas?.removeEventListener('webglcontextlost', onContextLost, false)
           host.removeEventListener('pointerdown', onPointerDown)
           window.removeEventListener('pointermove', onWindowPointerMove)
           window.removeEventListener('touchmove', onWindowTouchMove)

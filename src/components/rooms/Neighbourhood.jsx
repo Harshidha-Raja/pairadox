@@ -147,7 +147,10 @@ function PlaceRow({ entry, index, selected, expand, go }) {
 export function Neighbourhood({ room, mapView, setMapView, openMap }) {
   const { tr } = useLanguage()
   const original = roomStart(room)
-  const anchor = pointFor(roomStart({ locality: room.locality })) || landmarks[campus]
+  const anchor =
+    room.coordinates?.lat != null && room.coordinates?.lng != null
+      ? room.coordinates
+      : (pointFor(roomStart({ locality: room.locality })) || landmarks[campus])
   const [from, setFrom] = useState(original)
   const [to, setTo] = useState(campus)
   const [mode, setMode] = useState('WALKING')

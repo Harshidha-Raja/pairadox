@@ -1,6 +1,6 @@
 import { useLanguage } from '../i18n/useLanguage'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, Lock, MessageSquare, RefreshCw, Search, Send, UserRound } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Lock, MessageSquare, RefreshCw, Search, Send, UserRound } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
@@ -25,6 +25,7 @@ export function MessagesPage() {
   const [connections, setConnections] = useState([])
   const [profilesById, setProfilesById] = useState({})
   const [activeConnectionId, setActiveConnectionId] = useState(null)
+  const [mobileShowChat, setMobileShowChat] = useState(() => Boolean(thread))
   const [messages, setMessages] = useState([])
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
@@ -32,7 +33,8 @@ export function MessagesPage() {
   const [loadingMessages, setLoadingMessages] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const bottomRef = useRef(null)
+  const messagesListRef = useRef(null)
+  const chatBoxRef = useRef(null)
 
   const loadConversations = useCallback(async () => {
     if (!userId) return
@@ -73,8 +75,15 @@ export function MessagesPage() {
         if (prev && accepted.some((c) => c.id === prev)) return prev
         return accepted[0].id
       })
+      if (requestedMatch) {
+        setMobileShowChat(true)
+        requestAnimationFrame(() => {
+          chatBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+        })
+      }
     } else {
       setActiveConnectionId(null)
+      setMobileShowChat(false)
     }
 
     setLoadingList(false)
@@ -132,8 +141,10 @@ export function MessagesPage() {
   }, [activeConnectionId])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages.length])
+    const el = messagesListRef.current
+    if (!el) return
+    el.scrollTop = el.scrollHeight
+  }, [messages.length, activeConnectionId])
 
   const filteredConversations = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -232,9 +243,12 @@ export function MessagesPage() {
         </div>
       )}
 
-      <div className="paper-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
-        {/* Connected students sidebar */}
-        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r flex flex-col" style={{ borderColor: 'var(--line)' }}>
+      <div ref={chatBoxRef} className="paper-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[500px]">
+        {/* Connected students sidebar (hidden on mobile while a chat thread is open) */}
+        <div
+          className={`${mobileShowChat && activeItem ? 'hidden lg:flex' : 'flex'} lg:col-span-4 border-b lg:border-b-0 lg:border-r flex-col`}
+          style={{ borderColor: 'var(--line)' }}
+        >
           <div className="p-3.5 border-b" style={{ borderColor: 'var(--line)' }}>
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
@@ -271,7 +285,10 @@ export function MessagesPage() {
                   <button
                     key={conn.id}
                     type="button"
-                    onClick={() => setActiveConnectionId(conn.id)}
+                    onClick={() => {
+                      setActiveConnectionId(conn.id)
+                      setMobileShowChat(true)
+                    }}
                     className="w-full text-left p-4 flex items-center gap-3 transition-colors cursor-pointer"
                     style={active ? { background: 'var(--pink-soft)' } : undefined}
                   >
@@ -305,8 +322,8 @@ export function MessagesPage() {
           </div>
         </div>
 
-        {/* Active chat thread */}
-        <div className="lg:col-span-8 flex flex-col">
+        {/* Active chat thread (shown fullscreen inside the card on mobile when selected) */}
+        <div className={`${mobileShowChat && activeItem ? 'flex' : 'hidden lg:flex'} lg:col-span-8 flex-col`}>
           {!activeItem ? (
             <div className="flex-1 flex flex-col items-center justify-center p-10 text-center gap-2" style={{ color: 'var(--text-muted)' }}>
               <MessageSquare className="w-10 h-10 opacity-40" />
@@ -319,7 +336,15 @@ export function MessagesPage() {
             </div>
           ) : (
             <>
-              <div className="px-5 py-3.5 border-b flex items-center gap-3" style={{ borderColor: 'var(--line)' }}>
+              <div className="px-4 sm:px-5 py-3.5 border-b flex items-center gap-3" style={{ borderColor: 'var(--line)' }}>
+                <button
+                  type="button"
+                  onClick={() => setMobileShowChat(false)}
+                  aria-label={tr("Back to chats")}
+                  className="lg:hidden btn-outline p-2 rounded-full cursor-pointer shrink-0"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
                 {activeItem.peer.avatar_url ? (
                   <img
                     src={activeItem.peer.avatar_url}
@@ -345,7 +370,7 @@ export function MessagesPage() {
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-5 space-y-3 max-h-[420px]" style={{ background: 'var(--surface-2)' }}>
+              <div ref={messagesListRef} className="flex-1 overflow-y-auto p-5 space-y-3 max-h-[420px]" style={{ background: 'var(--surface-2)' }}>
                 {loadingMessages ? (
                   <p className="text-center text-xs py-8" style={{ color: 'var(--text-muted)' }}>{tr("Loading messages…")}</p>
                 ) : messages.length === 0 ? (
@@ -376,7 +401,6 @@ export function MessagesPage() {
                     )
                   })
                 )}
-                <div ref={bottomRef} />
               </div>
 
               <form onSubmit={handleSend} className="p-3.5 border-t flex items-center gap-2" style={{ borderColor: 'var(--line)' }}>
