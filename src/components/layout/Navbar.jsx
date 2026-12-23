@@ -9,6 +9,7 @@ import { fetchMyConnections } from '../../lib/connections'
 import { checkIsAdmin } from '../../lib/listings'
 import { getFriendlyAuthError } from '../../lib/authHelpers'
 import { Avatar } from '../ui/Avatar'
+import { MusicButton } from './BackgroundMusic'
 import { DEMO_ACCOUNT_IDS } from '../../data/mockProfiles'
 
 const links = [
@@ -98,6 +99,7 @@ export function Navbar() {
       </nav>
       <div className="toptools">
         <button className="round-tool" aria-label={tr('Notifications, '+unreadNotificationsCount+' unread')} onClick={()=>setNotifOpen(true)}><Bell size={19}/>{unreadNotificationsCount>0 && <i/>}</button>
+        <MusicButton />
         <div ref={wrap} className="relative">
           <button className="account-btn" aria-expanded={open} aria-label={tr("Account menu")} ref={trigger} onClick={()=>setOpen(!open)}>
             {user
