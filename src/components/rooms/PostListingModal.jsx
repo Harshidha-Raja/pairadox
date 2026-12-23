@@ -4,6 +4,7 @@ import { useLanguage } from '../../i18n/useLanguage'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
 import { LOCALITIES } from '../../data/quizQuestions'
+import { listingMapLink } from '../../services/listingMap'
 import { resolveRoomPhoto } from '../../assets/rooms'
 import {
   createListing,
@@ -77,6 +78,7 @@ function buildInitialForm(editingRoom) {
     return {
       buildingName: '',
       locality: LOCALITIES[0],
+      googleMapsUrl: '',
       sharingType: 'two_sharing',
       availableBeds: 1,
       monthlyRent: '',
@@ -97,6 +99,7 @@ function buildInitialForm(editingRoom) {
   return {
     buildingName: editingRoom.buildingName || '',
     locality: LOCALITIES.includes(editingRoom.locality) ? editingRoom.locality : LOCALITIES[0],
+    googleMapsUrl: editingRoom.googleMapsUrl || '',
     sharingType: editingRoom.sharingType || 'two_sharing',
     availableBeds: editingRoom.availableBeds ?? 1,
     monthlyRent: editingRoom.monthlyRent ?? '',
@@ -196,6 +199,9 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
 
   const validateStep = (targetStep) => {
     if (targetStep === 1) {
+      if (form.googleMapsUrl.trim() && !listingMapLink(form.googleMapsUrl)) {
+        return tr('Paste a Google Maps link to a place or dropped pin.')
+      }
       const vacancies = Number(form.availableBeds)
       if (!Number.isInteger(vacancies) || vacancies < 0 || vacancies > 8) {
         return tr('Enter open vacancies between 0 and 8.')
@@ -284,6 +290,9 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
         form.brokeragePerPerson !== '' ? Math.max(0, Math.round(Number(form.brokeragePerPerson))) : null,
       property_type: 'Shared Room',
       locality: form.locality,
+      google_maps_url: form.googleMapsUrl.trim() || null,
+      ...(editingRoom && form.googleMapsUrl.trim() !== (editingRoom.googleMapsUrl || '')
+        ? { lat: null, lng: null, distance_km: null, commute_mins: null } : {}),
       area_note: form.buildingName.trim()
         ? `${form.buildingName.trim()}, ${form.locality}`
         : `${form.locality} (general area)`,
@@ -420,6 +429,14 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
               >
                 {LOCALITIES.map((l) => <option key={l} value={l}>{tr(l)}</option>)}
               </select>
+            </div>
+
+            <div className="col-span-full">
+              <label htmlFor="vr-map" className="block text-[13px] font-bold mb-1">{tr('Google Maps link (optional)')}</label>
+              <input id="vr-map" type="url" maxLength={4096} className="room-input w-full"
+                placeholder="https://maps.app.goo.gl/…" aria-describedby="vr-map-tip"
+                value={form.googleMapsUrl} onChange={e => setForm({ ...form, googleMapsUrl: e.target.value })} />
+              <p id="vr-map-tip" className="text-xs mt-1.5">{tr('Anyone viewing the listing can open this pin. Share a public landmark near the building, not your door.')}</p>
             </div>
 
             <div>

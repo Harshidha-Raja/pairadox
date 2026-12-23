@@ -8,9 +8,7 @@ import {
   ChevronRight,
   ChevronUp,
   Edit3,
-  ExternalLink,
   Flag,
-  MapPin,
   MessageCircle,
   MoreHorizontal,
   Phone,
@@ -68,7 +66,6 @@ export function RoomDetailModal({
   const [reason, setReason] = useState('Inaccurate rent or deposit')
   const [details, setDetails] = useState('')
   const [submittingReport, setSubmittingReport] = useState(false)
-  const [mapView, setMapView] = useState(null)
   const [contact, setContact] = useState(null)
   const [connection, setConnection] = useState(null)
   const [connecting, setConnecting] = useState(false)
@@ -461,15 +458,14 @@ export function RoomDetailModal({
     <>
     <Modal
       isOpen={Boolean(room)}
-      onClose={mapView ? () => setMapView(null) : onClose}
-      title={mapView ? tr('Map around ' + room.locality) : room.title}
-      subtitle={`${tr(room.locality)}${room.commuteMins != null ? ` · ${room.commuteMins} min` : ''}`}
-      fullScreen={Boolean(mapView)}
+      onClose={onClose}
+      title={room.title}
+      subtitle={tr(room.locality)}
       bottomSheet
       maxWidth="max-w-3xl"
-      footer={!mapView ? footer : null}
+      footer={footer}
     >
-      <div className={mapView ? 'room-details map-expanded' : 'room-details space-y-5'}>
+      <div className="room-details space-y-5">
         {/* Photo gallery with thumbnails, arrows & mobile swipe */}
         <section id="room-info" className="space-y-2.5">
           <div
@@ -756,32 +752,7 @@ export function RoomDetailModal({
           />
         )}
 
-        {/* Location & Map */}
-        <section className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[13px] inline-flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-              <MapPin size={15} style={{ color: 'var(--pink)' }} />
-              {room.areaNote || tr(room.locality)}
-            </p>
-            {room.googleMapsUrl && (
-              <a
-                href={room.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[13px] font-bold inline-flex items-center gap-1 underline"
-                style={{ color: 'var(--pink)' }}
-              >
-                {tr('Open in Google Maps')} <ExternalLink size={14} />
-              </a>
-            )}
-          </div>
-          <Neighbourhood
-            room={room}
-            mapView={mapView}
-            setMapView={setMapView}
-            openMap={() => setMapView('map')}
-          />
-        </section>
+        <Neighbourhood key={room.googleMapsUrl} room={room} />
 
         {/* Ratings (only when data exists) + Collapsed Comments */}
         <section className="space-y-3 pt-2 border-t-2" style={{ borderColor: 'var(--line)' }}>
