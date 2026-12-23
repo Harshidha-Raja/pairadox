@@ -27,11 +27,13 @@ import { useRoomPhotos } from '../../hooks/useRoomPhotos'
 import { formatINR } from '../../services/format'
 import { fetchContact, submitListingReport, getFriendlyListingError } from '../../lib/listings'
 import { fetchMyConnections, getFriendlyConnectionError, sendConnectionRequest } from '../../lib/connections'
+import { stickersToQuizState } from '../../lib/stickerSync'
 import { Modal } from '../ui/Modal'
+import { ProfileDetailModal } from '../discovery/ProfileDetailModal'
 import { Neighbourhood } from './Neighbourhood'
 import { RoomFeedback, RoomSummary } from './RoomFeedback'
 import { RoomPosterCard } from './RoomPosterCard'
-import { formatListingRent, formatShortDate } from './listingUtils'
+import { buildPosterCompatibility, formatListingRent, formatShortDate } from './listingUtils'
 import './rooms.css'
 
 export function RoomDetailModal({
@@ -61,6 +63,7 @@ export function RoomDetailModal({
   const [contact, setContact] = useState(null)
   const [connection, setConnection] = useState(null)
   const [connecting, setConnecting] = useState(false)
+  const [showPosterProfile, setShowPosterProfile] = useState(false)
   const touchStartX = useRef(null)
   const menuWrapRef = useRef(null)
 
@@ -186,6 +189,19 @@ export function RoomDetailModal({
       showToast('Please sign in to connect with this student.', 'warning')
       return
     }
+    if (room.ownerId === user.id) {
+      showToast('You cannot message your own listing.', 'info')
+      return
+    }
+    if (connection?.status === 'accepted') {
+      onClose?.()
+      navigate('messages', { thread: connection.id })
+      return
+    }
+    if (connection) {
+      showToast('A connect request already exists with this student.', 'info')
+      return
+    }
     setConnecting(true)
     const { data, error } = await sendConnectionRequest({
       requesterId: user.id,
@@ -193,6 +209,16 @@ export function RoomDetailModal({
     })
     setConnecting(false)
     if (error) {
+      if (error.code === '23505') {
+        fetchMyConnections(user.id).then(({ data: rows }) => {
+          const found = (rows || []).find(
+            (c) =>
+              (c.requester === user.id && c.receiver === room.ownerId) ||
+              (c.requester === room.ownerId && c.receiver === user.id)
+          )
+          if (found) setConnection(found)
+        }).catch(() => {})
+      }
       showToast(getFriendlyConnectionError(error), 'warning')
       return
     }
@@ -200,8 +226,11 @@ export function RoomDetailModal({
     showToast('Connect request sent!', 'success')
   }
 
-  const whatsappDigits = (contact?.whatsapp || contact?.phone || '').replace(/\D/g, '')
-  const waText = encodeURIComponent(`Hi, I saw "${room.title}" (${room.locality}) on Pairadox and would like to know more.`)
+  const rawWaDigits = (contact?.whatsapp || contact?.phone || '').replace(/\D/g, '')
+  const whatsappDigits = rawWaDigits.length === 10 ? `91${rawWaDigits}` : rawWaDigits
+  const waText = encodeURIComponent(
+    "Hi! I found your property on Pairadox and I'm interested in knowing more about its availability. Could you share some additional details?"
+  )
   const waHref = whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${waText}` : ''
   const telHref = contact?.phone ? `tel:${contact.phone}` : ''
 
@@ -231,24 +260,24 @@ export function RoomDetailModal({
         )
       }
       return (
-        <div className="flex flex-1 gap-2 min-w-0">
+        <div className="flex flex-1 flex-wrap gap-2 min-w-0">
           {waHref && (
             <a
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-seal flex-1 min-h-[44px] px-4 text-[13px] whitespace-nowrap"
+              className="btn-seal flex-1 min-h-[44px] px-3 sm:px-4 text-[13px] whitespace-nowrap"
             >
-              <MessageCircle size={17} />
-              {tr('WhatsApp')}
+              <MessageCircle size={17} className="shrink-0" />
+              {tr('Message on WhatsApp')}
             </a>
           )}
           {telHref && (
             <a
               href={telHref}
-              className="btn-outline min-h-[44px] px-4 text-[13px] whitespace-nowrap"
+              className="btn-outline min-h-[44px] px-3 sm:px-4 text-[13px] whitespace-nowrap"
             >
-              <Phone size={17} />
+              <Phone size={17} className="shrink-0" />
               {tr('Call')}
             </a>
           )}
@@ -332,7 +361,7 @@ export function RoomDetailModal({
   }
 
   const footer = (
-    <div className="flex items-center gap-2.5 w-full">
+    <div className="flex flex-wrap items-center gap-2 w-full">
       {renderPrimaryFooterAction()}
 
       <button
@@ -404,6 +433,7 @@ export function RoomDetailModal({
   )
 
   return (
+    <>
     <Modal
       isOpen={Boolean(room)}
       onClose={mapView ? () => setMapView(null) : onClose}
@@ -640,16 +670,37 @@ export function RoomDetailModal({
           </section>
         )}
 
+        {/* Flats only: provider contact phone shown strictly inside detail view to signed-in users */}
+        {isFlat && !room.isDemo && user?.id && (contact?.phone || contact?.whatsapp) && (
+          <section className="paper-card p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="text-[13px] font-bold" style={{ color: 'var(--text-muted)' }}>
+                {room.providerName ? `${room.providerName} · ` : ''}
+                {tr(
+                  room.providerType === 'broker'
+                    ? 'Broker'
+                    : room.providerType === 'manager'
+                      ? 'Property manager'
+                      : 'Owner'
+                )}
+              </p>
+              <p className="font-display font-extrabold text-lg" style={{ color: 'var(--text)' }}>
+                {contact.phone || contact.whatsapp}
+              </p>
+            </div>
+            <span className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              {tr('Visible to signed-in students only')}
+            </span>
+          </section>
+        )}
+
         {/* Rooms only: Who you'd live with */}
         {!isFlat && (
           <RoomPosterCard
             room={room}
             posterProfile={posterProfile}
             viewerProfile={viewerProfile}
-            onViewProfile={() => {
-              onClose?.()
-              navigate('matches')
-            }}
+            onViewProfile={() => setShowPosterProfile(true)}
           />
         )}
 
@@ -696,5 +747,50 @@ export function RoomDetailModal({
         </section>
       </div>
     </Modal>
+
+    {showPosterProfile && posterProfile && (() => {
+      const posterQuiz = stickersToQuizState(posterProfile.stickers || [])
+      const viewerQuiz = stickersToQuizState(viewerProfile?.stickers || [])
+      const compat = buildPosterCompatibility(viewerProfile, posterProfile)
+      const modalProfile = {
+        id: posterProfile.id,
+        name: posterProfile.display_name || tr('SRM Student'),
+        course: 'SRM IST Kattankulathur',
+        locality: room.locality,
+        commuteMins: room.commuteMins || 10,
+        bio: room.houseRules?.flatmateNote || posterProfile.note || '',
+        avatarUrl: posterProfile.avatar_url || null,
+        lifestyle: posterQuiz.lifestyle,
+        importance: posterQuiz.importance,
+        interests: [],
+      }
+      const modalViewer = viewerProfile
+        ? {
+            id: viewerProfile.id,
+            name: viewerProfile.display_name || tr('You'),
+            lifestyle: viewerQuiz.lifestyle,
+            importance: viewerQuiz.importance,
+          }
+        : null
+      const connOverride = connection
+        ? {
+            status: connection.status,
+            fromId: connection.requester,
+            toId: connection.receiver,
+            id: connection.id,
+          }
+        : null
+      return (
+        <ProfileDetailModal
+          profile={modalProfile}
+          onClose={() => setShowPosterProfile(false)}
+          viewerOverride={modalViewer}
+          connectionOverride={connOverride}
+          onConnectOverride={handleConnect}
+          scoreOverride={compat.score}
+        />
+      )
+    })()}
+    </>
   )
 }
