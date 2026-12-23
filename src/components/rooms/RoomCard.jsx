@@ -155,7 +155,7 @@ export function RoomCard({
           <MapPin size={14} className="shrink-0" style={{ color: 'var(--pink)' }} />
           <span className="truncate">
             {tr(room.locality)}
-            {room.commuteMins != null ? ` · ${room.commuteMins} min` : ''}
+            {room.googleMapsUrl?.trim() && room.commuteMins != null ? ` · ${room.commuteMins} min` : ''}
             {availableLabel ? ` · ${availableLabel}` : ''}
           </span>
         </p>

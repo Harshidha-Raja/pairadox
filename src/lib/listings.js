@@ -181,7 +181,7 @@ export async function fetchContact(listingId) {
 
 function pickStudentFields(payload = {}) {
   const allowed = [
-    'title', 'property_type', 'locality', 'area_note', 'public_landmark',
+    'title', 'property_type', 'locality', 'area_note', 'public_landmark', 'google_maps_url',
     'distance_km', 'lat', 'lng', 'commute_mins', 'rent_type', 'monthly_rent',
     'total_rent', 'deposit', 'maintenance', 'maintenance_included', 'brokerage',
     'electricity', 'water_billing', 'food_included', 'meals_provided',

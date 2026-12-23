@@ -3,6 +3,8 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, ExternalLink, ImagePlus, L
 import { useLanguage } from '../../i18n/useLanguage'
 import { useAuth } from '../../context/AuthContext'
 import { useApp } from '../../context/AppContext'
+import { listingMapLink } from '../../services/listingMap'
+import { pointFor } from '../../services/roomMaps'
 import { LOCALITIES } from '../../data/quizQuestions'
 import { resolveRoomPhoto } from '../../assets/rooms'
 import {
@@ -74,18 +76,10 @@ function sharingToRoomType(sharingType) {
   return 'Twin Sharing'
 }
 
-function parseCoordsFromMapsUrl(input = '') {
-  const str = String(input || '').trim()
-  if (!str) return null
-  const atMatch = str.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
-  const qMatch = str.match(/[?&](?:q|ll)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)
-  const rawMatch = str.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/)
-  const m = atMatch || qMatch || rawMatch
-  if (!m) return null
-  const lat = Number(m[1])
-  const lng = Number(m[2])
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
-  return { lat, lng }
+function listingLocation(input) {
+  const value = input.trim()
+  const coords = /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(value) && pointFor(value)
+  return coords ? { point: coords } : listingMapLink(value)
 }
 
 function buildInitialForm(editingRoom) {
@@ -253,6 +247,9 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
       if (noteErr) return tr(noteErr)
     }
     if (targetStep === 3) {
+      if (form.mapsLink.trim() && !listingLocation(form.mapsLink)) {
+        return tr('Paste a Google Maps link to a place or dropped pin.')
+      }
       const titleErr = validateFreeText(effectiveTitle, 120, 'Title')
       if (titleErr) return tr(titleErr)
       if (effectiveTitle.trim().length < 2) return tr('Enter a title (at least 2 characters).')
@@ -314,7 +311,10 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
             ? Math.max(3, availableBeds)
             : Math.max(2, availableBeds)
 
-    const parsedCoords = parseCoordsFromMapsUrl(form.mapsLink)
+    const pin = listingLocation(form.mapsLink)
+    const mapsUrl = pin?.url?.href || null
+    const changedPin = form.mapsLink.trim() !== (editingRoom?.googleMapsUrl || '').trim()
+    const parsedCoords = pin?.point || (!changedPin ? editingRoom?.coordinates : null)
     const resolvedLocality = form.locality === OTHER_LOCALITY
       ? form.customLocality.trim()
       : form.locality
@@ -332,6 +332,8 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
       property_type: 'Shared Room',
       locality: resolvedLocality,
       public_landmark: landmarkText,
+      google_maps_url: mapsUrl,
+      ...(editingRoom && changedPin ? { distance_km: null, commute_mins: null } : {}),
       lat: parsedCoords?.lat ?? null,
       lng: parsedCoords?.lng ?? null,
       area_note: landmarkText
@@ -377,7 +379,7 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
   const resolvedArea = form.locality === OTHER_LOCALITY ? form.customLocality.trim() : form.locality
   const mapsQuery = [form.publicLandmark.trim() || form.buildingName.trim(), resolvedArea, 'Tamil Nadu'].filter(Boolean).join(', ')
   const mapsPreviewUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`
-  const detectedCoords = parseCoordsFromMapsUrl(form.mapsLink)
+  const detectedCoords = listingLocation(form.mapsLink)?.point
 
   return (
     <form onSubmit={handleFormSubmit} className="space-y-5">
@@ -811,11 +813,14 @@ function PostListingForm({ editingRoom, onClose, onSaved }) {
               </label>
               <input
                 id="vr-maps-link"
+                maxLength={4096}
+                aria-describedby="vr-map-tip"
                 value={form.mapsLink}
                 onChange={(e) => setForm({ ...form, mapsLink: e.target.value })}
                 placeholder={tr('e.g. https://www.google.com/maps/@12.8236,80.0444,17z')}
                 className="room-input w-full"
               />
+              <p id="vr-map-tip" className="text-xs mt-1.5">{tr('Anyone viewing the listing can open this pin. Share a public landmark near the building, not your door.')}</p>
               {detectedCoords && (
                 <p className="text-[11px] font-bold mt-1" style={{ color: 'var(--pink)' }}>
                   {tr('Pin detected:')} {detectedCoords.lat.toFixed(4)}, {detectedCoords.lng.toFixed(4)}

@@ -7,6 +7,24 @@ main .room-filter-bar {position:static}
   color:var(--type);
 }
 .dark .room-details {--sheet:var(--color-navy-soft)}
+.pin-campus,.pin-place {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:14px;
+  background:var(--wash);
+  border:var(--edge);
+  border-radius:16px;
+}
+.pin-campus {flex-wrap:wrap}
+.pin-campus div,.pin-place span {flex:1;min-width:120px}
+.pin-campus b,.pin-place b,.area-panel>b {color:var(--type);font-size:15px}
+.pin-campus>svg,.pin-place>svg {color:var(--tone);flex-shrink:0}
+.pin-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:9px}
+.pin-place {background:var(--sheet);transition:background .15s ease}
+.pin-place:hover,.pin-place:focus-visible {background:var(--wash)}
+.pin-place small {display:block;color:var(--sub);font-size:12px;font-weight:500}
+.pin-place span {min-width:0}
 .room-details :is(#room-info, .area-panel, .feedback-panel,.area-place) {scroll-margin-top:68px}
 .room-jumps {
   position:sticky;
