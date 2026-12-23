@@ -305,6 +305,8 @@ finding roommates, flats and PG accommodation.
 Selected screenshots of Matchpod were used as visual
 references during the early interface design process.
 
+![MatchPod refrence-1](docs/screenshots/matchpod-ref(1).png)
+
 Pairadox was developed around student accommodation
 challenges at SRM, with features including the interactive
 sticker fridge, roommate comparison, campus connectivity
