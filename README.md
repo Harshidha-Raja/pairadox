@@ -17,7 +17,7 @@ Pairadox solves this with SRM-verified sign-up, a visual sticker-board lifestyle
   - Email confirmation required before login (`signInWithPassword`), friendly errors for wrong domain, wrong password, and unconfirmed email.
   - Persistent sessions (`getSession` + `onAuthStateChange`), logout, and protected routes for the sticker board, matches, and connect requests.
 - **Sticker Board Lifestyle Quiz (`#/quiz`):**
-  - 13 lifestyle questions with importance levels (`Flexible`, `Important`, `Must-have`) and a 120-character fridge note.
+  - 15 lifestyle questions with importance levels (`Flexible`, `Important`, `Must-have`) and a 120-character fridge note.
   - Saved directly to Supabase `public.profiles` (`stickers` and `note`) with auto-save (1-second debounce) and status feedback.
   - Blocks phone numbers and `@handles` inside the fridge note to prevent accidental contact leaks.
 - **Roommate Matching (`#/matches`):**
