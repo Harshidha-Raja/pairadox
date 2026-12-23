@@ -103,6 +103,130 @@ On an accepted connection (**Connected**), the other student's phone number unlo
 
 *(The phone number in the screenshot above is redacted before publishing to GitHub to protect student privacy.)*
 
+## Application Walkthrough
+
+### 1. Interactive Lifestyle Quiz
+
+Finding a compatible roommate begins with understanding everyday
+habits. Pairadox turns a traditional questionnaire into an
+interactive experience where students answer 15 lifestyle
+questions using illustrated stickers that land on a virtual fridge.
+
+Students can specify how important each preference is,
+covering sleep schedules, cleanliness, food preferences,
+study routines and household expectations.
+
+![Interactive Lifestyle Quiz](docs/screenshots/lifestyle-quiz.webp.png)
+
+### 2. Smart Roommate Discovery
+
+Students can discover potential roommates based on compatibility,
+budget, location, accommodation requirements and gender preferences.
+
+Interactive profile cards display shared lifestyle stickers,
+compatibility percentages and personal introductions, helping
+students make informed decisions before connecting.
+
+![Roommate Discovery](docs/screenshots/roommate-discovery.webp.png)
+
+### 3. Rooms and PG Finder
+
+A centralised accommodation search platform that helps students
+explore flats, shared apartments and paying guest accommodations
+around their campus.
+
+Students can filter listings by monthly rent, locality, room type,
+available beds and amenities such as Wi-Fi, air conditioning
+and kitchen access.
+
+![Rooms and PG Finder](docs/screenshots/room-finder.webp.png)
+
+### 4. Interactive Maps and Campus Connectivity
+
+Students can explore the neighbourhood surrounding a property,
+estimate its distance from campus and locate nearby restaurants,
+pharmacies, hospitals and hotels.
+
+Public landmarks serve as reference points to protect residential
+privacy. Students can open Google Maps for detailed directions
+and travel estimates.
+
+![Maps and Campus Connectivity](docs/screenshots/map-commute.webp.png)
+
+### 5. Student Reviews and Safety Awareness
+
+Students can independently rate accommodation across three
+important categories — food quality, hygiene and safety.
+
+A shared commenting system allows students to exchange
+first-hand experiences and practical advice. Emergency and
+anti-ragging resources are also accessible within the interface.
+
+![Student Ratings and Reviews](docs/screenshots/room-reviews.webp.png)
+
+### 6. Responsive Mobile Experience
+
+The lifestyle quiz adapts to smaller screens through a compact
+sticker fridge that displays all 15 lifestyle choices alongside
+touch-friendly controls.
+
+Students can review their selections, undo answers, expand
+the fridge and navigate questions individually without
+compromising the interactive experience.
+
+<img src="docs/screenshots/mobile-fridge.webp.jpeg" width="320" alt="Mobile Sticker Fridge">
+
+### 7. Personalised Student Profiles
+
+Students can build their profiles through a guided onboarding
+process covering personal details, academic information,
+accommodation preferences, budget and interests.
+
+Multiple spoken languages can be selected to help students
+identify potential roommates with whom they can communicate
+comfortably. Contact information remains private until a
+connection is mutually accepted.
+
+![Student Profile](docs/screenshots/profile.webp.png)
+
+### 8. Real-Time Communication
+
+Pairadox enables students who have mutually accepted connection
+requests to communicate through an integrated real-time
+messaging system powered by Supabase.
+
+Students can discuss rent, accommodation availability,
+household expectations and move-in arrangements before
+making a decision.
+
+![Real-Time Chat](docs/screenshots/live-chat.webp.png)
+
+### 9. Side-by-Side Roommate Comparison
+
+Choosing between multiple potential roommates can be difficult.
+Pairadox allows students to compare up to three profiles
+side by side.
+
+The comparison highlights differences in monthly budgets,
+estimated rent, commute, cleanliness, sleep schedules,
+study routines and other lifestyle preferences.
+
+This helps students understand where their expectations align
+and which differences may require further discussion.
+
+![Roommate Comparison](docs/screenshots/roommate-comparison.webp.png)
+
+### 10. Multilingual Interface and Adaptive Themes
+
+Pairadox supports English and Hindi, allowing students to
+navigate the platform in their preferred language.
+
+Two visual themes, Cherry Cola for dark mode and Sticky Notes
+for light mode, provide a personalised experience while
+maintaining a consistent visual identity.
+
+![Hindi Interface and Light Mode](docs/screenshots/hindi-mode.webp.png)
+
 ## Demo Login
 
 - Sign up with any `@srmist.edu.in` email address and confirm via email to test the live auth, sticker board, matching, and connect-request flows.
