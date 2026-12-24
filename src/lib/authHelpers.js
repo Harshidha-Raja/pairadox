@@ -69,6 +69,17 @@ export function getFriendlyAuthError(error) {
   if (message.includes('rate limit') || message.includes('too many requests')) {
     return 'Too many attempts right now. Please wait a moment and try again.'
   }
+  if (
+    error?.status === 504 ||
+    error?.status === 502 ||
+    error?.status === 503 ||
+    message.includes('504') ||
+    message.includes('gateway timeout') ||
+    message.includes('timed out') ||
+    message.includes('timeout')
+  ) {
+    return 'The sign-up server timed out (usually a slow confirmation email). Wait a moment and try again — if you already see a confirmation email, check your inbox/spam and try logging in.'
+  }
   if (message.includes('failed to fetch') || message.includes('network')) {
     return 'Could not reach the server. Please check your internet connection and try again.'
   }

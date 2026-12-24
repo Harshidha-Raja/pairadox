@@ -98,6 +98,10 @@ export function AuthPage() {
         })
 
         if (signUpError) {
+          const msg = (signUpError.message || '').toLowerCase()
+          if (signUpError.status === 504 || msg.includes('504') || msg.includes('timeout')) {
+            setCanResend(true)
+          }
           setError(getFriendlyAuthError(signUpError))
           return
         }
