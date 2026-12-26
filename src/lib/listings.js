@@ -281,17 +281,32 @@ export async function fetchBuildingSuggestions() {
   return [...new Set(data.map((r) => String(r.building_name || '').trim()).filter(Boolean))].sort()
 }
 
+function detectPhotoMime(file) {
+  if (!file) return null
+  const rawType = String(file.type || '').toLowerCase()
+  if (rawType === 'image/jpg') return 'image/jpeg'
+  if (ALLOWED_PHOTO_TYPES.has(rawType)) return rawType
+  // Some mobile browsers omit file.type on camera/gallery picks — fall back to file extension.
+  const name = String(file.name || '').toLowerCase()
+  if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg'
+  if (name.endsWith('.png')) return 'image/png'
+  if (name.endsWith('.webp')) return 'image/webp'
+  return null
+}
+
 /**
  * Uploads a jpeg/png/webp image (max 5 MB) to the listing-photos bucket.
  * Signed-in students write to <userId>/; invited landlords/brokers write to submissions/<inviteCode>/.
  */
 export async function uploadListingPhoto({ file, userId, inviteCode }) {
   if (!supabase) return { path: null, url: null, error: new Error(supabaseConfigError) }
-  if (!file || !ALLOWED_PHOTO_TYPES.has(file.type)) {
-    return { path: null, url: null, error: new Error('Upload a JPEG, PNG, or WebP image.') }
+  const mimeType = detectPhotoMime(file)
+  if (!mimeType) {
+    return { path: null, url: null, error: new Error('Upload a JPEG, PNG, or WebP image (iPhone HEIC photos must be saved as JPEG/PNG).') }
   }
   if (file.size > MAX_PHOTO_BYTES) {
-    return { path: null, url: null, error: new Error('Each photo must be 5 MB or smaller.') }
+    const mb = (file.size / (1024 * 1024)).toFixed(1)
+    return { path: null, url: null, error: new Error(`This photo is ${mb} MB. Each photo must be 5 MB or smaller.`) }
   }
 
   const folder = inviteCode ? `submissions/${inviteCode}` : userId
@@ -299,12 +314,12 @@ export async function uploadListingPhoto({ file, userId, inviteCode }) {
     return { path: null, url: null, error: new Error('Missing upload owner or invite code.') }
   }
 
-  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg'
   const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
   const path = `${folder}/${fileName}`
 
   const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, {
-    contentType: file.type,
+    contentType: mimeType,
     upsert: false,
   })
   if (error) return { path: null, url: null, error }
